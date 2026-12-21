@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+def ks = rootProject.file('../android/keystore/escape.jks')
+def ksPw = rootProject.file('../android/keystore/password.txt')
+android {
+    namespace 'com.escapecollection.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.escapecollection.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 3
+        versionName '1.2'
+    }
+    signingConfigs {
+        upload {
+            storeFile ks
+            storePassword ksPw.exists() ? ksPw.text.trim() : ''
+            keyAlias 'escape'
+            keyPassword ksPw.exists() ? ksPw.text.trim() : ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.upload }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['html'] }
+}
