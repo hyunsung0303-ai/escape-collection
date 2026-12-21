@@ -1,4 +1,5 @@
 {
+const X=()=>window.DIFF&&window.DIFF.mo===3;
 /* ================= 월요일 8시 41분 (코미디·일상) ================= */
 const T=(x,y,s,t,c='#3a2030',a='middle',f='Do Hyeon,Noto Sans KR,sans-serif')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" fill="${c}" font-family="${f}" font-weight="400">${t}</text>`;
 const room=(w,fl)=>`<rect x="-300" y="-500" width="960" height="884" fill="${w}"/>${[...Array(30)].map((_,i)=>`<circle cx="${-280+(i*53)%940}" cy="${-40+(i*97)%420}" r="3" fill="#ffffff66"/>`).join('')}<rect x="-300" y="370" width="960" height="14" fill="#ffffff88"/><rect x="-300" y="384" width="960" height="600" fill="${fl}"/>${[-200,-100,0,100,200,300,400,500].map(x=>`<line x1="${x}" x2="${x+(x-180)*.5}" y1="384" y2="700" stroke="#00000014" stroke-width="3"/>`).join('')}`;
@@ -22,7 +23,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
  howto:['위쪽 <b>탭</b>으로 이곳저곳 뛰어다녀요','수상한 곳을 <b>탭</b>해요 (대부분 고양이 짓)','주운 물건은 <b>맞는 곳을 탭하면 알아서</b> 써요','장마다 숨은 <b>칭찬 스티커</b>가 있어요'],
  ch:{
  1:{name:'원룸 (8:41)',tabs:['침대','책상','주방','현관'],w:'#fde2ea',fl:'#e8c8b0',sec:[2,300,362],
-  intro:['눈을 뜨니 8시 41분. 알람은 왜 안 울렸지? 오늘은 9시에 인생 첫 발표가 있는 월요일이다. 휴대폰도, 사원증도 안 보인다. 침대 위 고양이 "김부장"이 수상할 만큼 평온하다.','휴대폰이랑 사원증 챙겨서 나가자. 19분 남았다!'],
+  intro:['눈을 뜨니 8시 41분. 알람은 왜 안 울렸지? 오늘은 신입 사원 류소연, 인생 첫 발표가 있는 월요일이다. 휴대폰도, 사원증도 안 보인다. 침대 위 고양이 "김부장"이 수상할 만큼 평온하다.','휴대폰이랑 사원증 챙겨서 나가자. 19분 남았다!'],
   end:['8시 46분, 탈출','현관문을 박차고 나왔다. 계단을 두 칸씩 뛰어 내려가는데, 등 뒤 가방이 묘하게 묵직하다. 기분 탓이겠지. 이제 버스 정류장으로!'],
   views:[
    f=>`<rect x="30" y="250" width="270" height="110" rx="14" fill="#a0c4f0"/><rect x="24" y="190" width="30" height="180" rx="8" fill="#c89a7a"/><rect x="40" y="236" width="262" height="40" rx="14" fill="#fff"/><path d="M90 262q60-24 120 0t92 0v40H80Z" fill="#ffb0cc"/><rect x="60" y="224" width="70" height="26" rx="12" fill="#fff"/>
@@ -40,8 +41,8 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    case 'cat':if(f.catMoved){A.ach('cat',1);return A.msg(['김부장: (츄르를 맛있게 먹는 중) 냠냠.','김부장을 쓰다듬었다. 골골골골…','김부장이 배를 보여 준다. 함정이다.','김부장: "냐." (지각해도 난 모른다는 표정)'][(f.pet=(f.pet||0)+1)%4])}if(A.has('churu')){A.take('churu');f.catMoved=1;A.msg('츄르 봉지를 찢는 소리에 김부장이 번개처럼 튀어 내려왔다. 그 아래에… 휴대폰!')}else A.msg('김부장이 뭔가를 깔고 자고 있다. 밀어도 꿈쩍 안 한다. 30년 다닌 부장님 같은 무게감.');break;
    case 'bed':if(f.catMoved&&!f.phone){f.phone=1;A.give('phone');A.msg('휴대폰 확보! 부재중 7통. 팀장님: "9시 13층 대회의실이다~ ^^" 웃는 이모티콘이 제일 무섭다.')}else A.msg('이불 속은 따뜻하다. 5분만… 아니야!');break;
    case 'clock':A.msg('알람 시계. 건전지 뚜껑이 열려 있고 김부장 털이 붙어 있다. 범인은 정해져 있다.');break;
-   case 'cal':f.cal=1;A.msg('달력 3월. 27일에 하트와 함께 "♥ 내 생일". 0327.');break;
-   case 'post':f.post=1;A.msg('포스트잇: "현관 비번 = 내 생일 거꾸로 (월일)". 어제의 나, 고마워.');break;
+   case 'cal':f.cal=1;A.msg(X()?'달력 3월. 날짜 숫자가 커피에 번져 하나도 안 보인다. 1일은 맨 첫 칸. 하트 칸에 "♥ 내 생일"만 또렷하다. 하트는 몇째 줄 몇째 칸이지?':'달력 3월. 27일에 하트와 함께 "♥ 내 생일". 0327.');break;
+   case 'post':f.post=1;A.msg(X()?'포스트잇: "현관 비번 = 내 생일(월일 네 자리)을 거꾸로 읽은 수. 확인용: 네 숫자를 다 더하면 12." 어제의 나, 왜 이렇게 꼬아 놨어.':'포스트잇: "현관 비번 = 내 생일 거꾸로 (월일)". 어제의 나, 고마워.');break;
    case 'pc':A.msg('노트북이 잠자기 모드. 발표 파일은 회사 노트북에 있다. 다행이다.');break;
    case 'fridge':if(f.id)return A.msg('냉장고엔 맥주 두 캔과 김치. 평화롭다.');f.id=1;A.give('id');A.msg('냉장고 문을 열자… 사원증이 계란 칸에 고이 누워 있다. 어제 회식에서 대체 무슨 일이.');break;
    case 'cup':if(f.ch)return A.msg('찬장엔 컵라면뿐.');f.ch=1;A.give('churu');A.msg('찬장에서 츄르 발견! 김부장 전용 비상식량.');break;
@@ -51,7 +52,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
   pz:{door:{type:'pad',title:'도어락',desc:'네 자리 비밀번호를 누르세요.',ans:[7,2,3,0],bad:'"삐빅. 비밀번호가 틀렸습니다." 김부장이 비웃는 것 같다.',ok(f,A){f.open=1;A.msg('띠리릭! 문이 열렸다.'+(f.phone&&A.has('id')?'':' 잠깐, 아직 챙길 게 있다.'))}}},
   win:(f,A)=>f.open&&f.phone&&A.has('id'),
   goal:(f,A)=>`휴대폰 ${f.phone?'✓':'찾기'} · 사원증 ${A.has('id')?'✓':'찾기'} · 현관문 ${f.open?'✓':'열기'}`,
-  hint:(f,A)=>!f.ch?'주방 탭 찬장에서 츄르를 찾으세요.':!f.phone?'침대 탭에서 김부장을 탭(츄르) → 침대를 탭하세요.':!A.has('id')?'주방 탭 냉장고를 열어 보세요.':!f.open?'생일 3월 27일(0327)을 거꾸로 — 7230.':'현관 탭의 문을 탭하세요.'},
+  hint:(f,A)=>!f.ch?'주방 탭 찬장에서 츄르를 찾으세요.':!f.phone?'침대 탭에서 김부장을 탭(츄르) → 침대를 탭하세요.':!A.has('id')?'주방 탭 냉장고를 열어 보세요.':!f.open?(X()?'달력 하트는 넷째 줄 여섯째 칸 → 7×3+6 = 27일. 0327을 거꾸로 → 7230 (합 12 ✓).':'생일 3월 27일(0327)을 거꾸로 — 7230.'):'현관 탭의 문을 탭하세요.'},
  2:{name:'마을버스 (8:47)',tabs:['정류장','편의점','버스 안','횡단보도'],w:'#dff0fa',fl:'#b8bcc4',sec:[3,300,362],
   intro:['8시 47분, 버스 정류장. 회사까지 걸으면 20분, 버스면 5분. 그런데 교통카드를 찍어 보니 "잔액이 부족합니다." 노선도 세 개나 된다.','교통카드 충전하고, 맞는 버스 타고, 맞는 정류장에서 내리자!'],
   end:['8시 52분, 하차','"냥냥전자 앞입니다." 문이 열리자마자 전력 질주. 회사 로비 자동문이 이렇게 반가울 줄이야.'],
@@ -61,7 +62,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
     <rect x="252" y="200" width="90" height="70" rx="8" fill="#1a2a3a"/>${T(297,222,10,'도착 안내','#ffd25a')}${T(297,246,12,f.bus?'12번 도착':'곧 도착','#9ae8c8')}${T(297,262,8,'버튼을 눌러 탑승','#aab')}`,
    f=>`<rect x="30" y="230" width="300" height="140" rx="6" fill="#e8f0f8"/><rect x="40" y="130" width="120" height="100" fill="#fff" stroke="#ccd" stroke-width="3"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${48+c*38}" y="${138+r*30}" width="30" height="22" rx="3" fill="${['#ffd25a','#ff7eb6','#9ae8c8'][(r+c)%3]}"/>`).join('')).join('')}
     <rect x="190" y="200" width="140" height="80" rx="6" fill="#5a6a8a"/><rect x="200" y="210" width="50" height="34" rx="4" fill="#9ae8c8"/>${T(225,232,9,'POS','#3a2030')}<circle cx="300" cy="184" r="20" fill="#f2c4a0"/><path d="M280 180q20-26 40 0Z" fill="#3a8a5a"/>${T(300,214,8,'알바생','#fff')}
-    <rect x="200" y="300" width="110" height="50" fill="#fff59a" transform="rotate(-3 255 325)"/>${T(255,318,9,'교통카드 충전','#3a2030')}${T(255,336,9,'버스비 1,450원','#3a2030')}`,
+    <rect x="200" y="300" width="110" height="50" fill="#fff59a" transform="rotate(-3 255 325)"/>${T(255,318,9,'교통카드 충전','#3a2030')}${T(255,336,9,X()?'버스비 = ? (영수증 참고)':'버스비 1,450원','#3a2030')}`,
    f=>`<rect x="20" y="110" width="320" height="110" rx="10" fill="#cfe4f4"/>${[60,140,220,300].map(x=>`<path d="M${x} 110v110" stroke="#9aaabb" stroke-width="4"/>`).join('')}<rect x="20" y="230" width="320" height="16" fill="#e8603a"/>
     <rect x="40" y="260" width="70" height="100" rx="8" fill="#ffd25a"/><rect x="50" y="270" width="50" height="34" rx="4" fill="#1a2a3a"/>${T(75,292,9,f.paid?'삑!':'카드','#9ae8c8')}${T(75,340,9,'단말기')}
     <rect x="140" y="72" width="180" height="30" rx="6" fill="#1a1a1a"/>${T(230,93,12,f.bell?'다음: 냥냥전자 앞':'이번 정류장: 공원','#ff5a3a')}<rect x="250" y="270" width="44" height="60" rx="8" fill="#e8603a"/><circle cx="272" cy="292" r="12" fill="${f.bell?'#ffd25a':'#fff'}"/>${T(272,320,9,'하차벨','#fff')}`,
@@ -73,7 +74,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    case 'route':f.route=1;A.msg('노선 안내: 7번 시장→역→학교 / 12번 시장→공원→냥냥전자 앞 / 23번 시장→공원→종점.');break;
    case 'arr':if(f.bus)return A.msg('12번 버스에 탔다. 버스 안 탭으로!');A.pz('bus');break;
    case 'snack':A.msg('삼각김밥이 유혹한다. 지금은 아니야. 발표 끝나고 보자.');break;
-   case 'memo':A.msg('메모: "교통카드 충전 — 버스비 1,450원".');break;
+   case 'memo':A.msg(X()?'메모: "교통카드 충전 = 버스비만큼." 옆에 어제 영수증 두 장. 「버스 2번 + 삼각김밥 1개 = 4,100원」 「버스 1번 + 삼각김밥 2개 = 3,850원」 버스비가 얼마였더라?':'메모: "교통카드 충전 — 버스비 1,450원".');break;
    case 'pos':if(f.charge)return A.msg('알바생: "충전 완료됐어요~ 뛰세요!"');A.pz('charge');break;
    case 'reader':if(!f.bus)return A.msg('아직 버스에 안 탔다. 정류장에서 버스부터!');if(f.paid)return A.msg('이미 찍었다. 잔액 0원. 정확하다.');if(!f.charge){A.vib('bad');return A.msg('"삐빅. 잔액이 부족합니다." 기사님과 눈이 마주쳤다. 편의점에서 충전부터!')}f.paid=1;A.take('tcard');A.sfx.ok();A.msg('"삑! 감사합니다." 기사님이 고개를 끄덕였다.');break;
    case 'led':A.msg('전광판: "이번 정류장: 공원". 다음은 어디더라?');break;
@@ -85,7 +86,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    bell:{type:'set',title:'하차벨',desc:'어느 정류장에서 내릴까요?',g2:1,opts:['공원','냥냥전자 앞','종점','시장'],ans:[1],bad:'"종점입니다~" 이러면 지각이다. 다시!',ok(f,A){f.bell=1;A.msg('띵동! "다음 정류장은 냥냥전자 앞입니다."')}}},
   win:f=>f.paid&&f.bell,
   goal:f=>`카드 충전 ${f.charge?'✓':''} · 버스 타기 ${f.bus?'✓':''} · 요금 ${f.paid?'✓':''} · 하차벨 ${f.bell?'✓':''}`,
-  hint:f=>!f.charge?'편의점 탭 계산대: 버스비 1,450원을 충전하세요.':!f.bus?'정류장 노선도: 회사를 지나는 건 12번. 도착 안내를 탭하세요.':!f.paid?'버스 안 탭의 단말기를 탭하세요.':'하차벨을 누르고 "냥냥전자 앞"을 고르세요.'},
+  hint:f=>!f.charge?(X()?'두 영수증을 더하면 버스 3번 + 김밥 3개 = 7,950원 → 버스 1 + 김밥 1 = 2,650원. 4,100원에서 빼면 버스 1번 = 1,450원.':'편의점 탭 계산대: 버스비 1,450원을 충전하세요.'):!f.bus?'정류장 노선도: 회사를 지나는 건 12번. 도착 안내를 탭하세요.':!f.paid?'버스 안 탭의 단말기를 탭하세요.':'하차벨을 누르고 "냥냥전자 앞"을 고르세요.'},
  3:{name:'회사 로비 (8:52)',tabs:['출입 게이트','경비실','카페','엘리베이터'],w:'#e4ecfa',fl:'#c8ccd8',sec:[2,64,350],
   intro:['8시 52분, 회사 로비에 골인! 출입 게이트에 사원증을 찍는데… "삐빅. 등록되지 않은 카드입니다." 자세히 보니 이건 헬스장 회원 카드다. 사원증 끈만 같았다.','경비 아저씨에게 부탁해 보자. 8분 남았다!'],
   end:['13층의 비밀','엘리베이터가 존재하지 않는 13층에서 띵 하고 열렸다. 시계는 8시 54분. 그리고 휴대폰이 울린다. 팀장님이다.'],
@@ -93,7 +94,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    f=>`${[70,180,290].map(x=>`<rect x="${x-34}" y="250" width="68" height="120" rx="8" fill="#9aa6b8"/><rect x="${x-30}" y="232" width="60" height="22" rx="4" fill="#3a4050"/><circle cx="${x}" cy="243" r="6" fill="${f.gate?'#5ae89a':'#ff5a7a'}"/>`).join('')}${[125,235].map(x=>`<path d="M${x-20} 300h40" stroke="${f.gate?'#5ae89a':'#ff5a7a'}" stroke-width="6"/>`).join('')}<rect x="90" y="120" width="180" height="60" rx="8" fill="#fff"/>${T(180,148,15,'주식회사 냥냥전자','#3a4a7a')}${T(180,168,9,'Since 1999','#7a8aaa')}`,
    f=>`<rect x="40" y="220" width="280" height="150" rx="8" fill="#7a8aa8"/><rect x="40" y="120" width="280" height="100" fill="#cfe4f4" opacity=".6"/><path d="M40 120h280v100H40Z" fill="none" stroke="#7a8aa8" stroke-width="6"/>
     <g transform="translate(150 196)"><circle r="24" fill="#f2c4a0"/><path d="M-26-6q26-32 52 0Z" fill="#3a4a7a"/><rect x="-28" y="-12" width="56" height="8" fill="#2a3a6a"/>${f.coffee2?'<path d="M-10 8q10 8 20 0" stroke="#3a2030" stroke-width="2.4" fill="none"/><circle cx="-8" cy="-2" r="2.4" fill="#3a2030"/><circle cx="8" cy="-2" r="2.4" fill="#3a2030"/>':'<path d="M-12 0h8M4 0h8" stroke="#3a2030" stroke-width="2.4"/><path d="M-6 12h12" stroke="#3a2030" stroke-width="2.4"/>'+T(36,-20,12,'zZ','#7a5a8a')}</g>
-    <rect x="236" y="236" width="40" height="40" fill="#fff59a" transform="rotate(-6 256 256)"/>${T(256,252,7,'13층 가는 법','#3a2030')}${T(256,264,7,'1→3→열림','#3a2030')}${T(180,300,12,'경비실','#fff')}`,
+    <rect x="236" y="236" width="40" height="40" fill="#fff59a" transform="rotate(-6 256 256)"/>${T(256,252,7,'13층 가는 법','#3a2030')}${T(256,264,7,X()?'붙이면 13 · 합 4':'1→3→열림','#3a2030')}${T(180,300,12,'경비실','#fff')}`,
    f=>`<rect x="30" y="240" width="200" height="130" rx="8" fill="#a07a5a"/><rect x="24" y="232" width="212" height="12" rx="4" fill="#c89a7a"/><rect x="60" y="180" width="60" height="52" rx="6" fill="#3a3a3a"/>${f.coffee?'':'<path d="M150 200h24l-3 32h-18Z" fill="#fff" stroke="#ccc"/><path d="M152 210h20l-2 20h-16Z" fill="#5a3a22"/>'}
     <rect x="250" y="110" width="90" height="130" rx="4" fill="#fff"/>${T(295,128,10,'이달의 사원','#ff3a6a')}<circle cx="295" cy="156" r="16" fill="#f2c4a0"/>${T(295,190,9,'영업팀 이대리','#3a2030')}<rect x="254" y="198" width="82" height="2" fill="#eee"/>${T(295,214,8,'대표이사','#7a8aaa')}${T(295,230,11,'나대표','#3a4a7a')}`,
    f=>`<rect x="100" y="112" width="160" height="272" rx="6" fill="#b8c0d0"/><path d="M180 112v272" stroke="#8a94a8" stroke-width="4"/><rect x="270" y="180" width="60" height="120" rx="8" fill="#3a4050"/>${['14','12','3','1'].map((n,i)=>`<circle cx="300" cy="${200+i*24}" r="9" fill="#ffd25a"/>${T(300,204+i*24,9,n,'#3a2030','middle','sans-serif')}`).join('')}${T(180,104,12,f.elev?'13F':'1F','#3a4a7a')}${T(300,316,8,'13층 버튼 없음','#ff3a6a')}`
@@ -103,7 +104,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    case 'gate':if(f.gate)return A.msg('게이트가 열려 있다. 엘리베이터로!');A.msg('사원증을 찍어 본다. "삐빅. 등록되지 않은 카드입니다." 이건 헬스장 카드다. 경비 아저씨에게 부탁해야 한다.');break;
    case 'sign':A.msg('「주식회사 냥냥전자」. 사훈: "고양이처럼 유연하게".');break;
    case 'guard':if(f.gate)return A.msg('경비 아저씨: "발표 잘해~ 파이팅!"');if(!f.coffee2){if(A.has('coffee')){A.take('coffee');f.coffee2=1;A.msg('아이스 아메리카노를 내밀자 경비 아저씨 눈이 번쩍. "오, 센스! 좋아, 퀴즈 하나만 맞히면 열어 주지."')}else A.msg('경비 아저씨가 꾸벅꾸벅 졸고 있다. 정신이 번쩍 들 만한 게 필요하다.')}else A.pz('quiz');break;
-   case 'post':f.post=1;A.msg('포스트잇: "13층 가는 법: 1 → 3 → 열림". 13층은 원래 없는 층이라 이렇게 간다고.');break;
+   case 'post':f.post=1;A.msg(X()?'포스트잇: "13층 가는 법: 버튼 두 개를 누른 뒤 열림. 두 숫자를 나란히 붙이면 13, 더하면 4. 작은 수부터." 13층은 원래 없는 층이라나.':'포스트잇: "13층 가는 법: 1 → 3 → 열림". 13층은 원래 없는 층이라 이렇게 간다고.');break;
    case 'booth':A.msg('경비실 유리창. 모니터에 CCTV 화면, 아니 고양이 동영상.');break;
    case 'coffee':if(f.coffee||f.coffee2)return A.msg('커피는 이미 샀다.');f.coffee=1;A.give('coffee');A.msg('키오스크에서 아이스 아메리카노 한 잔. "주문 번호 404번 손님~" 영원히 안 나올 것 같은 번호지만 바로 나왔다.');break;
    case 'mach':A.msg('커피 머신이 위잉 돌아간다.');break;
@@ -113,7 +114,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    elev:{type:'seq',rep:1,c4:0,title:'엘리베이터 버튼',desc:'버튼을 누르세요.',opts:['1','3','12','14','열림','닫힘'],ans:[0,1,4],bad:'띵. 1층에 그대로다. 순서가 틀렸나?',ok(f,A){f.elev=1;A.msg('1, 3, 열림을 누르자 숫자판에 "13"이 떴다! 엘리베이터가 쭉 올라간다.')}}},
   win:f=>f.gate&&f.elev,
   goal:(f,A)=>!f.coffee2?'졸고 있는 경비 아저씨 깨우기':!f.gate?'경비 아저씨 퀴즈 맞히기':'엘리베이터로 13층 가기',
-  hint:(f,A)=>!f.coffee&&!f.coffee2?'카페 탭에서 커피를 사세요.':!f.coffee2?'경비실 탭의 경비 아저씨를 탭해 커피를 드리세요.':!f.gate?'카페 포스터: 대표이사는 나대표예요.':'경비실 포스트잇대로 1 → 3 → 열림.'},
+  hint:(f,A)=>!f.coffee&&!f.coffee2?'카페 탭에서 커피를 사세요.':!f.coffee2?'경비실 탭의 경비 아저씨를 탭해 커피를 드리세요.':!f.gate?'카페 포스터: 대표이사는 나대표예요.':(X()?'붙여서 13, 더해서 4가 되는 두 수는 1과 3. 1 → 3 → 열림.':'경비실 포스트잇대로 1 → 3 → 열림.')},
  4:{name:'13층 복도 (8:54)',tabs:['복합기','탕비실','게시판','회의실 앞'],w:'#eef0f6',fl:'#c4c8d4',sec:[2,64,350],
   intro:['8시 54분, 13층. 팀장님 문자가 온다. "발표 자료 출력해서 들고 와~ ^^" 몇 부인지는 안 써 있다. 복합기는 빨간불이다.','자료를 출력해서 회의실에 들고 가자!'],
   end:['따끈한 출력물','따끈한 자료를 품에 안고 회의실 문을 열었다. 8시 57분. 가방이 "냐아" 하고 울었다.'],
@@ -123,9 +124,9 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    f=>`<rect x="30" y="250" width="300" height="120" fill="#c89a7a"/><rect x="26" y="244" width="308" height="10" fill="#fff"/><rect x="50" y="110" width="120" height="110" rx="6" fill="#fff" stroke="#ccd" stroke-width="3"/>${T(110,134,10,'비품 캐비닛')}<path d="M110 120v100" stroke="#ccd" stroke-width="3"/>${f.a4?'':'<rect x="60" y="180" width="40" height="30" fill="#f4f4f8" stroke="#aab"/>'}
     <rect x="200" y="190" width="50" height="54" rx="6" fill="#3a3a3a"/><circle cx="225" cy="214" r="10" fill="#7a4a2a"/><rect x="270" y="200" width="44" height="44" rx="4" fill="#ffd25a"/>${T(292,226,8,'믹스커피','#7a3a1a')}`,
    f=>`<rect x="30" y="110" width="300" height="200" fill="#c8a07a" stroke="#8a6a4a" stroke-width="6"/>
-    <rect x="50" y="130" width="120" height="90" fill="#fff" transform="rotate(-2 110 175)"/>${T(110,150,10,'회의실 예약')}${T(110,170,9,'9:00 대회의실','#3a2030')}${T(110,188,9,'신입 발표','#3a2030')}${T(110,206,11,'참석 10명','#ff3a6a')}
+    <rect x="50" y="130" width="120" height="90" fill="#fff" transform="rotate(-2 110 175)"/>${T(110,150,10,'회의실 예약')}${T(110,170,9,'9:00 대회의실','#3a2030')}${T(110,188,9,'신입 발표','#3a2030')}${T(110,206,11,X()?'참석: 투표자+나':'참석 10명','#ff3a6a')}
     <rect x="190" y="130" width="120" height="70" fill="#ffd6e4" transform="rotate(3 250 165)"/>${T(250,156,10,'분실물')}${T(250,176,9,'헬스장 카드 주인?','#3a2030')}
-    <rect x="190" y="216" width="120" height="76" fill="#e8f4ff"/>${T(250,240,10,'고양이 출근','#3a4a7a')}${T(250,260,9,'찬반 투표 진행 중','#3a2030')}${T(250,280,9,'찬 ✓✓✓✓✓✓✓','#3a8a5a')}`,
+    <rect x="190" y="216" width="120" height="76" fill="#e8f4ff"/>${T(250,240,10,'고양이 출근','#3a4a7a')}${T(250,260,9,'찬반 투표 진행 중','#3a2030')}${T(250,280,9,X()?'찬 ✓✓✓✓✓✓✓ · 반 2':'찬 ✓✓✓✓✓✓✓','#3a8a5a')}`,
    f=>`<rect x="110" y="112" width="140" height="272" rx="6" fill="#00000022"/><rect x="118" y="120" width="124" height="264" rx="4" fill="#c8a07a"/><circle cx="226" cy="252" r="7" fill="#ffd25a"/><rect x="140" y="150" width="80" height="40" rx="4" fill="#fff"/>${T(180,176,12,'대회의실','#3a2030')}`
   ],
   hot:[f=>[['printer',80,150,200,220],['manual',290,196,60,76]],f=>[['cab',50,110,120,110],['mach',200,190,50,54],['mix',270,200,44,44]],f=>[['resv',50,126,120,96],['lost',190,126,120,78],['vote',190,216,120,76]],f=>[['door',118,120,124,264]]],
@@ -135,15 +136,15 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    case 'cab':if(f.a4)return A.msg('캐비닛엔 볼펜과 스테이플러뿐.');f.a4=1;A.give('a4');A.msg('비품 캐비닛에서 A4 용지 한 묶음 확보!');break;
    case 'mach':A.msg('커피 머신. 지금 커피 마시면 발표 중에 손이 떨린다.');break;
    case 'mix':A.msg('믹스커피 한 박스. 부장님들의 생명수.');break;
-   case 'resv':f.resv=1;A.msg('예약표: "9:00 대회의실 · 신입 발표 · 참석 10명".');break;
+   case 'resv':f.resv=1;A.msg(X()?'예약표: "9:00 대회의실 · 신입 발표 · 참석: 고양이 출근 투표에 표를 던진 사람 전원 + 발표자". 자료는 한 사람당 한 부.':'예약표: "9:00 대회의실 · 신입 발표 · 참석 10명".');break;
    case 'lost':A.msg('분실물: "헬스장 카드 주인?" …내 거다. 나중에 찾자.');break;
-   case 'vote':A.msg('"고양이 출근 허용" 찬성 7표. 회사가 점점 마음에 든다.');break;
+   case 'vote':A.msg(X()?'"고양이 출근 허용" 투표 결과: 찬성은 체크 표시, 반대 2표, 기권 없음. 회사가 점점 마음에 든다.':'"고양이 출근 허용" 찬성 7표. 회사가 점점 마음에 든다.');break;
    case 'door':A.msg(f.print?'자료를 들고 들어가자!':'빈손으로 들어갈 순 없다. 자료부터 출력하자.');break}},
   pz:{jam:{type:'wire',title:'뽑힌 케이블',desc:'케이블을 맞는 단자에 꽂으세요.',L:['굵은 검은 선','투명한 선','이빨 자국 선'],R:['USB','⚡ 전원','🌐 랜'],col:['#555c66','#9ad8ff','#ffb45a'],ans:[1,2,0],bad:'파직! 복합기가 "연결 오류"를 띄운다. 스티커를 다시 보자.',ok(f,A){f.jam=1;A.msg('딸깍, 딸깍, 딸깍. 초록불! 이제 몇 부 뽑지?')}},
    copies:{type:'pad',title:'출력 매수',desc:'몇 부 출력할까요?',ans:[1,0],bad:'"…그만큼은 필요 없을 텐데." 게시판의 예약표를 보자.',ok(f,A){f.print=1;A.sfx.ok();A.msg('위잉— 10부 출력 완료! 따끈하다.')}}},
   win:f=>f.print,
   goal:f=>!f.paper?'복합기에 용지 채우기':!f.jam?'걸린 종이 빼기':!f.print?'참석 인원만큼 출력하기':'',
-  hint:f=>!f.a4&&!f.paper?'탕비실 탭의 비품 캐비닛에서 A4를 가져오세요.':!f.paper?'복합기를 탭해 용지를 채우세요.':!f.jam?'복합기 옆 스티커: 굵은 선 → 전원, 투명한 선 → 랜, 이빨 자국 선 → USB.':'게시판 예약표: 참석 10명 → 10을 입력.'},
+  hint:f=>!f.a4&&!f.paper?'탕비실 탭의 비품 캐비닛에서 A4를 가져오세요.':!f.paper?'복합기를 탭해 용지를 채우세요.':!f.jam?'복합기 옆 스티커: 굵은 선 → 전원, 투명한 선 → 랜, 이빨 자국 선 → USB.':(X()?'투표 찬성 7 + 반대 2 + 발표자(나) 1 = 10부.':'게시판 예약표: 참석 10명 → 10을 입력.')},
  5:{name:'13층 회의실 (8:57)',tabs:['노트북','프로젝터','화이트보드','회의실 문'],w:'#f0f0f4',fl:'#b8bcc8',sec:[3,64,350],
   intro:['8시 57분. 대회의실에 아무도 없다. 회사 노트북은 잠겨 있고 프로젝터는 꺼져 있다. 그리고 내 가방이 꿈틀거린다.','3분 안에 발표 준비를 끝내자!'],end:['',''],
   views:[
@@ -157,7 +158,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
   ],
   hot:[f=>[['bag',40,210,90,60],['pc',120,176,120,90]],f=>[['proj',130,100,100,40],['remote',140,250,80,30]],f=>[['board',30,120,300,170],['wclock',266,66,48,48]],f=>[['door',118,120,124,264]]],
   act(k,f,A){switch(k){
-   case 'bag':if(f.bag)return A.msg('김부장 목걸이 이름표: "김부장 · 2019. 02. 22. 생". 집사의 정성.');f.bag=1;A.msg('가방 지퍼를 열자 김부장이 쏙 고개를 내민다. "냐." …너 언제 탔어?! 목걸이 이름표: "김부장 · 2019. 02. 22. 생"');break;
+   case 'bag':{const tg=X()?'"김부장 · 2019년생 · 생일: 집사(나) 생일보다 딱 한 달 닷새 빠른 날"':'"김부장 · 2019. 02. 22. 생"';if(f.bag)return A.msg('김부장 목걸이 이름표: '+tg+'. 집사의 정성.');f.bag=1;A.msg('가방 지퍼를 열자 김부장이 쏙 고개를 내민다. "냐." …너 언제 탔어?! 목걸이 이름표: '+tg)}break;
    case 'pc':if(f.pc)return A.msg('발표 파일이 열려 있다. 준비 끝!');if(f.pc0)return A.pz('ppt');A.pz('pc');break;
    case 'proj':case 'remote':if(f.proj)return A.msg('프로젝터가 환하게 켜졌다.');if(A.has('bat')){A.take('bat');f.proj=1;A.vib('ok');A.sfx.ok();A.msg('리모컨에 건전지를 끼우고 딸깍! 프로젝터가 켜졌다.')}else A.msg('리모컨이 먹통이다. 뒤를 열어 보니 건전지가 없다.');break;
    case 'board':A.msg('안건 3번: "창립기념일 휴무 안내"… 언제지? 지금은 그럴 시간이 없다.');break;
@@ -167,7 +168,7 @@ window.ROOM({id:'mo',key:'mo-v1',name:'월요일 8시 41분',font:'"Do Hyeon","N
    ppt:{type:'slide',title:'뒤죽박죽 표지',desc:'김부장이 밟은 표지 슬라이드를 원래대로 맞추세요.',img:()=>`<rect width="300" height="300" fill="#fff"/><rect width="300" height="70" fill="#ff7eb6"/><text x="150" y="46" text-anchor="middle" font-size="26" fill="#fff" font-family="Do Hyeon,sans-serif">냥냥전자 신제품 발표</text><circle cx="150" cy="170" r="62" fill="#ffd6e4"/><g transform="translate(150 182) scale(1.5)"><ellipse rx="36" ry="20" fill="#f29a3a"/><circle cx="-30" cy="-12" r="17" fill="#f29a3a"/><path d="M-44-22l2-14 10 8M-24-26l8-12 2 14" fill="#f29a3a"/><circle cx="-35" cy="-13" r="2.6" fill="#3a2030"/><circle cx="-25" cy="-13" r="2.6" fill="#3a2030"/></g><text x="150" y="268" text-anchor="middle" font-size="18" fill="#3a2030" font-family="Do Hyeon,sans-serif">발표: 신입사원 · 9:00</text>`,ok(f,A){f.pc=1;A.msg('표지 복구 완료! "발표_최종_진짜최종.pptx" 준비 끝.')}}},
   win:f=>f.pc&&f.proj,
   goal:f=>`노트북 ${f.pc?'✓':f.pc0?'— 표지 고치기':'잠금 풀기'} · 프로젝터 켜기 ${f.proj?'✓':''}`,
-  hint:f=>!f.bag?'노트북 탭에서 꿈틀거리는 가방을 탭하세요.':!f.pc0?'김부장 생일 2월 22일 — 0222.':!f.pc?'노트북을 다시 탭해 표지 그림 조각을 맞추세요. 빈칸 옆 조각만 움직여요.':!f.bat?'화이트보드 탭의 벽시계에서 건전지를 빼세요.':'프로젝터 탭의 리모컨을 탭하세요.'}
+  hint:f=>!f.bag?'노트북 탭에서 꿈틀거리는 가방을 탭하세요.':!f.pc0?(X()?'내 생일은 3월 27일(1장 달력). 한 달 빠르면 2월 27일, 닷새 더 빠르면 2월 22일 → 0222.':'김부장 생일 2월 22일 — 0222.'):!f.pc?'노트북을 다시 탭해 표지 그림 조각을 맞추세요. 빈칸 옆 조각만 움직여요.':!f.bat?'화이트보드 탭의 벽시계에서 건전지를 빼세요.':'프로젝터 탭의 리모컨을 탭하세요.'}
  },
  choiceTitle:'오전 9시 정각',choiceText:'노트북 연결 완료, 프로젝터 ON. 문손잡이가 돌아간다. 김부장이 노트북 쪽으로 슬금슬금 다가온다.',
  choices:(S,all)=>[{e:'A',label:'김부장을 가방에 넣고 발표를 시작한다'},{e:'B',label:'김부장이 키보드를 밟게 둔다',lt:1}].concat(all?[{e:'C',label:'칭찬 스티커 다섯 장을 노트북에 붙이고 숨을 고른다'}]:[]),

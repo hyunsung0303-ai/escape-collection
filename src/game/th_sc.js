@@ -1,4 +1,5 @@
 {
+const X=()=>window.DIFF&&window.DIFF.sc===3;
 /* ================= 자정의 분교 (공포·호러) ================= */
 const T=(x,y,s,t,c='#e8e4d8',a='middle',f='Song Myung,serif')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" fill="${c}" font-family="${f}">${t}</text>`;
 const wallB=(w,fl)=>`<rect x="-300" y="-500" width="960" height="884" fill="${w}"/><rect x="-300" y="300" width="960" height="84" fill="#00000030"/><path d="M-300 300h960" stroke="#00000055" stroke-width="4"/><rect x="-300" y="384" width="960" height="600" fill="${fl}"/>${[-200,-120,-40,40,120,200,280,360,440,520].map(x=>`<line x1="${x}" x2="${x+(x-180)*.5}" y1="384" y2="700" stroke="#00000035"/>`).join('')}${[[40,60],[300,90],[200,30]].map(([x,y])=>`<path d="M${x} ${y}l14 22-6 18 10 20" stroke="#00000044" stroke-width="2" fill="none"/>`).join('')}`;
@@ -29,7 +30,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
  warn:'갑자기 놀라는 장면과 큰 소리가 있어요. 아래에서 끌 수 있어요.',
  ch:{
  1:{name:'3학년 교실',tabs:['칠판','책상','사물함','뒷문'],w:'#3e4236',fl:'#2a2218',sec:[1,240,362,f=>f.light],
-  intro:['친구들과 담력 시험을 하러 온 산골 폐교 「달빛분교」. 혼자 교실에 들어선 순간 문이 쾅 닫혔다. 휴대폰은 먹통이고, 칠판 쪽에서 분필 긁히는 소리가 들린다.','너무 어둡다. 뭔가 비출 것부터 찾아야 한다.'],
+  intro:['나, 류소연. 친구들과 담력 시험을 하러 온 산골 폐교 「달빛분교」. 혼자 교실에 들어선 순간 문이 쾅 닫혔다. 휴대폰은 먹통이고, 칠판 쪽에서 분필 긁히는 소리가 들린다.','너무 어둡다. 뭔가 비출 것부터 찾아야 한다.'],
   end:['출석 완료','"…고마워." 귓가에 작은 목소리. 뒷문이 끼익 열렸다. 복도 끝 음악실에서 피아노 소리가 흘러나온다.'],
   views:[
    f=>`<rect x="40" y="110" width="280" height="150" fill="#1f3a2a" stroke="#6a5a3a" stroke-width="8"/>${f.light?T(180,170,22,'출석을 불러 줘','#e8e4d8')+T(180,206,12,'1987. 10. 13.','#cfcabb')+`<path d="M90 230q20-6 40 0" stroke="#e8e4d8" opacity=".5"/>`:''}<rect x="40" y="262" width="280" height="8" fill="#6a5a3a"/>
@@ -45,14 +46,14 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
    case 'locker':if(L)return A.msg('4번 사물함. 안쪽에 손톱으로 긁은 자국이 가득하다.');f.light=1;A.give('fl');A.scare(null,'4번 사물함을 열자 — 하얀 얼굴이 튀어나왔다! …정신을 차려 보니 아무것도 없다. 사물함 바닥에 손전등이 굴러다닌다.');break;
    case 'lockers':A.msg('1번부터 6번까지 사물함. 4번만 문이 덜렁거린다.');break;
    case 'board':f.board=1;A.msg('칠판에 누군가 방금 쓴 듯한 분필 글씨: "출석을 불러 줘". 날짜는 1987년 10월 13일.');break;
-   case 'roll':case 'tdesk':f.rl=1;A.card(`<h3>출석부</h3><div class="rnote"><b>3학년 출석부 · 1987년 2학기</b><br>1번 김철호 ○○○○<br>2번 박영희 ○○○○<br>3번 이은비 ○○○ <b>결 결 결 결 결 결…</b><br>4번 최민수 ○○○○</div><p class="dim">은비 칸은 10월 14일부터 끝까지 결석이다.</p><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
+   case 'roll':case 'tdesk':f.rl=1;A.card(`<h3>출석부</h3><div class="rnote"><b>3학년 출석부 · 1987년 2학기</b><br>${X()?'최민수 ○○○○ · 번호 2²<br>박영희 ○○○○ · 번호 8÷4<br>이은비 ○○○ <b>결 결 결 결…</b> · 번호 √9<br>김철호 ○○○○ · 번호 0!':'1번 김철호 ○○○○<br>2번 박영희 ○○○○<br>3번 이은비 ○○○ <b>결 결 결 결 결 결…</b><br>4번 최민수 ○○○○'}</div><p class="dim">${X()?'번호 칸에 누군가 장난으로 수식을 적어 놓았다. 은비 칸은 소풍날부터 끝까지 결석이다.':'은비 칸은 10월 14일부터 끝까지 결석이다.'}</p><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
    case 'desks':if(f.roll)return A.msg('책상들이 조용하다. 은비 자리 서랍이 열려 있다.');A.pz('roll');break;
    case 'door':if(f.open)return A.msg('뒷문이 열려 있다. 복도 끝에서 피아노 소리가 들린다.');A.msg('녹슨 자물쇠가 걸려 있다. 열쇠 구멍이 없다. …누군가 열어 줘야 하는 문 같다.');break}},
   pz:{roll:{type:'seq',title:'출석 부르기',desc:'출석부 번호 순서대로 이름표를 탭해 출석을 부르세요.',opts:NAMES.map((n,i)=>`${['창가 첫째','둘째','셋째','복도 쪽'][i]} 자리 · ${n}`),ans:[2,3,1,0],bad:'책상이 덜컹! 순서가 틀렸다. 출석부를 다시 보자.',
    ok(f,A){f.roll=1;f.open=1;A.give('tag');A.msg('"이은비." 이름을 부르자 은비 자리 서랍이 스르륵 열리고, 낡은 이름표가 나왔다. 동시에 뒷문 자물쇠가 툭 떨어졌다.')}}},
   win:f=>f.open,
   goal:f=>!f.light?'어둠 속에서 덜컹거리는 소리 따라가기':!f.rl?'칠판과 교탁의 출석부 살펴보기':!f.roll?'출석부 순서대로 출석 부르기':'뒷문으로',
-  hint:f=>!f.light?'사물함 탭에서 덜컹거리는 4번 사물함을 탭하세요.':!f.rl?'칠판 탭의 교탁 위 출석부를 탭하세요.':'책상 탭에서 출석부 번호 순서로: 김철호 → 박영희 → 이은비 → 최민수.'},
+  hint:f=>!f.light?'사물함 탭에서 덜컹거리는 4번 사물함을 탭하세요.':!f.rl?'칠판 탭의 교탁 위 출석부를 탭하세요.':(X()?'0! = 1, 8÷4 = 2, √9 = 3, 2² = 4 → 김철호 → 박영희 → 이은비 → 최민수.':'책상 탭에서 출석부 번호 순서로: 김철호 → 박영희 → 이은비 → 최민수.')},
  2:{name:'음악실',tabs:['피아노','악보장','창가','출구'],w:'#3a3440',fl:'#241c18',sec:[1,120,292],
   intro:['복도 끝 음악실. 문을 여는 순간 피아노 소리가 뚝 멈췄다. 아무도 없다. 건반 위엔 먼지가 없다.','음악실이다. 피아노가 방금까지 울리고 있었다.'],
   end:['은비의 노래','마지막 음이 울리자 피아노 뚜껑이 스르륵 열렸다. 안에는 과학실 열쇠. 창밖 운동장에 작은 그림자가 서서 이쪽을 보고 있다.'],
@@ -69,7 +70,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
   hot:[f=>[['piano',62,160,236,210]],f=>[['shelf',40,130,140,240],['photo',210,140,120,96]],f=>[['window',44,94,272,212]],f=>[['door',118,120,124,264]]],
   act(k,f,A){switch(k){
    case 'piano':if(f.pk)return A.msg('열린 피아노 뚜껑 안은 텅 비었다.');if(A.has('s1')&&A.has('s2'))A.pz('piano');else A.msg(`건반 위 쪽지: "내 노래를 쳐 줘". 찢어진 악보 두 쪽이 필요하다. (${(A.has('s1')|0)+(A.has('s2')|0)}/2)`);break;
-   case 'shelf':if(f.s1)return A.msg('악보장엔 낡은 합창곡집뿐.');f.s1=1;A.give('s1');A.msg('악보장 아래 칸에 찢어진 악보 한 쪽. 계이름이 연필로 적혀 있다.');break;
+   case 'shelf':if(f.s1)return A.msg('악보장엔 낡은 합창곡집뿐.');f.s1=1;A.give('s1');A.msg(X()?'악보장 아래 칸에 찢어진 악보 한 쪽. 계이름 대신 수식이 적혀 있고, 귀퉁이에 "도=1, 레=2, 미=3 …"':'악보장 아래 칸에 찢어진 악보 한 쪽. 계이름이 연필로 적혀 있다.');break;
    case 'photo':A.msg('1987년 가을 소풍 단체 사진. 가운데 아이 얼굴만 하얗게 바래 있다. 그 아이 손에 빨간 종이학.');break;
    case 'window':if(f.s2)return A.msg(f.win2?'운동장 한가운데 작은 그림자가 서 있다. 눈을 깜빡이자 사라졌다.':'창밖은 캄캄하다.');A.pz('fog');break;
    case 'door':if(f.open)return A.msg('문이 열려 있다.');if(A.has('sk')){A.take('sk');f.open=1;A.vib('ok');A.sfx.ok();A.msg('과학실 열쇠로 문을 열었다. 복도 끝에서 똑, 똑 물소리가 난다.')}else A.msg('과학실 쪽 복도 문. 잠겨 있다.');break}},
@@ -78,11 +79,11 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
     img:()=>`<rect width="300" height="200" fill="#0a1020"/><circle cx="236" cy="46" r="20" fill="#d8dcc8"/><rect y="150" width="300" height="50" fill="#141a14"/><g fill="#e8e4d8" opacity=".85"><path d="M60 60c-8 0-10 14-6 22l4 30h10l4-30c4-8 2-22-6-22Z" opacity=".0"/></g><text x="150" y="92" text-anchor="middle" font-size="26" fill="#e8e0d0" font-family="Song Myung,serif">출석을 불러 줘</text><g opacity=".7">${[0,1,2,3,4].map(i=>`<ellipse cx="${70+i*14}" cy="${130-Math.abs(i-2)*6}" rx="4" ry="9" fill="#e8e0d0" transform="rotate(${(i-2)*12} ${70+i*14} ${130-Math.abs(i-2)*6})"/>`).join('')}<ellipse cx="98" cy="150" rx="20" ry="14" fill="#e8e0d0"/></g>`,
     ok(f,A){f.s2=1;f.win2=1;A.give('s2');A.scare(null,'닦아 낸 자리에 작은 손자국과 글씨 — "출석을 불러 줘". 그리고 유리에 비친 내 얼굴 뒤로, 다른 얼굴이 웃고 있었다! 돌아보니 아무도 없다. 창틀에 악보 한 쪽이 끼어 있다.')}},
    piano:{type:'seq',rep:1,c4:1,title:'은비의 노래',desc:'두 쪽 악보를 이어 붙였다. 계이름대로 건반을 누르세요.',
-   show:()=>`<div class="rnote" style="text-align:center;font-size:17px;letter-spacing:2px">라 · 솔 · 미 &nbsp;|&nbsp; 레 · 미 · 도</div>`,opts:NOTE,tone:HZ,ans:[5,4,2,1,2,0],bad:'불협화음이 울리고 건반이 쾅 닫혔다. 다시.',
+   show:()=>`<div class="rnote" style="text-align:center;font-size:17px;letter-spacing:2px">${X()?'2×3 · 10−5 · √9 &nbsp;|&nbsp; 8÷4 · 1+2 · 3⁰<br><small style="letter-spacing:0">(도=1, 레=2, 미=3 …)</small>':'라 · 솔 · 미 &nbsp;|&nbsp; 레 · 미 · 도'}</div>`,opts:NOTE,tone:HZ,ans:[5,4,2,1,2,0],bad:'불협화음이 울리고 건반이 쾅 닫혔다. 다시.',
    ok(f,A){f.pk=1;A.give('sk');[440,392,330,294,330,262].forEach((h,i)=>A.tone(h,i*.32,.6,.12,'sine'));A.msg('은비의 노래가 끝나자 피아노 뚜껑이 열렸다. 안에 "과학실" 꼬리표가 달린 열쇠가 있다.')}}},
   win:f=>f.open,
   goal:(f,A)=>!f.pk?`찢어진 악보 두 쪽 모으기 (${(A.has('s1')|0)+(A.has('s2')|0)+(f.pk?2:0)}/2) · 피아노 치기`:'과학실 쪽 문 열기',
-  hint:(f,A)=>!f.s1?'악보장 탭의 아래 칸을 보세요.':!f.s2?'창가 탭의 창문을 탭하고 김을 문질러 닦아 보세요. (깜짝 주의)':!f.pk?'피아노에서 라 → 솔 → 미 → 레 → 미 → 도.':'출구 탭의 문을 탭하세요.'},
+  hint:(f,A)=>!f.s1?'악보장 탭의 아래 칸을 보세요.':!f.s2?'창가 탭의 창문을 탭하고 김을 문질러 닦아 보세요. (깜짝 주의)':!f.pk?(X()?'6·5·3 | 2·3·1 (3⁰ = 1) → 라 → 솔 → 미 → 레 → 미 → 도.':'피아노에서 라 → 솔 → 미 → 레 → 미 → 도.'):'출구 탭의 문을 탭하세요.'},
  3:{name:'과학실',tabs:['실험대','표본장','인체 모형','출구'],w:'#34403e',fl:'#1e2220',sec:[0,306,362],
   intro:['과학실. 포르말린 냄새가 코를 찌른다. 칠판에 "빛의 삼원색을 모두 합치면?" 그 아래 삐뚤빼뚤한 글씨로 "하양!"','과학실이다. 어딘가에서 똑, 똑 물 떨어지는 소리.'],
   end:['하얀 빛','세 가지 빛이 겹치자 벽에 하얀 글씨가 떠올랐다. "은비 왔다 감 ♥ 도서관에서 기다릴게." 표본장 속 열쇠가 차갑게 빛난다.'],
@@ -98,7 +99,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
   hot:[f=>[['lamps',60,200,240,80],['board3',40,110,280,100],['bench',40,286,280,90]],f=>[['case',50,110,260,260]],f=>[['model',130,110,100,280],['nb',196,244,34,28]],f=>[['door',118,120,124,264]]],
   act(k,f,A){switch(k){
    case 'lamps':if(f.rgb)return A.msg('세 램프가 하얀 빛을 내고 있다.');A.pz('rgb');break;
-   case 'board3':A.msg('칠판: "빛의 삼원색을 모두 합치면?" 답: 하양. 그런데 빛의 삼원색이 뭐였더라. 빨강, 초록, 그리고…');break;
+   case 'board3':A.msg(X()?'칠판: "필터 번호 — 빨강 1 · 초록 2 · 파랑 3 · 노랑 4 · 보라 5. 세 램프 번호를 곱해도 6, 더해도 6. 왼쪽부터 작은 번호." 그래야 하얀 빛이 된다고.':'칠판: "빛의 삼원색을 모두 합치면?" 답: 하양. 그런데 빛의 삼원색이 뭐였더라. 빨강, 초록, 그리고…');break;
    case 'bench':A.msg('실험대 서랍에 낡은 비커와 알코올 램프.');break;
    case 'case':if(!f.rgb)return A.msg('표본장이 잠겨 있다. 자물쇠 옆에 작은 빛 감지기가 붙어 있다.');if(f.lk)return A.msg('개구리 표본이 이쪽을 보는 것 같다.');f.lk=1;A.give('lk');A.msg('표본장이 열렸다. 노란 표본 병 속에 열쇠가 잠겨 있다… 꺼냈다. 꼬리표: "도서관".');break;
    case 'model':if(!f.turn){f.turn=1;A.scare(null,'인체 모형의 고개가 끼익— 이쪽으로 돌아갔다! …원래 이쪽을 보고 있었던가?');break}A.msg('인체 모형이 나를 보고 있다. 주머니에 뭔가 꽂혀 있다.');break;
@@ -108,7 +109,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
    ok(f,A){f.rgb=1;A.msg('빨강, 초록, 파랑 — 벽에 하얀 빛이 번지며 글씨가 떠오른다: "은비 왔다 감 ♥". 표본장 쪽에서 딸깍 소리.')}}},
   win:f=>f.open,
   goal:(f,A)=>!f.rgb?'빛의 삼원색으로 램프 맞추기':!f.lk?'표본장 살펴보기':'도서관 쪽 문 열기',
-  hint:f=>!f.rgb?'실험대 램프: 빨강 · 초록 · 파랑.':!f.lk?'표본장 탭에서 표본장을 탭하세요.':'출구 탭의 문을 탭하세요.'},
+  hint:f=>!f.rgb?(X()?'곱도 6, 합도 6인 서로 다른 세 수는 1·2·3 → 빨강 · 초록 · 파랑.':'실험대 램프: 빨강 · 초록 · 파랑.'):!f.lk?'표본장 탭에서 표본장을 탭하세요.':'출구 탭의 문을 탭하세요.'},
  4:{name:'도서관',tabs:['서가','대출 데스크','열람실','출구'],w:'#3a3026',fl:'#221a12',sec:[2,300,362],
   intro:['도서관. 아무도 없는데 어디선가 책장 넘기는 소리가 난다. 대출 데스크의 스탠드가 혼자 켜져 있다.','은비가 빌려 간 책을 찾아보자.'],
   end:['반납되지 않은 책','"종이학 천 마리" 속 편지를 덮자 책장 사이로 찬 바람이 지나갔다. 남은 건 교장실 하나뿐.'],
@@ -122,7 +123,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
   over:()=>dark({},1),
   hot:[f=>[['shelf',20,100,320,280]],f=>[['card',176,200,80,50],['guide',266,146,64,80],['lamp',70,150,60,100]],f=>[['book2',140,220,80,60],['chairs',10,260,340,110]],f=>[['door',118,120,124,264]]],
   act(k,f,A){switch(k){
-   case 'card':f.card=1;A.card(`<h3>대출 카드</h3><div class="rnote">이름: <b>이은비</b> (3학년)<br>책: 『종이학 천 마리』<br>청구기호: <b>813.7</b><br>대출: 1987. 10. 13.<br>반납: —</div><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
+   case 'card':f.card=1;A.card(`<h3>대출 카드</h3><div class="rnote">이름: <b>이은비</b> (3학년)<br>책: 『종이학 천 마리』<br>청구기호: <b>${X()?'8□□.□':'813.7'}</b><br>${X()?'<small>숫자가 지워졌다. 연필 낙서: "세 자리 숫자를 더하면 12, 가운데는 1. 소수점 아래는 세 숫자 중 가장 큰 수 − 가장 작은 수."</small><br>':''}대출: 1987. 10. 13.<br>반납: —</div><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
    case 'guide':A.msg('안내문: "책은 청구기호로 찾아요. 800번대는 문학."');break;
    case 'lamp':A.msg('스탠드가 혼자 켜져 있다. 전선은… 콘센트에 꽂혀 있지 않다.');break;
    case 'shelf':if(f.book)return A.msg('바닥에 떨어진 『종이학 천 마리』. 편지는 읽었다.');A.pz('call');break;
@@ -133,7 +134,7 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
    ok(f,A){f.book=1;A.give('pkey');A.card(`<h3>『종이학 천 마리』</h3><div class="rnote">책 사이에 접힌 편지와 열쇠 하나.<br><br>"엄마, 생신 축하해요. 종이학 천 마리 다 접어서 줄게요. 마지막 한 마리는 소풍 가서 산꼭대기에서 접을 거예요! — 은비"</div><p class="dim">열쇠 꼬리표: "교장실"</p><div class="row"><button class="btn lt" data-close>닫기</button></div>`)}}},
   win:f=>f.open,
   goal:(f,A)=>!f.book?'은비가 빌린 책 찾기':'교장실 쪽 문 열기',
-  hint:f=>!f.card?'대출 데스크 탭의 대출 카드를 보세요.':!f.book?'서가를 탭하고 청구기호 813.7을 입력하세요.':'출구 탭의 문을 탭하세요.'},
+  hint:f=>!f.card?'대출 데스크 탭의 대출 카드를 보세요.':!f.book?(X()?'8 + 1 + □ = 12 → 813. 가장 큰 8 − 가장 작은 1 = 7 → 813.7.':'서가를 탭하고 청구기호 813.7을 입력하세요.'):'출구 탭의 문을 탭하세요.'},
  5:{name:'교장실',tabs:['책상','진열장','금고','창문'],w:'#3a2a26',fl:'#241a14',sec:[3,140,322],
   intro:['교장실. 벽시계가 자정에서 멈춰 있다. 책상 위에 펼쳐진 낡은 일기장. 누군가 방금까지 읽고 있던 것처럼.','교장실이다. 은비가 사라진 이유가 여기 있다.'],end:['',''],
   views:[
@@ -147,18 +148,18 @@ window.ROOM({id:'sc',key:'sc-v1',name:'자정의 분교',font:'"Song Myung",seri
   over:()=>dark({},1),
   hot:[f=>[['diary',126,250,90,26],['sealbox',230,240,46,34],['clock',146,106,68,68],['ddesk',60,280,240,100]],f=>[['trophy',52,150,256,52],['cab',40,200,280,120]],f=>[['safe',100,180,160,190]],f=>[['win',44,94,272,212]]],
   act(k,f,A){switch(k){
-   case 'diary':f.diary=1;A.card(`<h3>교장 선생님의 일기</h3><div class="rnote">1987년 10월 14일.<br>가을 소풍날, 은비가 돌아오지 않았다. 빨간 종이학을 날리며 뛰어가던 게 마지막이었다. 온 산을 뒤졌지만 찾지 못했다.<br><br>그 아이 졸업장은 끝내 주지 못하고 <b>금고</b>에 넣어 두었다. 비밀번호는 <b>그 아이가 사라진 날</b>로 했다. 잊지 않으려고.<br><br>직인은… 트로피 안에 숨겨 두었다. 아이들이 장난칠까 봐.</div><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
+   case 'diary':f.diary=1;A.card(`<h3>교장 선생님의 일기</h3><div class="rnote">${X()?'1987년 가을, 소풍날. 10월의 두 번째 수요일이었다.':'1987년 10월 14일.'}<br>가을 소풍날, 은비가 돌아오지 않았다. 빨간 종이학을 날리며 뛰어가던 게 마지막이었다. 온 산을 뒤졌지만 찾지 못했다.<br><br>그 아이 졸업장은 끝내 주지 못하고 <b>금고</b>에 넣어 두었다. 비밀번호는 <b>그 아이가 사라진 날</b>로 했다. 잊지 않으려고.<br><br>직인은… 트로피 안에 숨겨 두었다. 아이들이 장난칠까 봐.</div><div class="row"><button class="btn lt" data-close>닫기</button></div>`);break;
    case 'sealbox':A.msg('직인함이 텅 비어 있다.');break;
    case 'clock':A.msg('벽시계가 12시 정각에 멈춰 있다. 초침만 떨리듯 움직인다.');break;
    case 'ddesk':if(f.stamped)return A.msg('직인이 찍힌 졸업장. 이제 은비에게 전해 주자.');if(A.has('dip')&&A.has('seal')){A.take('seal');f.stamped=1;A.vib('ok');A.sfx.ok();A.msg('책상 위에 졸업장을 펴고 직인을 꾹 눌렀다. "졸업장 — 이은비, 위 어린이는…" 창밖 그림자가 선명해진다.')}else A.msg('넓은 교장 책상. 서랍마다 오래된 서류.');break;
    case 'trophy':if(f.seal)return A.msg('트로피들이 반짝인다.');if(!f.diary)return A.msg('먼지 쌓인 트로피들. 하나가 유난히 무겁다.');f.seal=1;A.give('seal');A.msg('일기대로 가장 무거운 트로피를 뒤집자 빨간 직인이 떨어졌다.');break;
-   case 'cab':A.msg('졸업 앨범들. 1988년 앨범엔 은비 사진이 없다.');break;
+   case 'cab':A.msg(X()?'졸업 앨범들 사이에 1987년 학사 달력 한 장: "10월 1일(목) 국군의 날 — 휴교". 1988년 앨범엔 은비 사진이 없다.':'졸업 앨범들. 1988년 앨범엔 은비 사진이 없다.');break;
    case 'safe':if(f.safe)return A.msg('금고는 비었다.');A.pz('safe');break;
    case 'win':A.msg(f.stamped?'운동장 한가운데, 단발머리 아이가 서서 이쪽을 보고 있다. 두렵지 않다.':'운동장에 희미한 그림자. 자세히 보려 하면 흐려진다.');break}},
   pz:{safe:{type:'wheel',chars:'0123456789',title:'금고 다이얼',desc:'▲▼로 바퀴를 돌려 네 자리를 맞추세요. (월·일)',ans:['1','0','1','4'],bad:'딸깍… 열리지 않는다.',ok(f,A){f.safe=1;f.dip=1;A.give('dip');A.msg('금고 안에 누렇게 바랜 졸업장 한 장. "이은비". 직인 자리만 비어 있다.')}}},
   win:f=>f.stamped,
   goal:(f,A)=>!f.dip?'은비가 사라진 날로 금고 열기':!f.seal?'숨겨 둔 직인 찾기':'책상에서 졸업장에 직인 찍기',
-  hint:f=>!f.diary?'책상 탭의 일기장을 읽어 보세요.':!f.dip?'금고 비밀번호는 10월 14일 — 1014예요.':!f.seal?'진열장 탭의 트로피를 탭하세요.':'책상 탭의 큰 책상을 탭해 직인을 찍으세요.'}
+  hint:f=>!f.diary?'책상 탭의 일기장을 읽어 보세요.':!f.dip?(X()?'10월 1일이 목요일이면 수요일은 7일, 14일. 두 번째 수요일 = 10월 14일 → 1014.':'금고 비밀번호는 10월 14일 — 1014예요.'):!f.seal?'진열장 탭의 트로피를 탭하세요.':'책상 탭의 큰 책상을 탭해 직인을 찍으세요.'}
  },
  choiceTitle:'운동장의 아이',choiceText:'직인을 찍은 졸업장을 들고 운동장으로 나왔다. 단발머리 아이가 고개를 든다. 어떻게 할까?',
  choices:(S,all)=>[{e:'A',label:'은비에게 졸업장을 건넨다'},{e:'B',label:'졸업장을 두고 정문으로 달린다',lt:1}].concat(all?[{e:'C',label:'종이학 다섯 마리를 졸업장과 함께 건넨다'}]:[]),

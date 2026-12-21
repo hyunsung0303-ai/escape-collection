@@ -40,10 +40,13 @@ R("if(e.target.closest('#p3,#mu'))return;","if(e.target.closest('#p3,#mu,.rm'))r
 # BGM tracks
 if os.path.exists(D+'bgm_new.py'):exec(open(D+'bgm_new.py').read())
 exec(open(D+'build_v6.py').read())
+exec(open(D+'build_v7.py').read())
+exec(open(D+'build_v8.py').read())
 # scripts
 add=open(D+'meta.js').read()+'\n'+open(D+'calc.js').read()+'\n'+open(D+'rm_engine.js').read()
 for t in ['cb','sc','ob','mo','ep']:
     p=D+'th_'+t+'.js'
     if os.path.exists(p):add+='\n'+open(p).read()
+add+='\n'+open(D+'soy.js').read()
 i=s.rindex('</body>');s=s[:i]+'<script>\n'+add+'\n</script>\n'+s[i:]
 open('/home/user/escape/index.html','w').write(s);print('ok')

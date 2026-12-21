@@ -127,7 +127,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)r
  if(b.dataset.ch==='home'){close();window.goHome&&window.goHome()}});
 function close(){ov.classList.remove('on');ov.innerHTML='';cur=null}
 window.CALC={
- need(th,S){return !!(window.DIFF&&window.DIFF[th]===3&&S&&S.calc!==S.ch)},
+ need(th,S){/* v8: 장 끝 계산 봉인 폐지 — 최상은 방 안 단서가 수학 트릭 */if(window.DIFF&&window.DIFF[th]===3){try{window.ACH&&window.ACH.hit('calc1')}catch(e){}}return false},
  gate(th,ch,S,cb){const st=state(th,ch);cur={th,ch,S,cb,st,P:build(th,ch,st.seed),in:'',showHow:false};render();ov.classList.add('on')},
  open(){return !!cur},
  _cur(){return cur&&{th:cur.th,ch:cur.ch,step:cur.st.step}},
