@@ -1,4 +1,4 @@
-const V='esc-157333f9';const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon.png','fonts/gowun-700.woff2','fonts/plex-500.woff2','fonts/plex-700.woff2','fonts/jua.woff2','fonts/dohyeon.woff2','fonts/songmyung.woff2','fonts/noto-var.woff2'];
+const V='esc-f21351fc';const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon.png','fonts/gowun-700.woff2','fonts/plex-500.woff2','fonts/plex-700.woff2','fonts/jua.woff2','fonts/dohyeon.woff2','fonts/songmyung.woff2','fonts/noto-var.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='esc-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});

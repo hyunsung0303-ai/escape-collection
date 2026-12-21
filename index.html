@@ -1242,6 +1242,7 @@ const fmt=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const LH=`<svg viewBox="0 0 120 120"><path d="M50 110 56 40h8l6 70Z" fill="#e9e2d0"/><path d="M52 80h16M54 60h12" stroke="#c0392b" stroke-width="7"/><rect x="50" y="28" width="20" height="14" fill="#2a3a33"/><circle cx="60" cy="35" r="5" fill="#ffd77a"/><path d="M65 35 120 20v30Z" fill="#ffd77a" opacity=".35"/><path d="M0 110q30-8 60 0t60 0v10H0Z" fill="#2f5c78"/></svg>`;
 function startChapter(ch){S=fresh(ch,S);S.started=1;closeCU();msg(CH[ch].intro[3])}
 function ending(){
+ if(window.CALC&&window.CALC.need('lh',S)){window.CALC.gate('lh',S.ch,S,ending);return}
  if(S.ch===5)return finalEnding();window.vib&&window.vib('clear');
  const ch=S.ch,E=CH[ch].end;
  if(!S.cleared.includes(ch))S.cleared.push(ch);
@@ -1257,7 +1258,7 @@ function intro(){
  <p class="sub">벽을 좌우로 넘기며 물건을 탭하세요. 아이템을 선택하고 사용할 곳을 탭하면 쓸 수 있어요.</p>
  ${cont?`<button class="btn" data-close>이어서 하기</button><button class="btn lt" data-go="${S.ch}">이 챕터 처음부터</button>`:`<button class="btn" data-go="${S.ch}">시작하기</button>`}</div>`);
 }
-$('hintBtn').onclick=()=>{if(S.done)return;const lim=window.DIFF.lh===2;if(lim&&S.hints>=2){card(`<h3>힌트</h3><p>상 난이도에서는 장마다 힌트를 2개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);return}S.hints++;card(`<h3>힌트</h3><p>${CH[S.ch].hint()}</p><p class="dim">사용한 힌트 ${S.hints}개${lim?` · 남은 힌트 ${2-S.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
+$('hintBtn').onclick=()=>{if(S.done)return;const lim=window.DIFF.lh>=2;if(lim&&S.hints>=window.HLIM('lh')){card(window.HMSG('lh'));return}S.hints++;card(`<h3>힌트</h3><p>${CH[S.ch].hint()}</p><p class="dim">사용한 힌트 ${S.hints}개${lim?` · 남은 힌트 ${window.HLIM('lh')-S.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
 $('menuBtn').onclick=()=>{
  const other=Object.keys(CH).map(Number).filter(c=>c!==S.ch&&(c===1||S.cleared.includes(c-1)));
  card(`<h3>메뉴</h3><p>진행 상황은 자동으로 저장돼요.</p>${Object.keys(S.best).length?`<p class="dim">최고 기록 · ${Object.entries(S.best).map(([c,t])=>`${c}장 ${fmt(t)}`).join(' · ')}</p>`:''}<div class="dlab">난이도</div>${window.diffRow('lh')}${window.soundRow()}
@@ -1305,13 +1306,13 @@ const $=i=>document.getElementById(i);
 window.THEME='home';
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const fmt=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60|0).padStart(2,'0');
-const DK='esc-diff',DN=['하','중','상'];
+const DK='esc-diff',DN=['하','중','상','최상'];window.HLIM=th=>window.DIFF[th]===3?1:2;window.HMSG=th=>`<h3>힌트</h3><p>${DN[window.DIFF[th]]} 난이도에서는 장마다 힌트를 ${window.HLIM(th)}개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`;
 window.DIFF=Object.assign({lh:1,p3:1,mu:1,cb:1,sc:1,ob:1,mo:1,ep:1},rd(DK)||{});
-const DDESC={lh:['터치할 수 있는 곳을 반짝임으로 표시 · 힌트 무제한','반짝임 표시 없음 · 힌트 무제한','표시 없음 · 힌트는 장마다 2개까지'],
- mu:['반짝임 표시 · 목표 안내 · 힌트 무제한','목표 안내 · 힌트 무제한','안내 없음 · 힌트는 장마다 2개까지'],
- p3:['반짝임 표시 · 목표 안내 · 배터리 천천히 닳음','목표 안내 · 배터리 보통','안내 없음 · 힌트는 장마다 2개까지 · 배터리 빨리 닳음']};
+const DDESC={lh:['터치할 수 있는 곳을 반짝임으로 표시 · 힌트 무제한','반짝임 표시 없음 · 힌트 무제한','표시 없음 · 힌트는 장마다 2개까지','표시 없음 · 힌트 장마다 1개 · 🔢 장마다 계산 봉인'],
+ mu:['반짝임 표시 · 목표 안내 · 힌트 무제한','목표 안내 · 힌트 무제한','안내 없음 · 힌트는 장마다 2개까지','안내 없음 · 힌트 장마다 1개 · 🔢 장마다 계산 봉인'],
+ p3:['반짝임 표시 · 목표 안내 · 배터리 천천히 닳음','목표 안내 · 배터리 보통','안내 없음 · 힌트는 장마다 2개까지 · 배터리 빨리 닳음','안내 없음 · 힌트 1개 · 배터리 빨리 닳음 · 🔢 장마다 계산 봉인']};
 window.DNAME=th=>DN[window.DIFF[th]];
-const DDG=['반짝임 표시 · 목표 안내 · 힌트 무제한','목표 안내 · 힌트 무제한','안내 없음 · 힌트는 장마다 2개까지'];const DDS=th=>DDESC[th]||DDG;
+const DDG=['반짝임 표시 · 목표 안내 · 힌트 무제한','목표 안내 · 힌트 무제한','안내 없음 · 힌트는 장마다 2개까지','안내 없음 · 힌트 장마다 1개 · 🔢 장마다 계산 봉인'];const DDS=th=>DDESC[th]||DDG;
 window.diffRow=th=>`<div class="seg">${DN.map((n,i)=>`<button data-diff="${th}:${i}" class="${window.DIFF[th]===i?'on':''}">${n}</button>`).join('')}</div><div class="segd" data-thd="${th}">${DDS(th)[window.DIFF[th]]}</div>`;
 function spk(svg,th){if(!svg)return;svg.querySelectorAll('.spk').forEach(n=>n.remove());if(window.DIFF[th]!==0)return;
  svg.querySelectorAll('.h').forEach((h,k)=>{let b;try{b=h.getBBox()}catch(e){return}if(!b.width)return;
@@ -1599,7 +1600,7 @@ function draw(){
 function hud(){const chg=P.f.plugged&&!dark()&&P.view==='room'&&P.bat<100;
  $('p3bat').className='batp '+(P.bat<15?'low':chg?'chg':'');$('p3bat').innerHTML=`<span class="bt"><i style="width:${Math.max(0,P.bat)}%"></i></span>${Math.ceil(P.bat)}%${chg?' 충전 중':''}`;
  const sb=$('p3sb');if(sb)sb.innerHTML=sbInner();$('p3time').textContent=fmt(P.t);updGoal()}
-function goalTxt(){const f=P.f,c=P.ch;if(window.DIFF.p3===2||!P.started||P.done)return '';
+function goalTxt(){const f=P.f,c=P.ch;if(window.DIFF.p3>=2||!P.started||P.done)return '';
  if(c==1)return !f.plugged?(has('charger')?'충전기를 책상 아래 멀티탭에 꽂기':'충전기 만들기 — 어댑터와 케이블 찾기'):P.bat<3?'휴대폰이 충전될 때까지 잠시 기다리기':!f.unlocked?'휴대폰 잠금 패턴 알아내기':'';
  if(c==2)return !f.wifi?'다은과의 지워진 대화 복원하기 — 먼저 Wi-Fi 연결':'다은과의 대화에서 메시지 복원하기';
  if(c==3)return !f.vault?'사진첩에 숨긴 증거 찾기 — 계산기가 열쇠':!f.bright?'비밀 앨범의 사진 자세히 보기':'사진 속 화재감지기 열어 보기';
@@ -1749,7 +1750,7 @@ function intro(){const I=CH[P.ch].intro,cont=P.started&&!P.done;
  ${cont?`<button class="btn" data-close>이어서 하기</button><button class="btn lt" data-go="${P.ch}">이 장 처음부터</button>`:`<button class="btn" data-go="${P.ch}">시작하기</button>`}<button class="btn lt" id="p3home">홈으로</button></div>`)}
 function startChapter(ch){P=fresh(ch,P);P.started=1;if(window.DIFF.p3===0&&ch>1)P.bat+=20;P.cu=null;$('p3cu').classList.remove('on');draw();msg(CH[ch].intro[1])}
 function win(){P.done=1;save();setTimeout(ending,1400)}
-function ending(){const ch=P.ch;if(ch===5)return finalEnding();window.vib&&window.vib('clear');const E=CH[ch].end;
+function ending(){const ch=P.ch;if(window.CALC&&window.CALC.need('p3',P)){window.CALC.gate('p3',ch,P,ending);return}if(ch===5)return finalEnding();window.vib&&window.vib('clear');const E=CH[ch].end;
  if(!P.cleared.includes(ch))P.cleared.push(ch);const b=P.best[ch];if(b==null||P.t<b)P.best[ch]=P.t;save();
  card(`<div class="intro">${ART}<div class="tag">${ch}장 클리어</div><h2>${E[0]}</h2><p>${E[1]}</p><p class="big">${fmt(P.t)}</p><p class="sub">클리어 시간 · 난이도 ${window.DNAME('p3')} · 힌트 ${P.hints}개 · 최고 기록 ${fmt(P.best[ch])}</p>
  <button class="btn" data-go="${ch+1}">다음 장: ${CH[ch+1].name}</button><button class="btn lt" data-go="${ch}">이 장 다시 하기</button></div>`)}
@@ -1789,7 +1790,7 @@ const turn=d=>{if(P.view!=='room')return;P.wall=(P.wall+d+4)%4;drawRoom();const 
 $('p3prev').onclick=()=>turn(-1);$('p3next').onclick=()=>turn(1);
 addEventListener('keydown',e=>{if(window.THEME!=='p3'||P.cu)return;if(e.key==='ArrowLeft')turn(-1);if(e.key==='ArrowRight')turn(1)});
 let sx=null;$('p3stage').addEventListener('pointerdown',e=>sx=e.clientX);$('p3stage').addEventListener('pointerup',e=>{if(P.view==='room'&&sx!==null&&Math.abs(e.clientX-sx)>60)turn(e.clientX<sx?1:-1);sx=null});
-$('p3hint').onclick=()=>{if(P.done||!P.started)return;const lim=window.DIFF.p3===2;if(lim&&P.hints>=2){card(`<h3>힌트</h3><p>상 난이도에서는 장마다 힌트를 2개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);return}P.hints++;card(`<h3>힌트</h3><p>${CH[P.ch].hint()}</p><p class="dim">사용한 힌트 ${P.hints}개${lim?` · 남은 힌트 ${2-P.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
+$('p3hint').onclick=()=>{if(P.done||!P.started)return;const lim=window.DIFF.p3>=2;if(lim&&P.hints>=window.HLIM('p3')){card(window.HMSG('p3'));return}P.hints++;card(`<h3>힌트</h3><p>${CH[P.ch].hint()}</p><p class="dim">사용한 힌트 ${P.hints}개${lim?` · 남은 힌트 ${window.HLIM('p3')-P.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
 $('p3menu').onclick=()=>{const other=[1,2,3,4,5].filter(c=>c!==P.ch&&(c===1||P.cleared.includes(c-1)));
  card(`<h3>메뉴</h3><p>진행 상황은 자동으로 저장돼요.</p>${Object.keys(P.best).length?`<p class="dim">최고 기록 · ${Object.entries(P.best).map(([c,t])=>`${c}장 ${fmt(t)}`).join(' · ')}</p>`:''}<div class="dlab">난이도</div>${window.diffRow('p3')}${window.soundRow()}
  <div class="row">${P.done?'':'<button class="btn" data-close>계속하기</button>'}<button class="btn lt" data-go="${P.ch}">${P.ch}장 처음부터</button>${other.map(c=>`<button class="btn lt" data-go="${c}">${c}장: ${CH[c].name}</button>`).join('')}<button class="btn lt" id="p3home">홈으로</button></div>`)};
@@ -1798,7 +1799,7 @@ $('p3menu').onclick=()=>{const other=[1,2,3,4,5].filter(c=>c!==P.ch&&(c===1||P.c
 setInterval(()=>{
  if(window.THEME!=='p3'||!P.started||P.done||document.hidden||P.cu==='card')return;
  P.t++;const f=P.f;
- const dm=[.5,1,1.5][window.DIFF.p3],cm=[2,1,1][window.DIFF.p3],b0=P.bat;
+ const dm=[.5,1,1.5,1.5][window.DIFF.p3],cm=[2,1,1,1][window.DIFF.p3],b0=P.bat;
  if(P.view==='phone')P.bat-=.25*dm;
  if(P.light)P.bat-=.35*dm;
  if(P.view==='room'&&!P.light){if(f.plugged&&!dark())P.bat=Math.min(100,P.bat+cm);else P.bat-=.02*dm}
@@ -2030,7 +2031,7 @@ function drawScene(){const c=CH[M.ch],f=M.f;
  $('mutabs').innerHTML=c.tabs.map((n,i)=>`<button data-w="${i}" class="${i===M.v?'on':''}">${n}</button>`).join('')}
 function draw(){$('mutt').innerHTML=`<span>${M.ch}장 · 도장 ${Object.keys(M.stamps).length}/5</span><b>${CH[M.ch].name}</b>`;drawScene();drawInv();hud()}
 function hud(){$('mutime').textContent=fmt(M.t);updGoal()}
-function goalTxt(){if(D()===2||!M.started||M.done)return '';return CH[M.ch].goal(M.f)}
+function goalTxt(){if(D()>=2||!M.started||M.done)return '';return CH[M.ch].goal(M.f)}
 function updGoal(){const g=$('mugoal'),t=goalTxt();if(g.textContent!==t)g.textContent=t}
 function drawInv(){let h='';for(let i=0;i<6;i++){const it=M.inv[i];h+=`<button class="slot${it&&it===M.sel?' sel':''}" data-i="${it||''}" aria-label="${it?ITEM[it][0]:'빈 칸'}">${it?ICON[it]:''}</button>`}
  $('muinv').innerHTML=h;$('mulook').style.display=M.sel?'inline-flex':'none';
@@ -2104,7 +2105,7 @@ function intro(){const I=CH[M.ch].intro,cont=M.started&&!M.done;
  ${cont?`<button class="btn" data-close>이어서 하기</button><button class="btn lt" data-go="${M.ch}">이 장 처음부터</button>`:`<button class="btn" data-go="${M.ch}">시작하기</button>`}<button class="btn lt" id="muhome">홈으로</button></div>`)}
 function startChapter(ch){M=fresh(ch,M);M.started=1;M.cu=null;$('mucu').classList.remove('on');draw();msg(CH[ch].intro[1])}
 function win(){M.done=1;save();setTimeout(ending,1300)}
-function ending(){const ch=M.ch;if(ch===5)return finalEnding();window.vib&&window.vib('clear');const E=CH[ch].end;
+function ending(){const ch=M.ch;if(window.CALC&&window.CALC.need('mu',M)){window.CALC.gate('mu',ch,M,ending);return}if(ch===5)return finalEnding();window.vib&&window.vib('clear');const E=CH[ch].end;
  if(!M.cleared.includes(ch))M.cleared.push(ch);const b=M.best[ch];if(b==null||M.t<b)M.best[ch]=M.t;save();
  card(`<div class="intro">${ART}<div class="tag">${ch}장 클리어</div><h2>${E[0]}</h2><p>${E[1]}</p><p class="big">${fmt(M.t)}</p><p class="sub">클리어 시간 · 난이도 ${window.DNAME('mu')} · 힌트 ${M.hints}개 · 도장 ${Object.keys(M.stamps).length}/5</p>
  ${M.stamps[ch]?'':'<p class="sub">이 전시실의 부엉이 도장을 놓쳤어요.</p>'}<button class="btn" data-go="${ch+1}">다음 장: ${CH[ch+1].name}</button><button class="btn lt" data-go="${ch}">이 장 다시 하기</button></div>`)}
@@ -2124,8 +2125,8 @@ $('mutabs').onclick=e=>{const b=e.target.closest('[data-w]');if(b)go(+b.dataset.
 $('muprev').onclick=()=>go(M.v-1);$('munext').onclick=()=>go(M.v+1);
 addEventListener('keydown',e=>{if(window.THEME!=='mu'||M.cu)return;if(e.key==='ArrowLeft')go(M.v-1);if(e.key==='ArrowRight')go(M.v+1)});
 let sx=null;$('mustage').addEventListener('pointerdown',e=>sx=e.clientX);$('mustage').addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>60)go(M.v+(e.clientX<sx?1:-1));sx=null});
-$('muhint').onclick=()=>{if(M.done||!M.started)return;const lim=D()===2;if(lim&&M.hints>=2){card(`<h3>힌트</h3><p>상 난이도에서는 장마다 힌트를 2개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);return}
- M.hints++;card(`<h3>힌트</h3><p>${CH[M.ch].hint(M.f)}</p><p class="dim">사용한 힌트 ${M.hints}개${lim?` · 남은 힌트 ${2-M.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
+$('muhint').onclick=()=>{if(M.done||!M.started)return;const lim=D()>=2;if(lim&&M.hints>=window.HLIM('mu')){card(window.HMSG('mu'));return}
+ M.hints++;card(`<h3>힌트</h3><p>${CH[M.ch].hint(M.f)}</p><p class="dim">사용한 힌트 ${M.hints}개${lim?` · 남은 힌트 ${window.HLIM('mu')-M.hints}개`:''}</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);save()};
 $('mumenu').onclick=()=>{const other=[1,2,3,4,5].filter(c=>c!==M.ch&&(c===1||M.cleared.includes(c-1)));
  card(`<h3>메뉴</h3><p>진행 상황은 자동으로 저장돼요. 부엉이 도장 ${Object.keys(M.stamps).length}/5</p>${Object.keys(M.best).length?`<p class="dim">최고 기록 · ${Object.entries(M.best).map(([c,t])=>`${c}장 ${fmt(t)}`).join(' · ')}</p>`:''}<div class="dlab">난이도</div>${window.diffRow('mu')}${window.soundRow()}
  <div class="row">${M.done?'':'<button class="btn" data-close>계속하기</button>'}<button class="btn lt" data-go="${M.ch}">${M.ch}장 처음부터</button>${other.map(c=>`<button class="btn lt" data-go="${c}">${c}장: ${CH[c].name}</button>`).join('')}<button class="btn lt" id="muhome">홈으로</button></div>`)};
@@ -2317,6 +2318,7 @@ const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){ret
 const DEF=[['first','🚪','첫 탈출','아무 테마나 끝까지 탈출하기'],['all7','🏅','일곱 개의 문','7개 테마 모두 탈출하기'],['endall','📚','모든 결말','한 테마의 엔딩 3개 모두 보기'],
  ['hidden1','🔑','첫 번째 조각','숨은 엔딩 처음 보기'],['hidden7','🗝️','열쇠 수집가','숨은 엔딩 7개 모두 보기'],['epi','🌅','마지막 문','열쇠 수집가의 방 탈출하기'],
  ['secall','✨','눈썰미','한 테마의 숨은 아이템 모두 찾기'],['nohint','🧠','힌트는 사치','힌트 없이 한 테마 끝까지 (새 테마)'],['hard','🔥','상급자','상 난이도로 테마 탈출하기'],
+ ['calc1','🔢','첫 봉인','최상 난이도에서 계산 봉인 처음 풀기'],['calc5','🧮','계산의 달인','최상 난이도로 테마 끝까지 탈출하기'],
  ['speed','⚡','번개 탈출','한 장을 3분 안에 탈출하기'],['ta1','⏱️','시간을 이긴 자','타임어택으로 한 장 탈출하기'],['taall','🏃','완주','타임어택으로 한 테마 전체 탈출하기'],
  ['coop','👫','둘이서 한 마음','협동 모드로 한 장 탈출하기'],['notes','📒','기록광','단서 수첩에 단서 30개 모으기'],['scare','😱','강심장','깜짝 연출 10번 견디기'],
  ['cat','🐈','집사의 자격','김부장 10번 쓰다듬기'],['hana','🤖','다정한 대화','하나에게 10번 말 걸기'],['share','📸','인증샷','기록 카드 처음 만들기']];
@@ -2333,8 +2335,8 @@ function scan(quiet){let cl=0;ORDER.forEach(t=>{const s=rd(KEYS[t]);if(!s)return
   const sc=s.sec||s.stamps;if(sc&&Object.keys(sc).length>=5)hit('secall',quiet)});
  if(cl>=7)hit('all7',quiet);if(frags().length>=7)hit('hidden7',quiet);const ep=rd('ep-v1');if(ep&&(ep.endings||[]).length)hit('epi',quiet)}
 window.ACH={hit,cnt,scan,frags,DEF,FR,ORDER,NAMES,get A(){return AC},get N(){return NC}};
-window.fragLine=t=>FR[t]?`<p class="sub" style="margin-top:10px">🔑 기억 조각 <b>${FR[t][0]} 「${FR[t][1]}」</b>을(를) 얻었어요 · 홈의 🏆 도감에서 확인</p>`:'';
-window.legacyEnd=(th,hidden)=>{setTimeout(()=>{scan();if(window.DIFF&&window.DIFF[th]===2)hit('hard')},0);return (hidden?window.fragLine(th):'')};
+window.fragLine=t=>FR[t]?`<p class="sub" style="margin-top:10px">🔑 기억 조각 <b>${FR[t][0]} 「${FR[t][1]}」</b> 조각을 얻었어요 · 홈의 🏆 도감에서 확인</p>`:'';
+window.legacyEnd=(th,hidden)=>{setTimeout(()=>{scan();if(window.DIFF&&window.DIFF[th]>=2)hit('hard');if(window.DIFF&&window.DIFF[th]===3)hit('calc5')},0);return (hidden?window.fragLine(th):'')};
 scan(true);
 
 /* ---------- 도감 ---------- */
@@ -2388,6 +2390,143 @@ window.shareBtn=o=>{window.__sh=o;return '<button class="btn" data-legshare>📸
 document.addEventListener('click',e=>{if(e.target.closest('[data-legshare]')&&window.__sh)window.SHARE(window.__sh)});
 setTimeout(()=>{const h=document.getElementById('home');if(h&&!h.hidden&&window.goHome)window.goHome()},0);
 }
+
+/* ===== 최상 난이도: 계산 봉인 ===== */
+(function(){
+const KEY='esc-calc';
+const rd=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+const wr=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TH={
+ lh:{t:'등대 일지의 봉인',c:'#e3b65a',ic:['🗼','⚓','🕯️'],f:'일지 마지막 장에 숫자로 된 수수께끼가 적혀 있다.'},
+ p3:{t:'휴대폰 2차 잠금',c:'#6fe0c8',ic:['📱','🔋','✉️'],f:'화면에 "보안 질문에 답하세요"라는 창이 뜬다.'},
+ mu:{t:'큐레이터의 봉인 상자',c:'#f2c14e',ic:['💎','👑','🏺'],f:'출구 앞 봉인 상자에 숫자 퍼즐이 새겨져 있다.'},
+ cb:{t:'산장 주인의 금고',c:'#9ecbff',ic:['❄️','🔥','🗝️'],f:'금고 문에 손글씨 메모가 붙어 있다.'},
+ sc:{t:'교무실 시험지 봉투',c:'#ff7a6e',ic:['📓','🔔','✏️'],f:'봉투에 "풀지 못하면 나갈 수 없다"고 적혀 있다.'},
+ ob:{t:'하나의 보안 프로토콜',c:'#78c8ff',ic:['🛰️','🔋','🌍'],f:'하나: "다음 해치는 계산 검증이 필요해요. 도와드릴 수는 없어요."'},
+ mo:{t:'김부장의 간식 금고',c:'#ff8cb4',ic:['🐱','🐟','🥫'],f:'현관 앞에 김부장이 지키는 숫자 자물쇠가 생겼다.'},
+ ep:{t:'수집가의 마지막 자물쇠',c:'#e3b65a',ic:['🔑','🗝️','🕰️'],f:'마지막 문에는 일곱 겹의 숫자가 엉켜 있다.'}};
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const shuf=(r,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const B=s=>`<b>${s}</b>`;
+const JC=n=>{n=Math.abs(n);const d=n%10;if(d===0)return n===0?'v':'c';return [0,'r','v','c','v','v','c','r','c','v'][d]};
+const J=(n,t)=>{const k=JC(n);if(t==='을')return n+(k==='v'?'를':'을');if(t==='이')return n+(k==='v'?'가':'이');if(t==='로')return n+(k==='c'?'으로':'로');return n+''};
+
+/* --- 문제 생성기: {q, a(정수), how} --- */
+const G={
+ sym(r,lv,T){const [X,Y,Z]=T.ic;
+  if(lv<3){const x=ri(r,3,5+lv*2);let y=ri(r,1,x-1);
+   const q=`<div class="ceq">${X} + ${X} + ${Y} = ${B(2*x+y)}<br>${X} + ${Y} + ${Y} = ${B(x+2*y)}</div><p>${X} × ${Y} + ${X} = ?</p>`;
+   return {q,a:x*y+x,how:`두 식을 더하면 ${X}와 ${Y}가 세 개씩 → ${X}+${Y}를 먼저 구해 보세요.`}}
+  const x=ri(r,4,7+lv),y=ri(r,2,x-1),z=ri(r,2,Math.min(9,x*y-1));
+  const q=`<div class="ceq">${X} + ${Y} = ${B(x+y)}<br>${Y} + ${Z} = ${B(y+z)}<br>${X} + ${Z} = ${B(x+z)}</div><p>${X} × ${Y} − ${Z} = ?</p>`;
+  return {q,a:x*y-z,how:`세 식을 모두 더하면 (${X}+${Y}+${Z})의 두 배예요. 거기서 식 하나씩 빼 보세요.`}},
+ seq(r,lv){const T=pick(r,lv<2?[0,1]:lv<3?[0,1,2]:lv<4?[1,2,3,4]:[2,3,4,5]);let s=[],how;
+  if(T===0){let a=ri(r,2,9),d=ri(r,1,4),k=ri(r,1,3);for(let i=0;i<6;i++){s.push(a);a+=d;d+=k}how='이웃한 두 수의 차이를 적어 보세요. 차이도 규칙적으로 늘어나요.'}
+  else if(T===1){let a=ri(r,1,4),c=ri(r,1,3);for(let i=0;i<6;i++){s.push(a);a=a*2+c}how='앞의 수에 어떤 수를 곱하고, 같은 수를 더해요.'}
+  else if(T===2){const n0=ri(r,2,5),c=ri(r,-3,6);for(let i=0;i<6;i++)s.push((n0+i)*(n0+i)+c);how='제곱수(4, 9, 16, 25…)와 비교해 보세요.'}
+  else if(T===3){let a=ri(r,2,6),p=ri(r,2,5),m=ri(r,2,3);for(let i=0;i<6;i++){s.push(a);a=i%2?a*m:a+p}how='두 가지 계산이 번갈아 나와요. 홀수 번째와 짝수 번째를 따로 보세요.'}
+  else if(T===4){let a=ri(r,1,4),b=ri(r,2,6);for(let i=0;i<6;i++){s.push(a);[a,b]=[b,a+b]}how='세 번째 수부터는 바로 앞 두 수로 만들어져요.'}
+  else{const n0=ri(r,2,4);for(let i=0;i<6;i++){const n=n0+i;s.push(n*n*n-n)}how='n³ − n 꼴이에요. (2→6, 3→24, 4→60 …)'}
+  const ans=s.pop();return {q:`<div class="ceq">${s.join(', ')}, <b>?</b></div><p>물음표에 들어갈 수는?</p>`,a:ans,how}},
+ back(r,lv){const n=lv<3?2:lv<5?3:4;let x=ri(r,6,14+lv*6),v=x;const ops=[];const used=new Set();
+  for(let i=0;i<n;i++){let o;do{o=pick(r,['×','+','−','÷'])}while(used.has(o)&&used.size<4);used.add(o);
+   if(o==='×'){const k=ri(r,2,lv<3?4:7);v*=k;ops.push(`${J(k,'을')} 곱하고`)}
+   else if(o==='+'){const k=ri(r,5,30+lv*10);v+=k;ops.push(`${J(k,'을')} 더하고`)}
+   else if(o==='−'){if(v<3){const k=ri(r,5,20);v+=k;ops.push(`${J(k,'을')} 더하고`);continue}const k=ri(r,1,Math.min(v-1,25+lv*8));v-=k;ops.push(`${J(k,'을')} 빼고`)}
+   else{const ds=[2,3,4,5,6].filter(d=>v%d===0);if(!ds.length){const k=ri(r,2,5);v*=k;ops.push(`${J(k,'을')} 곱하고`);continue}const d=pick(r,ds);v/=d;ops.push(`${J(d,'로')} 나누고`)}}
+  const last=ops.pop().replace(/고$/,'니');
+  return {q:`<p>어떤 수에 ${ops.join(', ')}, ${last} <b>${v}</b>${J(v,'이').slice(String(v).length)} 되었다.</p><p>처음의 어떤 수는?</p>`,a:x,how:'맨 마지막 계산부터 거꾸로, 반대로 되돌리세요. (곱하기↔나누기, 더하기↔빼기)'}},
+ avg(r,lv){const k=lv<2?4:5,nums=[];for(let i=0;i<k-1;i++)nums.push(ri(r,8,40+lv*10));const m=ri(r,15,35+lv*8);let last=m*k-nums.reduce((a,b)=>a+b,0);
+  if(last<1){return G.avg(r,lv)}
+  return {q:`<p>${k}개의 수의 평균이 <b>${m}</b>이다.</p><div class="ceq">${nums.join(', ')}, <b>?</b></div><p>나머지 한 수는?</p>`,a:last,how:`평균 × 개수 = 전체 합. ${m} × ${k}에서 아는 수들을 빼 보세요.`}},
+ mod(r,lv){const P=lv<5?pick(r,[[3,4],[3,5],[4,5],[5,7],[3,7]]):pick(r,[[3,4,5],[3,5,7]]);
+  const L=P.reduce((a,b)=>a*b,1),x=ri(r,Math.ceil(L/3),L-1),rs=P.map(p=>x%p);
+  return {q:`<p>어떤 수를</p><div class="ceq">${P.map((p,i)=>`${J(p,'로')} 나누면 나머지 <b>${rs[i]}</b>`).join('<br>')}</div><p>이 수는 1 이상 <b>${L}</b> 미만이다. 이 수는?</p>`,a:x,how:`가장 큰 수(${P[P.length-1]})로 나눈 나머지가 맞는 수를 차례로 적고, 나머지 조건을 하나씩 확인하세요.`}},
+ dig(r,lv){const n=lv<5?3:4,lo=Math.pow(10,n-1),hi=lo*10-1;let code,cons,tries=0;
+  const D=v=>String(v).split('').map(Number);
+  const mk=()=>{const d=D(code),L=n-1,c=[];const nm=['첫째','둘째','셋째','넷째'];
+   c.push([`각 자리 숫자의 합은 ${d.reduce((a,b)=>a+b,0)}`,v=>{const e=D(v);return e.reduce((a,b)=>a+b,0)===d.reduce((a,b)=>a+b,0)}]);
+   if(d[0]>d[L])c.push([`${nm[0]} 자리는 ${nm[L]} 자리보다 ${d[0]-d[L]} 크다`,v=>{const e=D(v);return e[0]-e[L]===d[0]-d[L]}]);
+   else c.push([d[L]===d[0]?`${nm[L]} 자리와 ${nm[0]} 자리는 같다`:`${nm[L]} 자리는 ${nm[0]} 자리보다 ${d[L]-d[0]} 크다`,v=>{const e=D(v);return e[L]-e[0]===d[L]-d[0]}]);
+   c.push([`${nm[0]} 자리 × ${nm[1]} 자리 = ${d[0]*d[1]}`,v=>{const e=D(v);return e[0]*e[1]===d[0]*d[1]}]);
+   c.push([`${nm[1]} 자리 + ${nm[2]} 자리 = ${d[1]+d[2]}`,v=>{const e=D(v);return e[1]+e[2]===d[1]+d[2]}]);
+   c.push([`${nm[2]} 자리는 ${d[2]%2?'홀수':'짝수'}`,v=>D(v)[2]%2===d[2]%2]);
+   if(new Set(d).size===n)c.push(['모든 자리 숫자가 서로 다르다',v=>new Set(D(v)).size===n]);
+   if(n===4)c.push([`${nm[2]} 자리 × ${nm[3]} 자리 = ${d[2]*d[3]}`,v=>{const e=D(v);return e[2]*e[3]===d[2]*d[3]}]);
+   return c};
+  for(;;){tries++;code=ri(r,lo,hi);const all=shuf(r,mk());cons=[];let cand=[];for(let v=lo;v<=hi;v++)cand.push(v);
+   for(const c of all){cons.push(c);cand=cand.filter(c[1]);if(cand.length===1)break}
+   if(cand.length===1&&cons.length<=6)break;if(tries>40)return G.back(r,lv)}
+  return {q:`<p>${n}자리 비밀번호 (첫째 자리는 0이 아님)</p><div class="ceq cl">${cons.map(c=>'· '+c[0]).join('<br>')}</div><p>비밀번호는?</p>`,a:code,how:'곱셈 조건으로 가능한 숫자 쌍을 먼저 좁히고, 합 조건으로 확인하세요.'}}};
+const POOL={1:['sym','seq','avg'],2:['sym','seq','back','avg'],3:['sym','seq','back','mod'],4:['back','mod','dig','seq'],5:['dig','mod','back','sym','seq']};
+function fin(r,lv,A,Bv){const F=[
+  [`Ⓐ × Ⓑ + Ⓐ`,A*Bv+A],[`(Ⓐ + Ⓑ) × ${lv+2}`,(A+Bv)*(lv+2)],
+  A>Bv?[`(Ⓐ − Ⓑ) × (Ⓐ + Ⓑ)`,(A-Bv)*(A+Bv)]:[`(Ⓑ − Ⓐ) × (Ⓐ + Ⓑ)`,(Bv-A)*(A+Bv)],
+  [`Ⓐ × ${lv+3} + Ⓑ × ${lv+1}`,A*(lv+3)+Bv*(lv+1)],[`Ⓐ × Ⓑ − (Ⓐ + Ⓑ)`,A*Bv-(A+Bv)]].filter(f=>f[1]>0&&f[1]<1e5);if(!F.length)F.push([`Ⓐ + Ⓑ × ${lv+1}`,A+Bv*(lv+1)]);
+ const f=pick(r,F);return {q:`<p>봉인 번호를 계산하세요.</p><div class="ceq">봉인 번호 = ${f[0]}</div>`,a:f[1],how:'괄호 안 → 곱셈 → 덧셈·뺄셈 순서로 계산해요. Ⓐ, Ⓑ는 위에 적혀 있어요.'}}
+function build(th,ch,seed){const T=TH[th]||TH.ep,lv=th==='ep'?5:Math.max(1,Math.min(5,ch)),r=rng(seed);
+ const fam=shuf(r,POOL[lv]).slice(0,2);const s1=G[fam[0]](r,lv,T),s2=G[fam[1]](r,lv,T),s3=fin(r,lv,s1.a,s2.a);return [s1,s2,s3]}
+
+/* --- UI --- */
+const css=document.createElement('style');css.textContent=`
+#calcOv{position:fixed;inset:0;z-index:8500;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,6,.86);backdrop-filter:blur(6px);font-family:"Noto Sans KR",system-ui,sans-serif;color:#f3ecdc}
+#calcOv.on{display:flex}
+#calcOv .cw{width:min(420px,100%);max-height:100%;overflow:auto;background:linear-gradient(#141b1a,#0b0f0e);border:1px solid var(--cc);border-radius:22px;padding:18px 18px 16px;box-shadow:0 0 0 1px #0008,0 18px 60px #000a,0 0 60px color-mix(in srgb,var(--cc) 18%,transparent)}
+#calcOv .ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}#calcOv .ch b{font-size:17px;flex:1}#calcOv .ch small{font-size:12px;color:var(--cc);font-weight:700;white-space:nowrap}
+#calcOv .cf{font-size:13px;color:#a7b0a9;margin:0 0 10px}
+#calcOv .cp{display:flex;gap:6px;margin:0 0 10px}#calcOv .cp i{flex:1;height:5px;border-radius:3px;background:#ffffff1c}#calcOv .cp i.d{background:var(--cc)}#calcOv .cp i.n{background:color-mix(in srgb,var(--cc) 45%,#fff0)}
+#calcOv .cv{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#calcOv .cv span{font-size:12.5px;padding:3px 10px;border-radius:10px;background:#ffffff10;border:1px solid #ffffff1a}#calcOv .cv span b{color:var(--cc)}
+#calcOv .cq{background:#0007;border:1px solid #ffffff14;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.6}
+#calcOv .cq p{margin:4px 0}#calcOv .ceq{font-size:18px;line-height:1.75;margin:6px 0;letter-spacing:.2px}#calcOv .ceq b{color:var(--cc)}#calcOv .ceq.cl{font-size:14.5px;line-height:1.7}
+#calcOv .cd{margin:12px 0 10px;height:52px;border-radius:14px;background:#000a;border:1.5px solid #ffffff22;display:flex;align-items:center;justify-content:center;font:700 26px "IBM Plex Sans KR","Noto Sans KR",monospace;letter-spacing:4px;transition:border-color .2s}
+#calcOv .cd.bad{border-color:#ff5a5a;animation:cshk .35s}#calcOv .cd.ok{border-color:#5ad18a}
+@keyframes cshk{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#calcOv .ck{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#calcOv .ck button{height:50px;border-radius:13px;border:1px solid #ffffff1c;background:#ffffff0d;color:#f3ecdc;font:700 21px "Noto Sans KR",sans-serif;cursor:pointer}
+#calcOv .ck button:active{background:#ffffff22}#calcOv .ck .go{background:var(--cc);color:#111;border:0}
+#calcOv .cm{display:flex;gap:8px;margin-top:10px}#calcOv .cm button{flex:1;height:40px;border-radius:12px;border:1px solid #ffffff22;background:none;color:#c9d0cb;font:600 13.5px "Noto Sans KR",sans-serif;cursor:pointer}
+#calcOv .cm button:disabled{opacity:.35}
+#calcOv .ch2{margin:8px 0 0;font-size:13px;color:#e9dfc6;background:#e3b65a14;border:1px dashed #e3b65a55;border-radius:10px;padding:8px 10px}
+#calcOv .cmsg{min-height:18px;font-size:12.5px;color:#ff8b8b;text-align:center;margin-top:6px}
+#calcOv .cdone{text-align:center;padding:26px 6px}#calcOv .cdone div{font-size:46px}#calcOv .cdone b{display:block;font-size:20px;margin:8px 0 4px;color:var(--cc)}
+`;document.head.appendChild(css);
+const ov=document.createElement('div');ov.id='calcOv';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','계산 봉인');document.body.appendChild(ov);
+let cur=null;
+function stKey(th,ch){return th+':'+ch}
+function state(th,ch){const o=rd(),k=stKey(th,ch);if(!o[k]){o[k]={seed:(Math.random()*2**31)|0,step:0,hint:0,wrong:0};wr(o)}return o[k]}
+function put(th,ch,v){const o=rd();o[stKey(th,ch)]=v;wr(o)}
+function render(){if(!cur)return;const {th,ch,st,P}=cur,T=TH[th]||TH.ep;ov.style.setProperty('--cc',T.c);
+ if(st.step>=3){ov.innerHTML=`<div class="cw"><div class="cdone"><div>🔓</div><b>봉인이 풀렸다!</b><p class="cf">세 개의 계산을 모두 풀었어요.</p></div></div>`;return}
+ const s=P[st.step],lbl=['Ⓐ','Ⓑ','봉인 번호'][st.step];
+ ov.innerHTML=`<div class="cw"><div class="ch"><span>🔢</span><b>${T.t}</b><small>${th==='ep'?'에필로그':ch+'장'} · ${st.step+1}/3</small></div>
+ <p class="cf">${T.f} 종이와 펜을 준비하세요 ✍️</p>
+ <div class="cp">${[0,1,2].map(i=>`<i class="${i<st.step?'d':i===st.step?'n':''}"></i>`).join('')}</div>
+ ${st.step?`<div class="cv">${st.step>0?`<span>Ⓐ = <b>${P[0].a}</b></span>`:''}${st.step>1?`<span>Ⓑ = <b>${P[1].a}</b></span>`:''}</div>`:''}
+ <div class="cq"><p style="font-size:12px;color:#a7b0a9;margin:0 0 2px">${lbl} 구하기</p>${s.q}</div>
+ ${cur.showHow?`<div class="ch2">💡 ${s.how}</div>`:''}
+ <div class="cd" id="cdisp">${cur.in||'<span style="opacity:.3">_</span>'}</div>
+ <div class="ck">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-ck="${n}">${n}</button>`).join('')}<button data-ck="del" aria-label="지우기">⌫</button><button data-ck="0">0</button><button data-ck="ok" class="go" aria-label="확인">✓</button></div>
+ <div class="cmsg" id="cmsg"></div>
+ <div class="cm"><button data-ch="hint" ${st.hint?'disabled':''}>💡 풀이 방향 ${st.hint?'(사용함)':'(1회)'}</button><button data-ch="home" data-close>나중에 풀기</button></div></div>`}
+function check(){const {th,ch,st,P}=cur,s=P[st.step],d=ov.querySelector('#cdisp'),m=ov.querySelector('#cmsg');if(!cur.in)return;
+ if(+cur.in===s.a){d.classList.add('ok');window.vib&&window.vib('ok');st.step++;cur.in='';cur.showHow=false;put(th,ch,st);
+  setTimeout(()=>{render();if(st.step>=3){try{window.ACH&&ACH.hit&&ACH.hit('calc1')}catch(e){}window.vib&&window.vib('clear');setTimeout(()=>{const cb=cur.cb,S=cur.S;S.calc=ch;const o=rd();delete o[stKey(th,ch)];wr(o);close();cb&&cb()},1100)}},420)}
+ else{st.wrong++;put(th,ch,st);d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');window.vib&&window.vib('bad');m.textContent=['다시 계산해 보세요.','틀렸어요. 계산 과정을 한 줄씩 다시 확인해 보세요.','아직 아니에요. 처음부터 천천히!'][Math.min(2,st.wrong-1)%3];cur.in='';setTimeout(()=>{d.innerHTML='<span style="opacity:.3">_</span>'},380)}}
+ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;
+ if(b.dataset.ck){const k=b.dataset.ck;if(k==='del')cur.in=cur.in.slice(0,-1);else if(k==='ok')return check();else if(cur.in.length<7)cur.in=(cur.in==='0'?'':cur.in)+k;const d=ov.querySelector('#cdisp');d.classList.remove('bad','ok');d.innerHTML=cur.in||'<span style="opacity:.3">_</span>';ov.querySelector('#cmsg').textContent='';return}
+ if(b.dataset.ch==='hint'){if(cur.st.hint)return;cur.st.hint=1;cur.showHow=true;put(cur.th,cur.ch,cur.st);render();return}
+ if(b.dataset.ch==='home'){close();window.goHome&&window.goHome()}});
+function close(){ov.classList.remove('on');ov.innerHTML='';cur=null}
+window.CALC={
+ need(th,S){return !!(window.DIFF&&window.DIFF[th]===3&&S&&S.calc!==S.ch)},
+ gate(th,ch,S,cb){const st=state(th,ch);cur={th,ch,S,cb,st,P:build(th,ch,st.seed),in:'',showHow:false};render();ov.classList.add('on')},
+ open(){return !!cur},
+ _cur(){return cur&&{th:cur.th,ch:cur.ch,step:cur.st.step}},
+ _peek(th,ch){const st=state(th,ch);return build(th,ch,st.seed).map(p=>p.a)},
+ _build:build};
+})();
 
 {
 /* ================= 공용 방탈출 엔진 (산장·분교·정거장·월요일) ================= */
@@ -2537,7 +2676,7 @@ window.ROOM=function(C){
  const vib=k=>window.vib&&window.vib(k);
  const secN=()=>Object.keys(S.sec).length;
  const NE=Object.keys(C.ends).length;
- const TL=()=>[15,12,9][D()]*60;
+ const TL=()=>[15,12,9,9][D()]*60;const HL=()=>D()===3?1:2;const HMSG=()=>`<h3>힌트</h3><p>${window.DNAME(id)} 난이도에서는 장마다 힌트를 ${HL()}개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`;
  const H_=()=>window.ACH;
  let inAct=0,pend=null,pendCard=null,wsel=null,lastTap=null;
  const ownL={};const own=k=>{let L=ownL[S.ch];if(!L){L=[];try{C.ch[S.ch].hot.forEach(h=>h({},A).forEach(x=>{if(!L.includes(x[0]))L.push(x[0])}))}catch(e){}ownL[S.ch]=L}
@@ -2557,7 +2696,7 @@ window.ROOM=function(C){
  function draw(){const dots=NCH>1?`<i class="rpd">${Array.from({length:NCH},(_,i)=>`<i class="${i+1===S.ch?'n':S.cleared.includes(i+1)?'c':''}"></i>`).join('')}</i>`:'';
   E.tt.innerHTML=`<span>${S.ch}장 · ${C.secret.name} ${secN()}/${NCH}${dots}${S.opt.coop?`<i class="rrole">👫${S.opt.coop}</i>`:''}</span><b>${C.ch[S.ch].name}</b>`;drawScene();drawInv();hud()}
  function hud(){if(S.opt.ta&&S.started){const r=TL()-S.t;E.time.textContent=r>=0?fmt(r):'+'+fmt(-r);E.pill.className='pill ta'+(r<0||S.taOver?' over':r<=60?' low':'')}else{E.time.textContent=fmt(S.t);E.pill.className='pill'}updGoal()}
- function goalTxt(){if(D()===2||!S.started||S.done)return '';return C.ch[S.ch].goal(S.f,A)||''}
+ function goalTxt(){if(D()>=2||!S.started||S.done)return '';return C.ch[S.ch].goal(S.f,A)||''}
  function updGoal(){const t=goalTxt();if(E.goal.textContent!==t)E.goal.textContent=t}
  function drawInv(){let h='';for(let i=0;i<6;i++){const it=S.inv[i];h+=`<button class="slot${it&&it===S.sel?' sel':''}" data-i="${it||''}" aria-label="${it?C.item[it][0]:'빈 칸'}">${it?C.icon[it]:''}</button>`}
   E.inv.innerHTML=h;E.look.style.display=S.sel?'inline-flex':'none';
@@ -2589,7 +2728,7 @@ window.ROOM=function(C){
  function account(){const ch=S.ch,r=S.run;if(!r.c.includes(ch)){r.c.push(ch);r.h+=S.hints;r.t+=S.t}
   const ta=!!(S.opt.ta&&!S.taOver&&S.t<=TL());S.lastTA=ta;if(ta&&!S.taw.includes(ch))S.taw.push(ch);
   const H=H_();if(!H)return;if(S.t<180)H.hit('speed');if(ta)H.hit('ta1');if(ta&&S.taw.length>=NCH)H.hit('taall');if(S.opt.coop)H.hit('coop');
-  if(ch===NCH){if(r.c.length>=NCH&&r.h===0)H.hit('nohint');if(D()===2)H.hit('hard')}}
+  if(ch===NCH){if(r.c.length>=NCH&&r.h===0)H.hit('nohint');if(D()>=2)H.hit('hard');if(D()===3)H.hit('calc5')}}
  function check(){const ch=C.ch[S.ch];if(!S.done&&ch.win(S.f,A))win()}
  function win(){S.done=1;account();save();vib('clear');SFX.win();setTimeout(ending,1300)}
  function invTap(it){if(!it){S.sel=null;drawInv();return}S.sel=S.sel===it?null:it;drawInv();save()}
@@ -2598,7 +2737,7 @@ window.ROOM=function(C){
 
  /* ---------- puzzles ---------- */
  const close='<div class="row"><button class="btn lt" data-close>닫기</button></div>';
- function mix(){const n=[14,32,60][D()];let t=[0,1,2,3,4,5,6,7,8],e=8,pv=-1;
+ function mix(){const n=[14,32,60,80][D()];let t=[0,1,2,3,4,5,6,7,8],e=8,pv=-1;
   for(let i=0;i<n||t.every((v,j)=>v===j);i++){const nb=adj(e).filter(x=>x!==pv),j=nb[Math.random()*nb.length|0];[t[e],t[j]]=[t[j],t[e]];pv=e;e=j}return t}
  function pzInit(P){return P.type==='cyc'?P.ans.map(()=>0):P.type==='wheel'?(P.init||P.ans.map(()=>0)).slice():P.type==='wire'?P.ans.map(()=>-1):P.type==='rot'?P.tiles.map(t=>t.r0||0):P.type==='slide'?mix():[]}
  function pzHTML(k){const P=C.ch[S.ch].pz[k],b=S.pz[k]||(S.pz[k]=pzInit(P));
@@ -2671,7 +2810,7 @@ window.ROOM=function(C){
   ${cont?`<button class="btn" data-close>이어서 하기</button><button class="btn lt" data-go="${S.ch}">이 장 처음부터</button>`:`<button class="btn" data-go="${S.ch}">시작하기</button>`}<button class="btn lt" data-home>홈으로</button></div>`)}
  function startChapter(ch){S=fresh(ch,S);if(ch===1)S.run={h:0,t:0,c:[]};S.started=1;S.cu=null;E.cu.classList.remove('on');draw();msg(C.ch[ch].intro[1]);save();
   if(!RMQ.matches){const d=document.createElement('div');d.className='riris';d.innerHTML=`<div><small>${NCH>1?ch+'장':'에필로그'}</small><b>${C.ch[ch].name}</b></div>`;E.stage.appendChild(d);setTimeout(()=>d.remove(),1550)}}
- function ending(){const ch=S.ch;if(ch===NCH)return choice();const En=C.ch[ch].end;
+ function ending(){const ch=S.ch;if(window.CALC&&window.CALC.need(id,S)){window.CALC.gate(id,ch,S,ending);return}if(ch===NCH)return choice();const En=C.ch[ch].end;
   if(!S.cleared.includes(ch))S.cleared.push(ch);const b=S.best[ch];if(b==null||S.t<b)S.best[ch]=S.t;save();
   card(`<div class="intro">${C.art}<div class="tag">${ch}장 클리어</div><h2>${En[0]}</h2><p>${En[1]}</p><p class="big">${fmt(S.t)}</p><p class="sub">클리어 시간 · 난이도 ${window.DNAME(id)} · 힌트 ${S.hints}개 · ${C.secret.name} ${secN()}/${NCH}</p>
   ${S.lastTA?`<p class="sub" style="color:var(--m2);font-weight:700">⏱ 타임어택 성공! (${TL()/60}분 안에 탈출)</p>`:S.opt.ta?'<p class="sub">⏱ 타임어택 실패 — 이 장을 다시 해서 도전해 보세요</p>':''}${S.sec[ch]?'':`<p class="sub">이 장의 ${C.secret.name}을(를) 놓쳤어요.</p>`}<button class="btn" data-go="${ch+1}">다음 장: ${C.ch[ch+1].name}</button><button class="btn lt" data-go="${ch}">이 장 다시 하기</button></div>`)}
@@ -2698,7 +2837,7 @@ window.ROOM=function(C){
  E.prev.onclick=()=>go(S.v-1);E.next.onclick=()=>go(S.v+1);
  addEventListener('keydown',e=>{if(window.THEME!==id||S.cu)return;if(e.key==='ArrowLeft')go(S.v-1);if(e.key==='ArrowRight')go(S.v+1)});
  let sx=null;E.stage.addEventListener('pointerdown',e=>sx=e.clientX);E.stage.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>60)go(S.v+(e.clientX<sx?1:-1));sx=null});
- E.hint.onclick=()=>{if(S.done||!S.started)return;const lim=D()===2,T0=tiers();if(S.ht&&S.ht.H===T0.H&&S.ht.n>0){showHint(T0);return}if(lim&&S.hints>=2){card(`<h3>힌트</h3><p>상 난이도에서는 장마다 힌트를 2개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);return}
+ E.hint.onclick=()=>{if(S.done||!S.started)return;const lim=D()>=2,T0=tiers();if(S.ht&&S.ht.H===T0.H&&S.ht.n>0){showHint(T0);return}if(lim&&S.hints>=HL()){card(HMSG());return}
   const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};if(S.ht.n===0){S.ht.n=1;S.hints++}showHint(T);save()};
  function tiers(){const ch=C.ch[S.ch],H=ch.hint(S.f,A),tabs=ch.tabs.slice().sort((a,b)=>b.length-a.length);
   const tab=tabs.find(t=>H.includes(t+' 탭')||H.includes(t+'의 ')||H.includes(t+'에서'))||tabs.find(t=>t.length>=2&&H.includes(t));
@@ -2708,9 +2847,9 @@ window.ROOM=function(C){
   if(cut>4)m=H.slice(0,cut)+(H[cut]===':'?': ':' — ')+'… (여기서부터는 직접 찾아보세요)';
   else m=H.replace(/(^|[^A-Za-z])(\d[\d.,]*\d|\d)(?![A-Za-z])/g,(x,a,n)=>a+'●'.repeat(Math.min(n.replace(/\D/g,'').length||1,6))).replace(/[←→↑↓](\s*[←→↑↓])+/g,x=>x.replace(/[←→↑↓]/g,'●'));
   const L=[t1];if(m!==H)L.push(m);L.push(H);return{H,L}}
- function showHint(T){const n=S.ht.n,L=T.L,lab=L.length===3?['1단계 · 어디를 볼까','2단계 · 어떻게 풀까','3단계 · 정답']:['1단계 · 어디를 볼까','2단계 · 정답'],lim=D()===2;
-  card(`<h3>힌트</h3><div class="rht">${L.slice(0,n).map((x,i)=>`<div><small>${lab[i]}</small>${x}</div>`).join('')}</div><p class="dim">사용한 힌트 ${S.hints}개${lim?` · 남은 힌트 ${Math.max(0,2-S.hints)}개`:''}</p><div class="row">${n<L.length?`<button class="btn lt" data-hnext>${lab[n]} 보기</button>`:''}<button class="btn" data-close>알겠어요</button></div>`)}
- function nextHint(){if(D()===2&&S.hints>=2){card(`<h3>힌트</h3><p>상 난이도에서는 장마다 힌트를 2개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`);return}
+ function showHint(T){const n=S.ht.n,L=T.L,lab=L.length===3?['1단계 · 어디를 볼까','2단계 · 어떻게 풀까','3단계 · 정답']:['1단계 · 어디를 볼까','2단계 · 정답'],lim=D()>=2;
+  card(`<h3>힌트</h3><div class="rht">${L.slice(0,n).map((x,i)=>`<div><small>${lab[i]}</small>${x}</div>`).join('')}</div><p class="dim">사용한 힌트 ${S.hints}개${lim?` · 남은 힌트 ${Math.max(0,HL()-S.hints)}개`:''}</p><div class="row">${n<L.length?`<button class="btn lt" data-hnext>${lab[n]} 보기</button>`:''}<button class="btn" data-close>알겠어요</button></div>`)}
+ function nextHint(){if(D()>=2&&S.hints>=HL()){card(HMSG());return}
   const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};S.ht.n=Math.min(T.L.length,S.ht.n+1);S.hints++;showHint(T);save()}
  E.nb.onclick=()=>{if(!S.started)return;E.nb.classList.remove('new');const by={};S.notes.forEach(n=>(by[n.c]=by[n.c]||[]).push(n.t));
   const ks=Object.keys(by).map(Number).sort((a,b)=>(b===S.ch)-(a===S.ch)||b-a);
