@@ -210,4 +210,4 @@ document.addEventListener('input', e => {
 /* 브라우저에서 화면을 볼 때 쓰는 가짜 저장소 (폰에서는 쓰이지 않음) */
 function mock() { const m = window.__mock || { raws: [], docs: {} }; return { raws: a => JSON.stringify(m.raws.filter(r => r.id > +a)), docs: () => JSON.stringify(m.docs), put: s => { const o = JSON.parse(s); for (const k in o) o[k] === null ? delete m.docs[k] : m.docs[k] = o[k]; }, granted: () => m.granted !== false, connected: () => true, openAccess() { }, openAppInfo() { }, save: (n, t, b) => { window.__saved = b; window.saved(); }, restore() { }, share: t => { window.__shared = t; } }; }
 
-load(); sync();
+load(); sync(); if (N.ready) N.ready();

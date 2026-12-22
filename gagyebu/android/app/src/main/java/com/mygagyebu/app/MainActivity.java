@@ -38,6 +38,33 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Diag.install(this);
+        // 지난번에 화면이 뜨기 전에 앱이 죽었으면, 또 죽지 말고 원인을 보여준다
+        if (Diag.pref(this).getBoolean("starting", false)) { diag("지난번에 켜지는 도중 종료됨"); return; }
+        open();
+    }
+
+    private void diag(String why) {
+        if (isFinishing()) return;
+        WebView w = web; web = null;
+        Diag.show(this, why, () -> { Diag.page.setLength(0); Diag.pref(this).edit().clear().commit(); goneCount = 0; open(); });
+        if (w != null) w.destroy();
+        Diag.pref(this).edit().putBoolean("starting", false).commit();
+    }
+    private static int goneCount = 0;
+    private boolean ready, backSet;
+
+    private void open() {
+        Diag.pref(this).edit().putBoolean("starting", true).commit();
+        ready = false;
+        try { build(); } catch (RuntimeException | LinkageError e) {
+            Diag.pref(this).edit().putString("crash", android.util.Log.getStackTraceString(e)).commit(); diag("화면을 만들다 오류"); return;
+        }
+        WebView w = web;
+        w.postDelayed(() -> { if (web == w && !ready) diag("20초 동안 화면이 뜨지 않음"); }, 20000);
+    }
+
+    private void build() {
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int bg = dark ? 0xFF141715 : 0xFFF5F6F4;
         web = new WebView(this);
@@ -45,12 +72,18 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "Native");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR && Diag.page.length() < 2000)
+                    Diag.page.append(m.message()).append(" @").append(m.sourceId()).append(':').append(m.lineNumber()).append('\n');
+                return false;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             // 화면 엔진이 죽어도 앱까지 죽지 않고 화면만 다시 연다 (기록은 DB에 있어 안전)
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
-                if (web == v) { web = null; ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); if (!isFinishing()) recreate(); }
+                if (web == v) { web = null; ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); if (++goneCount > 1) diag("화면 엔진이 종료됨 (crash=" + d.didCrash() + ")"); else if (!isFinishing()) open(); }
                 return true;
             }
         });
@@ -67,7 +100,7 @@ public class MainActivity extends Activity {
         setContentView(f);
         bars(!dark);
         web.loadUrl("file:///android_asset/index.html");
-        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
+        if (Build.VERSION.SDK_INT >= 33 && !backSet) { backSet = true; getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); }
     }
     private void bars(boolean light) {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -76,7 +109,7 @@ public class MainActivity extends Activity {
         } else if (!light) getWindow().getDecorView().setSystemUiVisibility(0);
     }
 
-    private void back() { if (web == null) return; web.evaluateJavascript("window.onBack&&onBack()", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+    private void back() { if (web == null) { moveTaskToBack(true); return; } web.evaluateJavascript("window.onBack&&onBack()", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
     // 안드로이드 12 이하용. 13 이상은 onCreate에서 등록한 콜백이 받는다
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { back(); }
@@ -89,7 +122,7 @@ public class MainActivity extends Activity {
         Listener.onNew = () -> js("window.sync&&sync()");
         js("window.sync&&sync()");
     }
-    @Override protected void onPause() { Listener.onNew = null; super.onPause(); }
+    @Override protected void onPause() { Listener.onNew = null; Diag.pref(this).edit().putBoolean("starting", false).apply(); super.onPause(); }
     @Override protected void onDestroy() { WebView w = web; web = null; if (w != null) w.destroy(); super.onDestroy(); }
 
     private boolean granted() {
@@ -116,13 +149,14 @@ public class MainActivity extends Activity {
                 if (!"gagyebu".equals(j.optString("app"))) throw new JSONException("가계부 백업 파일이 아닙니다");
                 Db.get(this).restore(j);
                 toast("복원했습니다");
-                runOnUiThread(() -> web.reload());
+                runOnUiThread(() -> { if (web != null) web.reload(); });
             } catch (IOException | JSONException | RuntimeException e) { toast("복원하지 못했습니다: " + e.getMessage()); }
         }
     }
     private void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
 
     class Bridge {
+        @JavascriptInterface public void ready() { runOnUiThread(() -> { ready = true; goneCount = 0; Diag.pref(MainActivity.this).edit().clear().apply(); }); }
         @JavascriptInterface public String raws(String after) throws JSONException { return Db.get(MainActivity.this).raws(Long.parseLong(after)).toString(); }
         @JavascriptInterface public String docs() throws JSONException { return Db.get(MainActivity.this).docs().toString(); }
         @JavascriptInterface public void put(String json) throws JSONException { Db.get(MainActivity.this).put(new JSONObject(json)); }
