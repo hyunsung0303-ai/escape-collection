@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""행정안전부 '대한민국 공공서비스(혜택) 정보' API를 받아 지역별 JSON으로 저장한다.
+사용: DATA_GO_KR_KEY=<인증키> python3 collect.py   (키를 프록시가 넣어 주면 생략 가능)
+"""
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+
+BASE = "https://api.odcloud.kr/api/gov24/v3/"
+OUT = Path(__file__).parent / "app" / "data"
+SIDO = {"서울": ["서울"], "부산": ["부산"], "대구": ["대구"], "인천": ["인천"], "광주": ["광주광역시"],
+        "대전": ["대전"], "울산": ["울산"], "세종": ["세종"], "경기": ["경기도"], "강원": ["강원"],
+        "충북": ["충청북도"], "충남": ["충청남도"], "전북": ["전북", "전라북도"], "전남": ["전라남도"],
+        "경북": ["경상북도"], "경남": ["경상남도"], "제주": ["제주"]}
+FIELDS = {"id": "서비스ID", "n": "서비스명", "s": "서비스목적요약", "f": "서비스분야", "o": "소관기관명",
+          "ot": "소관기관유형", "u": "사용자구분", "url": "상세조회URL", "due": "신청기한", "how": "신청방법",
+          "tel": "전화문의", "c": "지원내용", "t": "지원대상", "crit": "선정기준", "k": "지원유형", "v": "조회수"}
+
+
+def fetch_all(name):
+    rows, page = [], 1
+    while True:
+        url = BASE + name + "?" + urllib.parse.urlencode({"page": page, "perPage": 500, "returnType": "JSON"})
+        req = urllib.request.Request(url, headers={
+            "Authorization": "Infuser " + os.environ.get("DATA_GO_KR_KEY", "placeholder")})
+        for attempt in range(4):
+            try:
+                body = json.load(urllib.request.urlopen(req, timeout=60))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code < 500 or attempt == 3:
+                    sys.exit(f"{name} {page}쪽: HTTP {e.code} {e.read()[:200].decode(errors='replace')}")
+            except OSError as e:
+                if attempt == 3:
+                    sys.exit(f"{name} {page}쪽: {e}")
+            time.sleep(2 ** attempt)
+        if "data" not in body:
+            sys.exit(f"{name}: 예상과 다른 응답 {str(body)[:200]}")
+        rows += body["data"]
+        print(f"{name}: {len(rows)}/{body['totalCount']}", flush=True)
+        if len(rows) >= body["totalCount"]:
+            return rows
+        if not body["data"]:
+            sys.exit(f"{name}: 전체 {body['totalCount']}건 중 {len(rows)}건만 받아 중단")
+        page += 1
+
+
+def region(org):
+    for key, prefixes in SIDO.items():
+        if any(org.startswith(p) for p in prefixes):
+            return key
+    return "전국"
+
+
+def clip(v, n=360):
+    v = re.sub(r"[ \t]+", " ", re.sub(r"\s*\n\s*", "\n", str(v))).strip()
+    return v if len(v) <= n else v[:n].rstrip() + "…"
+
+
+def build(services, conditions):
+    cond = {c["서비스ID"]: c for c in conditions}
+    groups = {k: [] for k in ["전국", *SIDO]}
+    for s in services:
+        r = {k: (s[f] if k == "v" else clip(s[f])) for k, f in FIELDS.items() if s.get(f) not in (None, "")}
+        c = cond.get(s["서비스ID"])
+        if c:
+            r["j"] = [k[2:] for k, v in c.items() if k.startswith("JA") and v == "Y"]
+            r["a"] = [c.get("JA0110"), c.get("JA0111")]
+        groups[region(r.get("o", ""))].append(r)
+    return groups
+
+
+def main():
+    groups = build(fetch_all("serviceList"), fetch_all("supportConditions"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    names = {k: f"r{i}.json" for i, k in enumerate(groups)}
+    for k, rows in groups.items():
+        text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n]"
+        (OUT / names[k]).write_text(text, encoding="utf-8")
+        print(k, len(rows))
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+    meta = {"date": today, "files": names, "count": {k: len(v) for k, v in groups.items()}}
+    (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>내 조건 맞춤 혜택</title>
+<meta name="claude:search" content="정부와 지자체 혜택을 내 조건으로 골라 보는 앱. 거주지, 나이, 소득, 직업, 가구 형태를 고르면 해당되는 지원금과 서비스만 목록으로 보여 준다. 검색, 분야 필터, 마감순 정렬, 관심 저장이 있다. 남색 머리띠와 흰 목록의 보조금 찾기 도구.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#111a2e,#eef1fa);--sub:light-dark(#505a70,#aab4cf);--line:light-dark(#d5dae6,#28345a);--band:light-dark(#0b1f4b,#0d1a40);--hot:light-dark(#c70d53,#ff6b9f);--soft:light-dark(#f1f3f8,#111d40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+header{background:var(--band);color:#fff}
+header>div,main{max-width:1160px;margin:auto;padding:28px max(16px,4vw)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:0 0 20px;font-weight:800}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+label.f{font-size:14px;display:grid;gap:4px}
+input:not([type=checkbox]),select,button{font:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+button{cursor:pointer;width:auto}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-size:14px;padding:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;cursor:pointer}
+.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #7183b5;border-radius:22px;font-size:15px}
+.chips input:checked+span{background:#fff;color:#0b1f4b;border-color:#fff;font-weight:700}
+.chips input:focus-visible+span{outline:3px solid #ff6b9f;outline-offset:2px}
+details.more{margin-top:16px}details.more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.priv{font-size:14px;color:#c5cfea;margin:16px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px 24px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;border-radius:0;padding:8px 0;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--hot)}
+.tabs b{font-size:24px;margin-left:6px;font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:16px 0}
+@media(max-width:560px){.tools{grid-template-columns:1fr 1fr}.tools :first-child{grid-column:1/-1}}
+ul{list-style:none;margin:0;padding:0}
+li{border-bottom:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+h2{font-size:19px;line-height:1.4;margin:0}
+li p{margin:0;max-width:44em}.org{font-size:14px;color:var(--sub)}
+.why{font-size:14px;font-weight:500}.ask{font-size:14px;color:var(--hot)}
+li>div,li>details{grid-column:1}li>button{grid-row:1;grid-column:2;align-self:start}
+button[aria-pressed=true].save{background:var(--band);color:#fff}
+li summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+dl{margin:0;background:var(--soft);padding:16px;border-radius:6px;font-size:15px}dt{font-weight:700}dd{margin:0 0 12px;white-space:pre-line}
+a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+#msg{padding:32px 0;color:var(--sub)}footer{font-size:14px;color:var(--sub);margin-top:24px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div>
+<h1>내 조건 맞춤 혜택</h1>
+<form id="form">
+<div class="row">
+<label class="f">시도<select id="sido"></select></label>
+<label class="f">시군구<select id="city"></select></label>
+<label class="f">만 나이<input id="age" type="number" inputmode="numeric" min="0" max="120" placeholder="예: 34"></label>
+<label class="f">성별<select id="sex"><option value="">선택 안 함</option><option value="0101">남성</option><option value="0102">여성</option></select></label>
+<label class="f">가구 소득 (기준중위소득)<select id="income"><option value="">모름</option><option value="0201">50% 이하</option><option value="0202">51~75%</option><option value="0203">76~100%</option><option value="0204">101~200%</option><option value="0205">200% 초과</option></select></label>
+</div>
+<details class="more" id="more" open><summary>직업·가구 상황 고르기</summary>
+<fieldset><legend>나에게 해당하는 것 모두</legend><div class="chips" id="life"></div></fieldset>
+<fieldset><legend>우리 집에 해당하는 것 모두</legend><div class="chips" id="home"></div></fieldset>
+<fieldset><legend>사업</legend><div class="chips"><label><input type="checkbox" id="biz"><span>소상공인·자영업자</span></label></div></fieldset>
+</details>
+<p class="priv">입력한 조건은 이 브라우저에만 저장됩니다. <button type="button" id="reset">조건 지우기</button></p>
+</form></div></header>
+<main>
+<div class="tabs" id="tabs"></div>
+<div class="tools">
+<input id="q" type="search" aria-label="검색" placeholder="이름, 내용, 기관 검색">
+<select id="field" aria-label="분야"></select>
+<select id="sort" aria-label="정렬"><option value="fit">잘 맞는 순</option><option value="due">마감 가까운 순</option><option value="view">많이 본 순</option></select>
+</div>
+<p id="msg" role="status">혜택 목록을 불러오는 중입니다.</p>
+<ul id="list"></ul>
+<button id="next" hidden>더 보기</button>
+<footer><span id="src"></span> 등록된 조건으로 추려낸 결과이며 수급 자격을 확정하지 않습니다. 신청 전에 정부24나 담당 기관에서 확인하세요. 모든 지자체 사업이 등록되어 있지는 않습니다.</footer>
+</main>
+<script src="match.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='benefits-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const SIDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+const blank={sido:'충북',city:'청주시',age:null,sex:[],income:[],life:[],home:[],biz:false};
+let p={...blank},saved=[],ui={tab:'ok',q:'',field:'',sort:'fit'},meta,rows=[],shown=30,turn=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){p={...p,...s.p};saved=s.saved||[];ui={...ui,...s.ui}}}catch{}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({p,saved,ui}))}catch{}};
+const chip=(k,c)=>`<label><input type="checkbox" id="c${c}" data-k="${k}" value="${c}"><span>${LABEL[c]}</span></label>`;
+for(const k of['life','home'])$(k).innerHTML=GROUPS.find(g=>g.key===k).codes.map(c=>chip(k,c)).join('');
+$('sido').innerHTML=SIDO.map(s=>`<option>${s}</option>`).join('');
+
+function fill(){
+  $('sido').value=p.sido;$('age').value=p.age??'';$('sex').value=p.sex[0]||'';$('income').value=p.income[0]||'';$('biz').checked=p.biz;
+  document.querySelectorAll('[data-k]').forEach(e=>e.checked=p[e.dataset.k].includes(e.value));
+  $('q').value=ui.q;$('sort').value=ui.sort;
+}
+async function get(f){const r=await fetch('data/'+f);if(!r.ok)throw Error(r.status);return r.json()}
+const cache={};
+async function load(){
+  const me=++turn;
+  try{
+    meta??=await get('meta.json');
+    const parts=await Promise.all(['전국',p.sido].map(async k=>cache[k]??=(await get(meta.files[k])).map(r=>({...r,region:k}))));
+    if(me!==turn)return;
+    rows=parts.flat();
+    const cities=[...new Set(parts[1].map(r=>cityOf(r.o)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+    if(p.city&&!cities.includes(p.city))cities.unshift(p.city);
+    $('city').innerHTML='<option value="">선택 안 함</option>'+cities.map(c=>`<option>${esc(c)}</option>`).join('');
+    $('city').value=p.city;
+    const fs=[...new Set(rows.map(r=>r.f).filter(Boolean))].sort();
+    if(!fs.includes(ui.field))ui.field='';
+    $('field').innerHTML='<option value="">모든 분야</option>'+fs.map(f=>`<option>${esc(f)}</option>`).join('');
+    $('field').value=ui.field;
+    $('src').textContent=`자료: 행정안전부 공공서비스(혜택) 정보, ${meta.date} 기준.`;
+    draw();
+  }catch(e){if(me===turn){rows=[];$('list').innerHTML='';$('msg').hidden=false;$('msg').textContent='혜택 목록을 불러오지 못했습니다. 새로고침해 주세요.'}}
+}
+const due=r=>r.left==null?esc(r.due||'기한 정보 없음'):`${esc(r.due)} (${r.left===0?'오늘 마감':r.left+'일 남음'})`;
+function card(r){
+  const m=r.m,on=saved.includes(r.id),url=/^https?:\/\//.test(r.url||'')?r.url:'';
+  const dl=[['지원 내용',r.c],['지원 대상',r.t],['선정 기준',r.crit],['신청 방법',r.how],['문의',r.tel]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  return `<li><div><h2>${esc(r.n)}</h2><p class="org">${esc(r.o)} · ${esc(r.f)}</p></div>
+<button class="save" data-id="${esc(r.id)}" aria-pressed="${on}" aria-label="${esc(r.n)} 관심 저장">${on?'저장됨':'저장'}</button>
+<div><p>${esc(r.s)}</p><p class="org">신청기한: ${r.left<0?esc(r.due)+' (마감)':due(r)}</p>
+${m.why.length?`<p class="why">일치: ${esc(m.why.join(', '))}</p>`:''}${m.ask.length?`<p class="ask">확인 필요: ${esc(m.ask.join(', '))}</p>`:''}${m.state==='no'?'<p class="ask">현재 조건과는 맞지 않습니다</p>':''}</div>
+<details><summary>자세히 보기</summary><dl>${dl}</dl>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">정부24에서 확인하고 신청</a>`:''}</details></li>`;
+}
+function draw(){
+  if(!rows.length)return;
+  const all=rows.map(r=>({...r,m:match(r,p),left:daysLeft(r.due)}));
+  const q=ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const base=all.filter(r=>(!ui.field||r.f===ui.field)&&q.every(w=>[r.n,r.s,r.o,r.c,r.t].join(' ').toLowerCase().includes(w)));
+  const open=r=>!(r.left<0);
+  const sets={ok:base.filter(r=>r.m.state==='ok'&&open(r)),check:base.filter(r=>r.m.state==='check'&&open(r)),saved:base.filter(r=>saved.includes(r.id))};
+  $('tabs').innerHTML=[['ok','조건 일치'],['check','확인 필요'],['saved','관심 저장']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${ui.tab===k}">${n}<b>${sets[k].length.toLocaleString()}</b></button>`).join('');
+  const v=r=>Number(r.v)||0,fit=r=>r.m.why.length*2+(r.region!=='전국'?1:0)-r.m.ask.length,d=r=>r.left==null||r.left<0?1e9:r.left;
+  const by={fit:(a,b)=>fit(b)-fit(a)||v(b)-v(a),due:(a,b)=>d(a)-d(b)||v(b)-v(a),view:(a,b)=>v(b)-v(a)}[ui.sort];
+  const list=sets[ui.tab].sort(by);
+  $('list').innerHTML=list.slice(0,shown).map(card).join('');
+  $('msg').hidden=!!list.length;
+  $('msg').textContent=ui.tab==='saved'?'저장한 혜택이 없습니다. 목록에서 저장을 누르면 여기에 모입니다.':ui.tab==='ok'&&sets.check.length?'지금 입력한 조건만으로 확정되는 혜택이 없습니다. 나이, 소득, 직업을 입력하거나 확인 필요 탭을 보세요.':'해당하는 혜택이 없습니다. 검색어나 분야를 바꾸거나 다른 탭을 확인해 보세요.';
+  $('next').hidden=list.length<=shown;
+}
+const again=()=>{shown=30;store();draw()};
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('input',e=>{
+  const t=e.target,id=t.id;
+  if(id==='sido'){p.sido=t.value;p.city='';store();load();return}
+  if(id==='city')p.city=t.value;
+  else if(id==='age'){const n=parseInt(t.value,10);p.age=n>=0&&n<=120?n:null}
+  else if(id==='sex'||id==='income')p[id]=t.value?[t.value]:[];
+  else if(id==='biz')p.biz=t.checked;
+  else if(t.dataset.k){const k=t.dataset.k;p[k]=t.checked?[...p[k],t.value]:p[k].filter(c=>c!==t.value)}
+  again();
+});
+$('reset').onclick=()=>{p={...blank,sido:p.sido,city:p.city};fill();again()};
+for(const k of['q','field','sort'])$(k).addEventListener('input',e=>{ui[k]=e.target.value;again()});
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;again();document.querySelector(`[data-tab=${ui.tab}]`).focus()}};
+$('list').onclick=e=>{const b=e.target.closest('.save');if(!b)return;const i=b.dataset.id,on=!saved.includes(i);saved=on?[...saved,i]:saved.filter(x=>x!==i);store();
+  if(ui.tab==='saved')draw();else{b.setAttribute('aria-pressed',on);b.textContent=on?'저장됨':'저장';const c=document.querySelector('[data-tab=saved] b');c.textContent=+c.textContent.replace(/,/g,'')+(on?1:-1)}};
+$('next').onclick=()=>{shown+=30;draw()};
+if(innerWidth<600)$('more').open=false;
+fill();load();
+}
+</script></body></html>
