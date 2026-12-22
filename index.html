@@ -481,6 +481,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tc.shk{animation:shk .35s}
 .hnote{grid-column:1/-1;margin-top:6px;text-align:center;color:#7a848e;font-size:12.5px;line-height:1.6;padding:10px}
 .hempty{grid-column:1/-1}
+#da .rmsg{max-height:4.7em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#da .rmsg::-webkit-scrollbar{display:none}#da .rmsg.lng{font-size:14px;line-height:1.5}
 @keyframes hin{from{opacity:0;transform:translateY(10px)}}
 @keyframes shk{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){.tc,.hero,#fmore{animation:none}.seas .sbar{transition:none}}
@@ -3831,26 +3832,26 @@ window.ROOM({id:'da',key:'da-v1',name:'7시 30분, 소개팅',font:'"Jua","Noto 
     <rect x="200" y="290" width="60" height="50" fill="#c8a070"/><path d="M200 300h60" stroke="#a07a4a" stroke-width="3"/>${T(230,324,9,f.box?'택배 (열림)':'택배','#3a2a1a')}`],
   hot:[f=>[['dress',110,220,90,170],['window',20,100,320,120],['dehum',290,300,50,76],['mail',16,326,60,48],['drain',226,360,50,24]],f=>[['drawer',60,232,110,34],['drawer3',60,270,110,34],['mirror',70,84,90,110],['sticky',144,172,34,30],['bed',220,250,140,120],['photo',234,120,90,70]],f=>[['tap',30,345,130,36],['fan',266,276,70,100],['sofa',186,186,160,90],['box',200,290,60,50],['tv',30,140,150,90]]],
   act(k,f,A){switch(k){
-   case 'dress':if(f.dry)return A.msg('건조대가 텅 비었다.');if(f.plug){f.dry=1;A.give('dress');return A.msg('드라이기, 제습기, 선풍기의 합동 작전! 블라우스가 보송보송해졌다. 해냈다!')}A.msg(X()?'아직 축축하다. 세탁 라벨: "실크 · 다림질 금지 · 열풍 OK · 바람으로 말리세요." 바람 나오는 걸 최대한 동원하자. 단, 거실 멀티탭은 낡아서 정격을 넘으면 바로 차단된다.':'아직 축축하다. 세탁 라벨: "실크 · 다림질 금지 · 바람으로 말리세요." 바람 나오는 걸 최대한 동원하자. 거실 멀티탭은 2,000W를 넘으면 차단기가 내려간다.');break;
+   case 'dress':if(f.dry)return A.msg('건조대가 텅 비었다.');if(f.plug){f.dry=1;A.give('dress');return A.msg('세 대의 합동 작전! 블라우스가 보송보송. 해냈다!')}A.msg(X()?'축축하다. 라벨: "다림질 금지 · 바람으로 건조". 멀티탭은 정격을 넘으면 차단!':'축축하다. 라벨: "다림질 금지 · 바람으로 건조". 멀티탭은 2,000W까지!');break;
    case 'window':A.msg('노을이 예쁘다. 감상할 시간은 없다.');break;
-   case 'dehum':if(f.dehum)return A.msg('제습기 정상 작동 중. 스티커: '+(X()?'"0.4kW".':'"400W".'));if(f.tankE){f.dehum=1;A.take('tank');return A.msg('비운 물통을 끼웠다. 위잉— 제습기가 다시 돈다!')}if(A.has('tank'))return A.msg('물통이 꽉 찬 채로는 안 돌아간다. 비울 곳을 찾자.');A.give('tank');A.msg('제습기가 빨간불. "물통이 가득 찼습니다." 물통을 빼냈다. 무겁다!');break;
+   case 'dehum':if(f.dehum)return A.msg('제습기 정상 작동 중. 스티커: '+(X()?'"0.4kW".':'"400W".'));if(f.tankE){f.dehum=1;A.take('tank');return A.msg('비운 물통을 끼웠다. 위잉— 제습기가 다시 돈다!')}if(A.has('tank'))return A.msg('물통이 꽉 찬 채로는 안 돌아간다. 비울 곳을 찾자.');A.give('tank');A.msg('제습기 빨간불: "물통 가득". 물통을 빼냈다.');break;
    case 'drain':if(!A.has('tank'))return A.msg('베란다 배수구.');if(f.tankE)return A.msg('물통은 이미 비웠다. 제습기에 다시 끼우자.');f.tankE=1;A.msg('콸콸콸. 물통을 비웠다. 이제 제습기에 다시 끼우자.');break;
-   case 'mail':f.mail=1;A.msg('우편물 더미. 관리비 고지서 귀퉁이가 찢겨 있다. 남은 글자: "…빌라 □0□호 관리비 58,200원". 가운데 숫자만 보인다.');break;
-   case 'sticky':f.stk=1;A.msg(X()?'거울 옆 포스트잇: "드라이기 서랍 비번 = 우리 집 호수 × 2" 어제의 나, 왜 이렇게 꼬아 놨어.':'거울 옆 포스트잇: "드라이기 서랍 비번 = 우리 집 호수" 그런데 우리 집 몇 호더라… 이사 온 지 얼마 안 돼서 헷갈린다.');break;
+   case 'mail':f.mail=1;A.msg('찢긴 관리비 고지서: "…빌라 □0□호". 가운데 숫자만 남았다.');break;
+   case 'sticky':f.stk=1;A.msg(X()?'포스트잇: "드라이기 서랍 비번 = 우리 집 호수 × 2"':'포스트잇: "드라이기 서랍 비번 = 우리 집 호수". 몇 호였더라…');break;
    case 'drawer':if(f.dr)return A.msg('서랍은 이미 열었다. 고데기와 머리끈뿐.');A.pz('lock1');break;
    case 'drawer3':A.msg('아래 칸 서랍. 양말과… 작년 크리스마스 카드. 지금은 아니야.');break;
    case 'mirror':A.msg('거울 속 나: 머리는 질끈, 얼굴은 맨얼굴, 옷은 잠옷. 갈 길이 멀다.');break;
-   case 'photo':A.msg('액자: "2019. 8. 14 첫 자취 기념". 그때 살던 집은 202호였다. 지금 집이랑은 다르다.');break;
-   case 'bed':if(f.phone)return A.msg('침대에 눕고 싶다. 안 돼.');f.phone=1;A.give('phone');A.msg('구현성: "소연 씨, 오늘 7시 반 로초코 맞죠? 창가 자리로 예약해 뒀어요 :)" (휴대폰 알림. 심장이 쿵.)');break;
-   case 'box':if(f.box)return A.msg('빈 택배 상자. 송장: "가산동 소담빌라 3□4호 류소연".');f.box=1;A.msg('어제 온 택배 상자. 송장에 테이프가 붙어 한 글자가 가려졌다. "가산동 소담빌라 3□4호 류소연".');break;
+   case 'photo':A.msg('액자: "첫 자취 기념". 그때 집은 202호였다. 지금 집은 아니다.');break;
+   case 'bed':if(f.phone)return A.msg('침대에 눕고 싶다. 안 돼.');f.phone=1;A.give('phone');A.msg('구현성: "오늘 7시 반 로초코 맞죠? 창가 자리 예약했어요 :)"');break;
+   case 'box':if(f.box)return A.msg('택배 송장: "소담빌라 3□4호".');f.box=1;A.msg('택배 송장: "소담빌라 3□4호 류소연". 한 글자가 테이프에 가려졌다.');break;
    case 'sofa':if(f.remote)return A.msg('소파. 쿠션 사이엔 이제 과자 부스러기뿐.');f.remote=1;A.give('remote');A.msg('소파 쿠션 사이에서… 선풍기 리모컨 발견!');break;
-   case 'fan':if(A.has('remote')){f.fanOn=1;A.take('remote');return A.msg('리모컨 삑! 선풍기 전원이 대기 상태로 켜졌다. '+(X()?'뒷면 "0.1kW".':'뒷면 "100W".'))}if(f.fanOn)return A.msg('선풍기 대기 중. 멀티탭에 꽂으면 돈다.');A.msg('선풍기. 본체 전원 버튼이 고장 나서 리모컨으로만 켜진다. 리모컨은 또 어디에…');break;
+   case 'fan':if(A.has('remote')){f.fanOn=1;A.take('remote');return A.msg('리모컨 삑! 선풍기 전원이 대기 상태로 켜졌다. '+(X()?'뒷면 "0.1kW".':'뒷면 "100W".'))}if(f.fanOn)return A.msg('선풍기 대기 중. 멀티탭에 꽂으면 돈다.');A.msg('선풍기. 전원 버튼 고장, 리모컨으로만 켜진다.');break;
    case 'tv':A.msg('TV: "오늘 서울 저녁 기온 18도, 맑음." 다리미 1,200W, 전기장판 '+(X()?'0.5kW':'500W')+', 에어프라이어 '+(X()?'1.4kW':'1,400W')+'도 거실에 있다.');break;
    case 'tap':if(f.plug)return A.msg('지이잉— 세 대가 힘차게 돌아간다. 이제 베란다의 블라우스로!');if(!A.has('dryer'))return A.msg('멀티탭. 꽂을 드라이기부터 찾자.');if(!f.dehum)return A.msg('제습기가 빨간불이다. 그대로 꽂아 봤자 안 돈다.');if(!f.fanOn)return A.msg('선풍기는 리모컨이 있어야 켜진다.');A.pz('plug');break}},
   pz:{lock1:{type:'wheel',chars:'0123456789',title:'화장대 서랍 자물쇠',desc:'세 자리 번호 자물쇠.',get ans(){return X()?['6','0','8']:['3','0','4']},bad:'철컥. 안 열린다. 우리 집 호수가 아닌가?',ok(f,A){f.dr=1;A.give('dryer');A.msg('딸깍! 서랍 속에 드라이기 확보! '+(X()?'손잡이에 "1.5kW".':'손잡이에 "1,500W".'))}},
    plug:{type:'set',title:'멀티탭에 무엇을 꽂을까?',get desc(){return X()?'바람으로 블라우스를 말릴 수 있는 걸 전부 꽂되, 멀티탭 정격(10A · 220V)을 넘으면 안 돼요.':'바람으로 블라우스를 말릴 수 있는 걸 전부 꽂되, 합계 2,000W를 넘으면 안 돼요.'},
    get opts(){return X()?['드라이기 1.5kW','다리미 1,200W','제습기 0.4kW','선풍기 100W','전기장판 0.5kW','에어프라이어 1.4kW']:['드라이기 1,500W','다리미 1,200W','제습기 400W','선풍기 100W','전기장판 500W','에어프라이어 1,400W']},ans:[0,2,3],
-   bad:'퍽! 차단기가 내려갔다… 아니면 블라우스가 탈 뻔했다. 다시 골라 보자.',ok(f,A){f.plug=1;A.msg('딸깍. 드라이기, 제습기, 선풍기가 동시에 돌아간다. 거실이 바람 터널이 됐다. 베란다의 블라우스를 가져오자!')}}},
+   bad:'퍽! 차단기가 내려갔다… 아니면 블라우스가 탈 뻔했다. 다시 골라 보자.',ok(f,A){f.plug=1;A.msg('딸깍! 세 대가 동시에 돈다. 베란다의 블라우스를 가져오자!')}}},
   win:(f,A)=>f.dry,
   goal:(f,A)=>`드라이기 ${f.dr?'✓':'찾기'} · 제습기 ${f.dehum?'✓':'고치기'} · 선풍기 ${f.fanOn?'✓':'켜기'} · 멀티탭 ${f.plug?'✓':''} · 블라우스 ${f.dry?'✓':''}`,
   hint:(f,A)=>!f.dr?(!(f.box&&f.mail)?'우리 집 호수는 거실 택배 송장과 베란다 고지서에 반씩 남아 있어요.':X()?'송장 3□4 + 고지서 □0□ → 304호. × 2 = 608.':'송장 3□4 + 고지서 □0□ → 304호. (액자의 202호는 옛날 집)'):!f.dehum?'제습기 물통을 빼서 베란다 배수구에 비우고 다시 끼우세요.':!f.fanOn?'선풍기 리모컨은 거실 소파 쿠션 사이에.':!f.plug?(X()?'10A × 220V = 2,200W. 바람으로 옷을 말릴 수 있는 건 드라이기·제습기·선풍기 = 2.0kW.':'드라이기 + 제습기 + 선풍기 = 정확히 2,000W.'):'베란다의 블라우스를 탭하세요.'},
@@ -3871,17 +3872,17 @@ window.ROOM({id:'da',key:'da-v1',name:'7시 30분, 소개팅',font:'"Jua","Noto 
     <rect x="280" y="96" width="60" height="70" fill="#fff59a" transform="rotate(6 310 130)"/>${T(310,114,8,'과거의 나','#5a3a3a')}${X()?T(310,128,7,'물처럼 묽은 것부터','#5a3a3a')+T(310,140,7,'자외선 → 바탕','#5a3a3a')+T(310,152,7,'피부→눈→입술','#5a3a3a')+T(310,164,7,'속눈썹은 눈의 끝','#5a3a3a'):T(310,132,7,'STEP 순서대로!','#5a3a3a')+T(310,146,7,'피부→눈→입술','#5a3a3a')}`],
   hot:[f=>[['table',40,180,280,74],['lips',50,286,130,70]],f=>[['clothes',50,140,120,80],['bag',76,252,80,68],['card',196,130,110,150],['pouchL',190,290,96,64]],f=>[['face',90,110,180,250],['memo',276,92,68,78]]],
   act(k,f,A){switch(k){
-   case 'table':if(!f.pouch)return A.msg('스킨이랑 선크림만 있다. 쿠션, 섀도, 마스카라는 전부 파우치에 있는데… 파우치는 옷장에 걸린 가방 안에?');if(f.mk)return A.msg('바탕 화장 완료. 이제 립 컬러만 고르면 된다.');A.pz('mk');break;
-   case 'lips':f.lipsSeen=1;A.msg('립스틱 4개. 뚜껑 색만 다르다. #101 루비 레드, #205 선셋 오렌지, #310 모브 퍼플, #412 플럼 와인.');break;
-   case 'clothes':A.msg('원피스 세 벌. 오늘은 흰 블라우스에 짧은 검은 치마, 검은 블레이저로 정했으니 패스.');break;
-   case 'bag':if(f.tag)return A.msg('가방은 비었다. 파우치는 옷장 문 아래 칸에 꺼내 뒀다.');f.tag=1;A.msg(X()?'가방 안에 파우치! 그런데 동생이 장난으로 색 버튼 잠금을 채워 놨다. 꼬리표: "언니가 좋아하는 색 4개. 연한 색부터. 단, 오늘 입은 블라우스랑 비슷한 색은 맨 마지막 ^^"':'가방 안에 파우치! 그런데 동생이 장난으로 색 버튼 잠금을 채워 놨다. 꼬리표: "언니 베스트 컬러 4개, 진한 색부터 ^^"');break;
-   case 'card':f.card=1;A.msg(X()?'퍼스널 컬러 진단서: "봄 웜톤. 베스트 컬러: 코랄 · 아이보리 · 살구 · 피치. 노랑을 섞은 색이 잘 받아요. 파랑이나 검정이 섞이면 칙칙해져요."':'퍼스널 컬러 진단서: "봄 웜톤. 베스트 컬러: 코랄 · 아이보리 · 살구 · 피치. ◎ 오렌지 기 도는 색 / ✕ 보라·와인 계열."');break;
+   case 'table':if(!f.pouch)return A.msg('스킨, 선크림뿐. 나머지는 파우치에… 옷장 가방 안?');if(f.mk)return A.msg('바탕 화장 완료. 이제 립 컬러만 고르면 된다.');A.pz('mk');break;
+   case 'lips':f.lipsSeen=1;A.msg('립스틱: #101 루비 레드 · #205 선셋 오렌지 · #310 모브 퍼플 · #412 플럼 와인');break;
+   case 'clothes':A.msg('원피스 세 벌. 오늘은 블라우스에 치마로 정했다.');break;
+   case 'bag':if(f.tag)return A.msg('가방은 비었다. 파우치는 옷장 문 아래 칸에 꺼내 뒀다.');f.tag=1;A.msg(X()?'파우치 발견! 동생이 채운 색 잠금. 꼬리표: "베스트 컬러, 연한 색부터. 블라우스 닮은 색은 맨 끝 ^^"':'파우치 발견! 동생이 채운 색 잠금. 꼬리표: "언니 베스트 컬러, 진한 색부터 ^^"');break;
+   case 'card':f.card=1;A.msg(X()?'진단서: "봄 웜톤 · 베스트 컬러 4개. 노랑 섞인 색 ◎, 파랑·검정 섞인 색 ✕"':'진단서: "봄 웜톤 · 베스트 컬러 4개. ◎ 오렌지 계열 ✕ 보라·와인"');break;
    case 'pouchL':if(f.pouch)return A.msg('파우치는 화장대로 옮겼다.');if(!f.tag)return A.msg('색 버튼 잠금이 달린 파우치. 누가 잠갔지? 가방에 꼬리표가 있었던 것 같은데.');A.pz('pouch');break;
-   case 'memo':f.memo=1;A.msg(X()?'과거의 나 메모: "① 물처럼 묽은 것부터 ② 자외선 차단은 바탕보다 먼저 ③ 피부 → 눈 → 입술 ④ 속눈썹은 눈 화장의 마지막." STEP 스티커는 다 떨어졌다.':'과거의 나 메모: "화장품마다 STEP 스티커 붙여 놨어. 순서대로!"');break;
+   case 'memo':f.memo=1;A.msg(X()?'메모: "묽은 것부터 · 자외선은 바탕 전 · 피부→눈→입술 · 속눈썹은 눈의 끝"':'과거의 나 메모: "화장품마다 STEP 스티커 붙여 놨어. 순서대로!"');break;
    case 'face':if(!f.mk)return A.msg('맨얼굴의 나. 화장대에서 바탕부터 하자.');if(f.lip)return A.msg('완벽하다. 오늘의 나, 최고.');A.pz('lip');break}},
-  pz:{pouch:{type:'seq',rep:1,title:'파우치 색 버튼 잠금',desc:'네 가지 색 버튼을 순서대로 누르세요.',opts:['코랄','아이보리','살구','피치'],col:['#ff6a50','#fff0d8','#ffb08a','#ffcfb8'],c4:1,get ans(){return X()?[3,2,0,1]:[0,2,3,1]},bad:'삐익. 잠금이 안 풀린다. 동생 녀석…',ok(f,A){f.pouch=1;A.msg('딸깍! 파우치가 열렸다. 쿠션, 섀도, 마스카라, 그리고 립스틱 꽂이. 화장대로 가져가자.')}},
-   mk:{type:'seq',rep:1,title:'화장 순서',get desc(){return X()?'메모의 규칙대로 하나씩 탭하세요.':'STEP 순서대로 하나씩 탭하세요.'},opts:['립','선크림','쿠션','섀도','마스카라','스킨'],ans:[5,1,2,3,4,0],bad:'으앗, 순서가 꼬였다. 판다 눈이 됐다. 지우고 다시!',ok(f,A){f.mk=1;A.msg('스킨, 선크림, 쿠션, 섀도, 마스카라. 피부가 반짝인다! 마지막 립은 거울 앞에서 고르자.')}},
-   lip:{type:'set',g2:1,title:'오늘의 립 컬러',desc:'흰 블라우스에 검은 블레이저, 봄 웜톤. 어떤 립스틱을 바를까?',opts:['#101 루비 레드','#205 선셋 오렌지','#310 모브 퍼플','#412 플럼 와인'],ans:[1],bad:'거울 속 얼굴이 갑자기 칙칙해 보인다. 지우고 다시!',ok(f,A){f.lip=1;A.msg('선셋 오렌지를 톡톡. 얼굴이 환해졌다! 거울 속 내가 웃는다.')}}},
+  pz:{pouch:{type:'seq',rep:1,title:'파우치 색 버튼 잠금',desc:'네 가지 색 버튼을 순서대로 누르세요.',opts:['코랄','아이보리','살구','피치'],col:['#ff6a50','#fff0d8','#ffb08a','#ffcfb8'],c4:1,get ans(){return X()?[3,2,0,1]:[0,2,3,1]},bad:'삐익. 잠금이 안 풀린다. 동생 녀석…',ok(f,A){f.pouch=1;A.msg('딸깍! 파우치 열림. 화장대로 가져가자.')}},
+   mk:{type:'seq',rep:1,title:'화장 순서',get desc(){return X()?'메모의 규칙대로 하나씩 탭하세요.':'STEP 순서대로 하나씩 탭하세요.'},opts:['립','선크림','쿠션','섀도','마스카라','스킨'],ans:[5,1,2,3,4,0],bad:'으앗, 순서가 꼬였다. 판다 눈이 됐다. 지우고 다시!',ok(f,A){f.mk=1;A.msg('바탕 화장 완료! 립은 거울 앞에서 고르자.')}},
+   lip:{type:'set',g2:1,title:'오늘의 립 컬러',desc:'흰 블라우스에 검은 블레이저, 봄 웜톤. 어떤 립스틱을 바를까?',opts:['#101 루비 레드','#205 선셋 오렌지','#310 모브 퍼플','#412 플럼 와인'],ans:[1],bad:'거울 속 얼굴이 갑자기 칙칙해 보인다. 지우고 다시!',ok(f,A){f.lip=1;A.msg('선셋 오렌지를 톡톡. 얼굴이 환해졌다!')}}},
   win:f=>f.mk&&f.lip,
   goal:f=>`파우치 ${f.pouch?'✓':'찾아서 열기'} · 바탕 화장 ${f.mk?'✓':''} · 립 ${f.lip?'✓':''}`,
   hint:f=>!f.tag?'옷장 탭의 가방을 열어 보세요.':!f.pouch?(X()?'연한 순: 아이보리 → 피치 → 살구 → 코랄. 흰 블라우스와 비슷한 아이보리는 맨 뒤로 → 피치 · 살구 · 코랄 · 아이보리.':'진한 순: 코랄 → 살구 → 피치 → 아이보리.'):!f.mk?(X()?'묽은 스킨 → 자외선 차단(선크림) → 바탕(쿠션) → 눈(섀도 → 마스카라) → 입술(립).':'화장대: 스킨 → 선크림 → 쿠션 → 섀도 → 마스카라 → 립.'):(X()?'노랑을 섞은 색은 오렌지 계열. 모브(파랑 섞임)·플럼(검정 섞임)·루비는 아니에요. → #205 선셋 오렌지.':'오렌지 기 도는 색 → #205 선셋 오렌지.')},
@@ -3907,19 +3908,19 @@ window.ROOM({id:'da',key:'da-v1',name:'7시 30분, 소개팅',font:'"Jua","Noto 
    case 'duck1':f.d1=1;A.msg(X()?'제일 큰 오리. 뒤집어 보니 바닥에 "V".':'제일 큰 오리. 뒤집어 보니 바닥에 "5".');break;
    case 'duck2':f.d2=1;A.msg(X()?'중간 오리. 바닥에 "VIII".':'중간 오리. 바닥에 "8".');break;
    case 'duck3':f.d3=1;A.msg(X()?'제일 작은 오리. 바닥에 "II".':'제일 작은 오리. 바닥에 "2".');break;
-   case 'valve':if(f.water)return A.msg('밸브 열림. 물 잘 나온다.');if(!A.has('handle'))return A.msg('세면대 아래 밸브가 잠겨 있다. 손잡이가 빠져 있어서 돌릴 수가 없다. 어디 뒀더라?');A.take('handle');f.water=1;A.msg('손잡이를 끼우고 끼익— 돌렸다. 물이 나온다!');break;
+   case 'valve':if(f.water)return A.msg('밸브 열림. 물 잘 나온다.');if(!A.has('handle'))return A.msg('밸브 손잡이가 빠져 있다. 어디 뒀더라?');A.take('handle');f.water=1;A.msg('손잡이를 끼우고 끼익— 돌렸다. 물이 나온다!');break;
    case 'tube':if(A.has('paste')||f.brush)return A.msg('새 치약 준비 완료.');A.msg('치약을 짜 봤다. 쀽… 공기만 나온다. 다 썼다!');break;
    case 'sink':if(!f.water)return A.msg('수도를 틀었는데 물이 안 나온다. 세면대 아래 밸브가 잠겨 있다.');if(!A.has('paste'))return A.msg('칫솔은 있는데 치약이 없다.');if(f.brush)return A.msg('양치 끝. 민트 향.');A.pz('brush');break;
    case 'cab':if(f.cab){if(f.paste)return A.msg('맨 위 칸. 이제 구급상자와 면봉뿐.');f.paste=1;A.give('paste');return A.msg('맨 위 칸 뒤쪽에… 새 치약 발견!')}A.pz('lock3');break;
    case 'shelf':A.msg('샴푸, 린스, 휴지. 치약은 없다.');break;
-   case 'low':A.msg('아래 칸엔 조카가 붙인 스티커뿐. 공룡, 별, 하트… 숫자 스티커 "7"은 그냥 장난이다.');break;
-   case 'poster':f.post=1;A.msg(X()?'샤워부스 유리 너머로 붙은 포스터. 반대편에서 붙여서 글자가 좌우로 뒤집혀 보인다: "윗니 ↓ · 아랫니 ↑ · 씹는 면 → ←"':'바른 양치법 포스터: "① 윗니는 위→아래 ↓ ② 아랫니는 아래→위 ↑ ③ 씹는 면은 앞뒤로 ← →"');break;
-   case 'bucket':if(f.hd)return A.msg('청소 바구니. 솔과 세제뿐.');f.hd=1;A.give('handle');A.msg('청소 바구니 속에서… 수도 밸브 손잡이! 지난번 청소하다 빠진 걸 여기 넣어 뒀구나.');break;
+   case 'low':A.msg('조카가 붙인 스티커뿐. 숫자 "7" 스티커는 장난이다.');break;
+   case 'poster':f.post=1;A.msg(X()?'유리 너머 포스터, 좌우가 뒤집혀 보인다: "윗니 ↓ · 아랫니 ↑ · 씹는 면 → ←"':'포스터: "① 윗니 ↓ ② 아랫니 ↑ ③ 씹는 면 ← →"');break;
+   case 'bucket':if(f.hd)return A.msg('청소 바구니. 솔과 세제뿐.');f.hd=1;A.give('handle');A.msg('청소 바구니에서 밸브 손잡이 발견!');break;
    case 'bath':A.msg('목욕 바구니. 입욕제와 고무 오리… 는 세면대에 다 나가 있다.');break;
    case 'shower':A.msg('샤워기. 아까 샤워한 김이 아직 화장실에 가득하다.');break}},
-  pz:{fog:{type:'rub',title:'김 서린 거울',desc:'손가락으로 닦아 보세요.',img:()=>`<rect width="300" height="200" fill="#dff0f8"/>${T(150,80,18,'수납장 비번: 오리 친구들','#4a8ad8')}${T(150,116,18,X()?'작은 아이부터 ♥':'큰 아이부터 ♥','#4a8ad8')}${T(150,160,11,'(어제의 내가 손가락으로 써 둔 글씨)','#889')}`,fog:'#eef3f6',ok(f,A){f.fog=1;A.msg('뽀득뽀득. 손가락 글씨가 나타났다. "수납장 비번: 오리 친구들, '+(X()?'작은':'큰')+' 아이부터 ♥"')}},
+  pz:{fog:{type:'rub',title:'김 서린 거울',desc:'손가락으로 닦아 보세요.',img:()=>`<rect width="300" height="200" fill="#dff0f8"/>${T(150,80,18,'수납장 비번: 오리 친구들','#4a8ad8')}${T(150,116,18,X()?'작은 아이부터 ♥':'큰 아이부터 ♥','#4a8ad8')}${T(150,160,11,'(어제의 내가 손가락으로 써 둔 글씨)','#889')}`,fog:'#eef3f6',ok(f,A){f.fog=1;A.msg('뽀득! 글씨: "수납장 비번: 오리 친구들, '+(X()?'작은':'큰')+' 아이부터 ♥"')}},
    lock3:{type:'wheel',chars:'0123456789',title:'아기 안전 잠금',desc:'조카 때문에 달아 둔 세 자리 잠금.',get ans(){return X()?['2','8','5']:['5','8','2']},bad:'딸깍딸깍. 안 열린다.',ok(f,A){f.cab=1;A.msg('잠금이 풀렸다! 맨 위 칸을 다시 탭해 보자.')}},
-   brush:{type:'dir',title:'바른 양치',get desc(){return X()?'포스터를 올바른 방향으로 읽어 순서대로 닦으세요.':'포스터 순서대로 칫솔을 움직이세요.'},icon:'🪥',ans:['D','U','L','R'],bad:'칫솔이 미끄러져 입가에 치약이 묻었다. 화장 조심! 다시.',ok(f,A){f.brush=1;A.msg('쓱싹쓱싹. 고춧가루 퇴치 성공! 입 안이 민트 향으로 가득하다.')}}},
+   brush:{type:'dir',title:'바른 양치',get desc(){return X()?'포스터를 올바른 방향으로 읽어 순서대로 닦으세요.':'포스터 순서대로 칫솔을 움직이세요.'},icon:'🪥',ans:['D','U','L','R'],bad:'칫솔이 미끄러져 입가에 치약이 묻었다. 화장 조심! 다시.',ok(f,A){f.brush=1;A.msg('쓱싹쓱싹. 양치 완료! 민트 향.')}}},
   win:f=>f.brush,
   goal:(f,A)=>`물 ${f.water?'✓':'살리기'} · 새 치약 ${f.paste||A.has('paste')?'✓':'찾기'} · 양치 ${f.brush?'✓':''}`,
   hint:(f,A)=>!f.water?(A.has('handle')?'세면대 아래 밸브를 탭하세요.':'밸브 손잡이는 샤워부스의 청소 바구니에.'):!f.fog?'세면대 위 김 서린 거울을 문질러 닦으세요.':!f.cab?(!(f.d1&&f.d2&&f.d3)?'세면대의 고무 오리 세 마리를 하나씩 뒤집어 보세요.':X()?'로마 숫자: II=2, VIII=8, V=5. 작은 오리부터 → 285.':'큰 오리부터 5 · 8 · 2 → 582.'):!f.paste?'수납장 맨 위 칸을 다시 탭하세요.':(X()?'뒤집혀 보이는 포스터의 "→ ←"는 실제로 "← →". 순서: ↓ ↑ ← →.':'세면대에서 ↓ ↑ ← → 순서로.')},
@@ -3940,17 +3941,17 @@ window.ROOM({id:'da',key:'da-v1',name:'7시 30분, 소개팅',font:'"Jua","Noto 
     <path d="M30 220h50v30H30Z" fill="#7a6a5a"/>${T(55,240,8,'우산꽂이','#fff')}<path d="M40 372h280" stroke="#7a6a5a" stroke-width="6"/>`],
   hot:[f=>[['sd1',40,110,120,130],['sd2',160,110,120,130],['sd3',40,240,120,132],['sd4',160,240,120,132],['note4',286,146,68,80],['basket',286,236,68,60]],f=>[['app',100,116,160,262]],f=>[['door',100,110,160,262],['todo',270,150,60,80],['umb',30,210,50,44]]],
   act(k,f,A){const sd=n=>{f['sd'+n]=1};switch(k){
-   case 'note4':f.n4=1;A.msg(X()?'신발장 정리 메모: "장화는 1번. 운동화는 장화 바로 아래 칸. 부츠는 운동화의 대각선 칸이 아니다. 슬리퍼는 부츠보다 번호가 작다."':'신발장 정리 메모: "장화는 1번. 운동화는 장화 바로 아래 칸. 부츠는 운동화 바로 오른쪽."');break;
+   case 'note4':f.n4=1;A.msg(X()?'메모: "장화 1번. 운동화는 장화 아래. 부츠는 운동화 대각선 아님. 슬리퍼 < 부츠"':'메모: "장화 1번. 운동화는 장화 바로 아래. 부츠는 운동화 바로 오른쪽."');break;
    case 'sd1':sd(1);A.msg('1번 칸: 장화. 오늘은 비 안 온다.');break;
    case 'sd2':sd(2);A.msg('2번 칸: 슬리퍼와 등산화. 오늘의 주인공은 아니다.');break;
-   case 'sd3':sd(3);A.msg('3번 칸: 운동화. 뛰기엔 좋지만 오늘 옷엔 아니야. 블레이저엔 검은 부츠지!');break;
-   case 'sd4':sd(4);if(f.hl)return A.msg('4번 칸: 부츠 상자만 남았다.');f.hl=1;f.snk=1;f.key=1;A.give('key');A.msg('4번 칸: 검은 부츠! 지퍼를 쭉 올려 신었다. 그런데 부츠 안에서 뭔가 짤랑… 현관 보조키 열쇠다! 지난번에 여기 넣어 뒀구나.');break;
+   case 'sd3':sd(3);A.msg('3번 칸: 운동화. 오늘 옷엔 검은 부츠지!');break;
+   case 'sd4':sd(4);if(f.hl)return A.msg('4번 칸: 부츠 상자만 남았다.');f.hl=1;f.snk=1;f.key=1;A.give('key');A.msg('4번 칸: 검은 부츠! 신었더니 안에서 짤랑… 보조키 열쇠 발견!');break;
    case 'basket':if(f.wal)return A.msg('바구니에 마스크뿐.');f.wal=1;A.give('wallet');A.msg('지갑 확보!');break;
    case 'umb':A.msg('우산꽂이. 열쇠는 여기 없다. 오늘은 비도 안 온다.');break;
    case 'app':if(f.way)return A.msg('결정했다. 달린다!');A.pz('way');break;
    case 'todo':A.msg('오늘 할 일 목록. 마지막 줄에 작게: "☐ 웃기. 긴장하지 말기."');break;
-   case 'door':if(!f.way)return A.msg('잠깐, 어떻게 갈지부터 정하자. 휴대폰 탭!');if(!A.has('key'))return A.msg('보조 잠금이 잠겨 있다. 열쇠가 없으면 안에서도 못 연다. 어디 뒀더라…');if(!f.snk)return A.msg('맨발로 나갈 순 없다. 신발장에서 검은 부츠를 찾자.');if(!A.has('wallet'))return A.msg('지갑! 지갑 없이 나갈 뻔했다.');A.take('key');f.out=1;A.msg('철컥. 보조 잠금이 풀렸다. 간다!');break}},
-  pz:{way:{type:'set',g2:1,title:'어떻게 갈까?',get desc(){return X()?'지금 7시 12분. 앱 정보로 직접 계산해서, 7시 30분까지 도착하는 방법을 고르세요.':'지금 7시 12분. 7시 30분까지 도착하는 방법은?'},opts:['🚌 버스','🚕 택시','🚲 공공자전거','🏃 그냥 달린다!'],ans:[3],bad:'다시 계산해 보니 그걸로는 7시 30분에 못 간다!',ok(f,A){f.way=1;A.msg('버스 26분, 택시 25분, 자전거는 0대. 그냥 달리자! 7시 30분 딱 도착이다.')}}},
+   case 'door':if(!f.way)return A.msg('잠깐, 어떻게 갈지부터 정하자. 휴대폰 탭!');if(!A.has('key'))return A.msg('보조 잠금! 열쇠가 있어야 연다.');if(!f.snk)return A.msg('맨발로 나갈 순 없다. 신발장에서 검은 부츠를 찾자.');if(!A.has('wallet'))return A.msg('지갑! 지갑 없이 나갈 뻔했다.');A.take('key');f.out=1;A.msg('철컥. 보조 잠금이 풀렸다. 간다!');break}},
+  pz:{way:{type:'set',g2:1,title:'어떻게 갈까?',get desc(){return X()?'지금 7시 12분. 앱 정보로 직접 계산해서, 7시 30분까지 도착하는 방법을 고르세요.':'지금 7시 12분. 7시 30분까지 도착하는 방법은?'},opts:['🚌 버스','🚕 택시','🚲 공공자전거','🏃 그냥 달린다!'],ans:[3],bad:'다시 계산해 보니 그걸로는 7시 30분에 못 간다!',ok(f,A){f.way=1;A.msg('버스 26분 · 택시 25분 · 자전거 0대. 달리자!')}}},
   win:f=>f.out,
   goal:(f,A)=>`방법 ${f.way?'✓':'계산'} · 검은 부츠 ${f.hl?'✓':'찾기'} · 지갑 ${A.has('wallet')?'✓':''} · 보조키 ${f.out?'✓':A.has('key')?'열쇠 ✓':''}`,
   hint:(f,A)=>!f.way?(X()?'버스 11분 + 9 × 1분 40초 = 26분, 택시 7 + 9 × 2 = 25분, 자전거는 남은 0대라 불가, 달리기 2.7 ÷ 9 = 0.3시간 = 18분.':'버스 26분, 택시 25분, 자전거 0대 → 달리기 18분.'):!f.hl?(X()?'장화 1번 → 운동화는 바로 아래 3번. 3번의 대각선은 2번이니 부츠는 4번, 슬리퍼는 2번.':'장화 1번 → 운동화 3번 → 부츠는 바로 오른쪽 4번.'):!A.has('wallet')&&!f.out?'신발장 옆 바구니에 지갑이 있어요.':'현관문을 탭하세요.'},
@@ -3967,18 +3968,18 @@ window.ROOM({id:'da',key:'da-v1',name:'7시 30분, 소개팅',font:'"Jua","Noto 
     <g opacity=".6" transform="translate(150 260)"><circle cy="-20" r="16" fill="#3a2420"/><path d="M-14 0h28v30h-28Z" fill="#fff"/><path d="M-16 0h8v32h-8ZM8 0h8v32h-8Z" fill="#111"/><path d="M-14 30h28l4 18h-36Z" fill="#111"/><path d="M-8 48v22M8 48v22" stroke="#111" stroke-width="8"/>${f.hair?'':'<path d="M-16-30l-10-10M16-30l12-8M0-36l2-12" stroke="#3a2420" stroke-width="4" stroke-linecap="round"/>'}</g>
     <rect x="226" y="220" width="56" height="80" rx="6" fill="#2a2a2a"/><rect x="232" y="228" width="44" height="14" fill="${f.stair?'#5ad86a':'#9ae8c8'}"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${242+c*12}" cy="${254+r*13}" r="4" fill="#666"/>`).join('')).join('')}${T(254,316,8,'계단 문','#fff')}`],
   hot:[f=>[['map',80,120,200,200],['cross',0,380,360,30]],f=>SHOPS.map((s,i)=>['s'+i,6+i*88,120,80,250]),f=>[['glass',90,166,120,206],['pad5',226,220,56,80],['sign',50,96,260,60]]],
-  act(k,f,A){if(/^s\d$/.test(k)){if(!f.route)return A.msg('길부터 찾아야 한다. 큰길 탭의 안내 지도!');if(f.shop)return A.msg(k==='s'+SHOPANS?'저기다. 진짜 「로초코」.':'여기는 아니다.');A.msg(X()?'구현성: "건물 번지수가 홀수고, 세 자리 숫자를 다 더하면 10이에요. 가게는 2층!" (문자)':'구현성: "2층이고, 남색 노렌에 물고기 그림이 있어요!" (문자)');return A.pz('shop')}switch(k){
+  act(k,f,A){if(/^s\d$/.test(k)){if(!f.route)return A.msg('길부터 찾아야 한다. 큰길 탭의 안내 지도!');if(f.shop)return A.msg(k==='s'+SHOPANS?'저기다. 진짜 「로초코」.':'여기는 아니다.');A.msg(X()?'구현성: "번지수는 홀수, 숫자 합 10, 2층이에요!"':'구현성: "2층, 남색 노렌에 물고기 그림이요!"');return A.pz('shop')}switch(k){
    case 'map':if(f.route)return A.msg('길은 외웠다. 골목으로!');A.pz('route');break;
    case 'cross':A.msg('횡단보도 신호가 바뀐다. 초록불. 달려!');break;
-   case 'sign':A.msg(X()?'간판 아래 전화번호. 한 자리에 전단지가 붙어서 안 보인다: "02-861-24■3". 그런데 이 번호, 네 자리를 다 더하면 16이라고 리뷰에서 본 것 같은…':'간판 아래 가게 전화번호: "02-861-2473".');break;
-   case 'pad5':if(f.stair)return A.msg('계단 문은 열렸다.');if(!f.shop)return A.msg('먼저 가게를 찾자.');f.ask5=1;A.msg('구현성: "참, 7시 넘으면 계단 문이 잠겨요. 비번은 가게 전화번호 뒷자리예요!" (문자)');A.pz('stair');break;
-   case 'glass':if(!f.stair)return A.msg('계단 문 유리에 내 모습이 비친다. 일단 문부터 열자.');if(!f.hair){f.hair=1;return A.msg('유리에 비친 머리가 바람에 엉망이다. 손으로 쓱쓱. 블레이저 깃도 바로 세우고, 립도 그대로. 됐다!')}f.in=1;A.msg('후— 심호흡. 계단을 올라 가게 문 앞. 7시 30분 정각.');break}},
-  pz:{route:{type:'dir',title:'공사 중인 길 피하기',desc:'파란 점(현재 위치)에서 🍣(로초코)까지, 공사 구간을 피해 가장 짧은 길로.',icon:'🗺️',show:()=>`<svg viewBox="-16 -16 172 172" style="width:180px;display:block;margin:6px auto"><rect x="-16" y="-16" width="172" height="172" rx="10" fill="#fff"/>${MAP()}</svg>`,ans:['R','U','U','R','R','U'],bad:'공사장 펜스에 막혔다! 돌아가자.',ok(f,A){f.route=1;A.msg('공사장을 요리조리 피해 골목에 도착! 그런데 일식집이 넷이나 나란히 있다.')}},
-   shop:{type:'set',g2:1,title:'어느 가게일까?',get desc(){return X()?'번지수가 홀수 · 세 자리 숫자 합이 10 · 2층':'2층 · 남색 노렌 · 물고기 그림'},get opts(){return SHOPS.map(s=>X()?s.no+'번지':s.lab)},get ans(){return [SHOPANS]},bad:'문을 열려다 간판을 다시 봤다. 아니다, 여기 아니야!',ok(f,A){f.shop=1;A.msg('찾았다! 진짜 「로초코」. 2층 입구 탭으로!')}},
-   stair:{type:'pad',title:'계단 문 번호키',desc:'네 자리를 누르세요.',ans:[2,4,7,3],bad:'"삐빅." 안 열린다.',ok(f,A){f.stair=1;A.msg('띠리릭. 계단 문이 열렸다! 유리에 비친 내 모습… 정리 좀 하고 올라가자.')}}},
+   case 'sign':A.msg(X()?'전화번호 "02-861-24■3". 한 자리가 가려졌다. 뒷자리 네 숫자의 합은 16이라던데…':'간판 아래 가게 전화번호: "02-861-2473".');break;
+   case 'pad5':if(f.stair)return A.msg('계단 문은 열렸다.');if(!f.shop)return A.msg('먼저 가게를 찾자.');f.ask5=1;A.msg('구현성: "계단 문 비번은 가게 전화번호 뒷자리예요!"');A.pz('stair');break;
+   case 'glass':if(!f.stair)return A.msg('계단 문 유리에 내 모습이 비친다. 일단 문부터 열자.');if(!f.hair){f.hair=1;return A.msg('머리 쓱쓱, 블레이저 깃 정리. 됐다!')}f.in=1;A.msg('후— 심호흡. 계단을 올라 가게 문 앞. 7시 30분 정각.');break}},
+  pz:{route:{type:'dir',title:'공사 중인 길 피하기',desc:'파란 점(현재 위치)에서 🍣(로초코)까지, 공사 구간을 피해 가장 짧은 길로.',icon:'🗺️',show:()=>`<svg viewBox="-16 -16 172 172" style="width:180px;display:block;margin:6px auto"><rect x="-16" y="-16" width="172" height="172" rx="10" fill="#fff"/>${MAP()}</svg>`,ans:['R','U','U','R','R','U'],bad:'공사장 펜스에 막혔다! 돌아가자.',ok(f,A){f.route=1;A.msg('골목 도착! 그런데 일식집이 넷이다.')}},
+   shop:{type:'set',g2:1,title:'어느 가게일까?',get desc(){return X()?'번지수가 홀수 · 세 자리 숫자 합이 10 · 2층':'2층 · 남색 노렌 · 물고기 그림'},get opts(){return SHOPS.map(s=>X()?s.no+'번지':s.lab)},get ans(){return [SHOPANS]},bad:'문을 열려다 간판을 다시 봤다. 아니다, 여기 아니야!',ok(f,A){f.shop=1;A.msg('찾았다! 「로초코」. 2층 입구로!')}},
+   stair:{type:'pad',title:'계단 문 번호키',desc:'네 자리를 누르세요.',ans:[2,4,7,3],bad:'"삐빅." 안 열린다.',ok(f,A){f.stair=1;A.msg('띠리릭! 계단 문 열림. 유리에 비친 모습 좀 정리하자.')}}},
   win:f=>f.in,
   goal:(f,A)=>`길 ${f.route?'✓':''} · 가게 ${f.shop?'✓':''} · 계단 문 ${f.stair?'✓':''} · 머리 ${f.hair?'✓':''}`,
-  hint:f=>!f.route?'지도: → ↑ ↑ → → ↑ (먼저 오른쪽으로 한 칸).':!f.shop?(X()?'홀수 + 합 10 + 2층: 253번지. (145는 1층, 361은 합 10이지만 1층, 236은 짝수)':'2층 + 남색 + 물고기 = 오른쪽 끝 가게.'):!f.stair?(X()?'2 + 4 + ■ + 3 = 16 → ■ = 7. 전화번호 뒷자리 2473.':'간판의 전화번호 뒷자리: 2473.'):!f.hair?'계단 문 유리를 탭해 머리를 정리하세요.':'유리를 한 번 더 탭해 올라가세요.'}
+  hint:f=>!f.route?'지도: → ↑ ↑ → → ↑ (먼저 오른쪽으로 한 칸).':!f.shop?(X()?'홀수 + 합 10 + 2층: 253번지. (145는 1층, 236·712는 짝수)':'2층 + 남색 + 물고기 = 오른쪽 끝 가게.'):!f.stair?(X()?'2 + 4 + ■ + 3 = 16 → ■ = 7. 전화번호 뒷자리 2473.':'간판의 전화번호 뒷자리: 2473.'):!f.hair?'계단 문 유리를 탭해 머리를 정리하세요.':'유리를 한 번 더 탭해 올라가세요.'}
  },
  choiceTitle:'오후 7시 30분, 로초코',choiceText:'드르륵 문을 열자 창가 자리의 남자가 일어났다. 구현성: "소연 씨 맞죠? 구현성입니다." 숨이 아직 가쁘다. 검은 부츠 굽에 공사장 흙이 살짝 묻어 있다.',
  choices:(S,all)=>[{e:'A',label:'"…사실 뛰어왔어요!" 솔직하게 웃는다'},{e:'B',label:'아무 일 없던 척 우아하게 앉는다',lt:1}].concat(all?[{e:'C',label:'오는 길에 모은 네잎클로버 다섯 장을 테이블에 올려 둔다'}]:[]),
@@ -4001,7 +4002,7 @@ const OTH=/^\s*[가-힣A-Za-z0-9 ]{1,8}\s*:\s|^\s*["「]/;
 const NP=window.__NPC||{};const npc=t=>{const m=/^\s*([가-힣]{2,4})\s*:/.exec(t||'');return m&&NP[m[1]]?NP[m[1]]:null};
 function face(t){t=t||'';const n=npc(t);if(n){if(SUR.test(t))return n.s||n.b;if(HAP.test(t)||/:\)|웃/.test(t))return n.h||n.b;return n.b}if(SUR.test(t))return F.s||F.b;if(HAP.test(t))return F.h||F.b;return F.b}
 function put(el){const t=el.dataset.t||el.textContent;let f=el.previousElementSibling;if(!f||!f.classList||!f.classList.contains('soy')){f=document.createElement('span');f.className='soy';f.setAttribute('aria-hidden','true');f.innerHTML='<img alt="">';el.parentNode.insertBefore(f,el);if(getComputedStyle(el.parentNode).display.indexOf('flex')<0){el.parentNode.style.display='flex';el.parentNode.style.alignItems='center'}}
- const src=face(t),im=f.firstChild;if(im.getAttribute('src')!==src)im.setAttribute('src',src);f.classList.toggle('o',OTH.test(t)&&!npc(t));f.classList.toggle('npc',!!npc(t));f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');setTimeout(()=>f.classList.remove('pop'),200)}
+ el.classList.toggle('lng',(t||'').length>40);const src=face(t),im=f.firstChild;if(im.getAttribute('src')!==src)im.setAttribute('src',src);f.classList.toggle('o',OTH.test(t)&&!npc(t));f.classList.toggle('npc',!!npc(t));f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');setTimeout(()=>f.classList.remove('pop'),200)}
 const SEL='#msg,#p3msg,#mumsg,.rmsg';
 new MutationObserver(ms=>{for(const m of ms){const el=m.target;if(el.nodeType===1&&el.matches&&el.matches(SEL))put(el)}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['data-t']});
 document.querySelectorAll(SEL).forEach(put);

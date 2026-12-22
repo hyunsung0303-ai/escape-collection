@@ -7,7 +7,7 @@ const OTH=/^\s*[가-힣A-Za-z0-9 ]{1,8}\s*:\s|^\s*["「]/;
 const NP=window.__NPC||{};const npc=t=>{const m=/^\s*([가-힣]{2,4})\s*:/.exec(t||'');return m&&NP[m[1]]?NP[m[1]]:null};
 function face(t){t=t||'';const n=npc(t);if(n){if(SUR.test(t))return n.s||n.b;if(HAP.test(t)||/:\)|웃/.test(t))return n.h||n.b;return n.b}if(SUR.test(t))return F.s||F.b;if(HAP.test(t))return F.h||F.b;return F.b}
 function put(el){const t=el.dataset.t||el.textContent;let f=el.previousElementSibling;if(!f||!f.classList||!f.classList.contains('soy')){f=document.createElement('span');f.className='soy';f.setAttribute('aria-hidden','true');f.innerHTML='<img alt="">';el.parentNode.insertBefore(f,el);if(getComputedStyle(el.parentNode).display.indexOf('flex')<0){el.parentNode.style.display='flex';el.parentNode.style.alignItems='center'}}
- const src=face(t),im=f.firstChild;if(im.getAttribute('src')!==src)im.setAttribute('src',src);f.classList.toggle('o',OTH.test(t)&&!npc(t));f.classList.toggle('npc',!!npc(t));f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');setTimeout(()=>f.classList.remove('pop'),200)}
+ el.classList.toggle('lng',(t||'').length>40);const src=face(t),im=f.firstChild;if(im.getAttribute('src')!==src)im.setAttribute('src',src);f.classList.toggle('o',OTH.test(t)&&!npc(t));f.classList.toggle('npc',!!npc(t));f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');setTimeout(()=>f.classList.remove('pop'),200)}
 const SEL='#msg,#p3msg,#mumsg,.rmsg';
 new MutationObserver(ms=>{for(const m of ms){const el=m.target;if(el.nodeType===1&&el.matches&&el.matches(SEL))put(el)}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['data-t']});
 document.querySelectorAll(SEL).forEach(put);

@@ -76,6 +76,7 @@ CSS9='''
 .tc.shk{animation:shk .35s}
 .hnote{grid-column:1/-1;margin-top:6px;text-align:center;color:#7a848e;font-size:12.5px;line-height:1.6;padding:10px}
 .hempty{grid-column:1/-1}
+#da .rmsg{max-height:4.7em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#da .rmsg::-webkit-scrollbar{display:none}#da .rmsg.lng{font-size:14px;line-height:1.5}
 @keyframes hin{from{opacity:0;transform:translateY(10px)}}
 @keyframes shk{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){.tc,.hero,#fmore{animation:none}.seas .sbar{transition:none}}
