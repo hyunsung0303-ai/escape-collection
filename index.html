@@ -4036,9 +4036,13 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   function ask(w){var u=document.getElementById('pwaU');u.classList.add('on');u.onclick=function(){w.postMessage('skip')}}
   if(r.waiting&&navigator.serviceWorker.controller)ask(r.waiting);
   r.addEventListener('updatefound',function(){var w=r.installing;w&&w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
-  setInterval(function(){r.update().catch(function(){})},36e5);
+  if(r.waiting)r.waiting.postMessage('skip');
+  setInterval(function(){r.update().catch(function(){})},6e5);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){})});
  }).catch(function(){});
- var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;location.reload()});
+ var rl=false,pend=false;function go(){if(rl)return;rl=true;location.reload()}
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!window.THEME||window.THEME==='home')go();else{pend=true;var u=document.getElementById('pwaU');u.textContent='✨ 새 버전 준비 완료 · 홈으로 나가면 적용돼요';u.classList.add('on');u.onclick=go;setTimeout(function(){u.classList.remove('on')},6000)}});
+ var gh=window.goHome;if(gh)window.goHome=function(){if(pend)return go();return gh.apply(this,arguments)};
 }
 })();
 </script>

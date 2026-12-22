@@ -54,9 +54,13 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   function ask(w){var u=document.getElementById('pwaU');u.classList.add('on');u.onclick=function(){w.postMessage('skip')}}
   if(r.waiting&&navigator.serviceWorker.controller)ask(r.waiting);
   r.addEventListener('updatefound',function(){var w=r.installing;w&&w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
-  setInterval(function(){r.update().catch(function(){})},36e5);
+  if(r.waiting)r.waiting.postMessage('skip');
+  setInterval(function(){r.update().catch(function(){})},6e5);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){})});
  }).catch(function(){});
- var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;location.reload()});
+ var rl=false,pend=false;function go(){if(rl)return;rl=true;location.reload()}
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!window.THEME||window.THEME==='home')go();else{pend=true;var u=document.getElementById('pwaU');u.textContent='✨ 새 버전 준비 완료 · 홈으로 나가면 적용돼요';u.classList.add('on');u.onclick=go;setTimeout(function(){u.classList.remove('on')},6000)}});
+ var gh=window.goHome;if(gh)window.goHome=function(){if(pend)return go();return gh.apply(this,arguments)};
 }
 })();
 </script>
@@ -73,7 +77,7 @@ man={"name":"방탈출 컬렉션","short_name":"방탈출","description":"등대
 {"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
 open(out+'manifest.webmanifest','w',encoding='utf-8').write(json.dumps(man,ensure_ascii=False,indent=1))
 sw='''const V='esc-%s';const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon.png','fonts/gowun-700.woff2','fonts/plex-500.woff2','fonts/plex-700.woff2','fonts/jua.woff2','fonts/dohyeon.woff2','fonts/songmyung.woff2','fonts/noto-var.woff2'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='esc-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

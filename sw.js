@@ -1,5 +1,5 @@
-const V='esc-43a6ba81';const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon.png','fonts/gowun-700.woff2','fonts/plex-500.woff2','fonts/plex-700.woff2','fonts/jua.woff2','fonts/dohyeon.woff2','fonts/songmyung.woff2','fonts/noto-var.woff2'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
+const V='esc-f928b1a8';const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon.png','fonts/gowun-700.woff2','fonts/plex-500.woff2','fonts/plex-700.woff2','fonts/jua.woff2','fonts/dohyeon.woff2','fonts/songmyung.woff2','fonts/noto-var.woff2'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='esc-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
