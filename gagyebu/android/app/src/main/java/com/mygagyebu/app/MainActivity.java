@@ -48,6 +48,11 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            // 화면 엔진이 죽어도 앱까지 죽지 않고 화면만 다시 연다 (기록은 DB에 있어 안전)
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (web == v) { web = null; ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); if (!isFinishing()) recreate(); }
+                return true;
+            }
         });
         FrameLayout f = new FrameLayout(this);
         f.setBackgroundColor(bg);
@@ -71,7 +76,7 @@ public class MainActivity extends Activity {
         } else if (!light) getWindow().getDecorView().setSystemUiVisibility(0);
     }
 
-    private void back() { web.evaluateJavascript("window.onBack&&onBack()", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+    private void back() { if (web == null) return; web.evaluateJavascript("window.onBack&&onBack()", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
     // 안드로이드 12 이하용. 13 이상은 onCreate에서 등록한 콜백이 받는다
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { back(); }
