@@ -200,6 +200,10 @@
       if (p.status !== 'tx') continue;
       const t = p.tx, key = (r.pkg || '') + '|' + t.src;
       const near = (x, min) => Math.abs(x.nts - r.ts) <= min * 6e4;
+      // 글자가 똑같은데 잔액·누적이나 거래 시각까지 같으면 같은 알림이 다시 뜬 것이다
+      const body = clean(r.title) + '|' + clean(r.text);
+      const sig = /(잔액|누적)[^\d]{0,6}\d/.test(body) || (!r.chat && /\d{1,2}[\/.-]\d{1,2}\s*\d{1,2}:\d{2}/.test(body)) ? body : '';
+      if (sig && txs.some(x => x.sig === sig && near(x, 1440))) { log[r.id] = { s: 'ignore', w: '같은 알림 반복' }; continue; }
       const dup = t.amt && txs.find(x => x.nts && near(x, 3) && x.amt === t.amt && x.dir === t.type && !x.noMerge && x.keys && !x.keys.includes(key));
       if (dup) {
         dup.keys.push(key); dup.raws.push(r.id);
@@ -211,7 +215,7 @@
         changed.add(dup); continue;
       }
       const c = categorize(t, learned, opt);
-      const x = { id: 'r' + r.id, ts: t.ts, nts: r.ts, dir: t.type, type: c.type, cat: c.cat, amt: t.amt, m: t.m, src: t.src, card: t.card, inst: t.inst, fx: t.fx, cancel: t.cancel, review: t.review, memo: '', raws: [r.id], keys: [key] };
+      const x = { id: 'r' + r.id, ts: t.ts, nts: r.ts, dir: t.type, type: c.type, cat: c.cat, amt: t.amt, m: t.m, src: t.src, card: t.card, inst: t.inst, fx: t.fx, cancel: t.cancel, review: t.review, memo: '', raws: [r.id], keys: [key], sig };
       if (!t.card && !t.cancel && t.amt) {
         const mate = txs.find(y => y.nts && !y.pair && !y.edited && !y.card && !y.cancel && near(y, 5) && y.amt === t.amt && y.dir !== t.type && y.src !== t.src);
         if (mate) {
