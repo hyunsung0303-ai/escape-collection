@@ -1,7 +1,7 @@
 {
 /* ================= 업적 · 도감 · 기록 카드 · 기억 조각 ================= */
 const MCSS=`
-#achT{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));translate:-50% -140%;z-index:90;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:16px;background:#1b1f26f2;border:1px solid #f1d48a66;color:#f6f1e6;box-shadow:0 10px 30px #0008;transition:translate .35s cubic-bezier(.3,1.3,.6,1);pointer-events:none;max-width:92vw}
+#achT{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));translate:-50% calc(-100% - 40px);z-index:90;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:16px;background:#1b1f26f2;border:1px solid #f1d48a66;color:#f6f1e6;box-shadow:0 10px 30px #0008;transition:translate .35s cubic-bezier(.3,1.3,.6,1);pointer-events:none;max-width:92vw}
 #achT.on{translate:-50% 0}#achT i{font-style:normal;font-size:26px}#achT small{display:block;font-size:11px;color:#f1d48a;font-weight:700}#achT b{font-size:15px}
 #dex,#shOv{position:fixed;inset:0;z-index:80;display:none;background:#0b0e12f7;color:#f1ece2;overflow:auto;-webkit-overflow-scrolling:touch}
 #dex.on,#shOv.on{display:block}

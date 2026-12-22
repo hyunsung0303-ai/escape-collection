@@ -34,7 +34,7 @@ R("Object.entries(SV).forEach(([th,el])=>el&&new MutationObserver(()=>{if(window
   "const obs=(th,el)=>el&&new MutationObserver(()=>{if(window.DIFF[th]===0&&!el.querySelector('.spk'))spk(el,th)}).observe(el,{childList:true});Object.entries(SV).forEach(([th,el])=>obs(th,el));\nwindow.SPKREG=(th,el)=>{SV[th]=el;obs(th,el)};")
 # home list code
 i=s.index('const T=[');j=s.index('chips();list();',i)
-s=s[:i]+open(D+'home3.js').read()+s[j:]
+s=s[:i]+open(D+'home4.js').read()+s[j:]
 # lighthouse doc click guard
 R("if(e.target.closest('#p3,#mu'))return;","if(e.target.closest('#p3,#mu,.rm'))return;")
 # BGM tracks
@@ -42,9 +42,10 @@ if os.path.exists(D+'bgm_new.py'):exec(open(D+'bgm_new.py').read())
 exec(open(D+'build_v6.py').read())
 exec(open(D+'build_v7.py').read())
 exec(open(D+'build_v8.py').read())
+exec(open(D+'build_v9.py').read())
 # scripts
 add=open(D+'meta.js').read()+'\n'+open(D+'calc.js').read()+'\n'+open(D+'rm_engine.js').read()
-for t in ['cb','sc','ob','mo','ep']:
+for t in ['cb','sc','ob','mo','ep','da']:
     p=D+'th_'+t+'.js'
     if os.path.exists(p):add+='\n'+open(p).read()
 add+='\n'+open(D+'soy.js').read()

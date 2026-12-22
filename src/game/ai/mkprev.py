@@ -28,3 +28,13 @@ if d:
     import json
     s=s.replace('window.__AIBED=','window.__SOY='+json.dumps(d)+';window.__AIBED=',1)
 open(sys.argv[1],'w').write(s);print('faces',list(d))
+# ===== 시즌 2 상대역 얼굴 (구현성) =====
+import json,urllib.parse
+s=open(sys.argv[1]).read()
+hs={k:A+'hs_'+k+'.webp' for k in 'bsh'}
+n={k:'data:image/webp;base64,'+base64.b64encode(open(v,'rb').read()).decode() for k,v in hs.items() if os.path.exists(v)}
+if not n:
+    sv='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#2a3a5a"/><circle cx="50" cy="40" r="20" fill="#7a8ab0"/><path d="M14 100q4-36 36-36t36 36Z" fill="#7a8ab0"/><text x="50" y="47" text-anchor="middle" font-size="20" fill="#2a3a5a" font-family="sans-serif">?</text></svg>'
+    n={'b':'data:image/svg+xml,'+urllib.parse.quote(sv)}
+s=s.replace('<script>','<script>window.__NPC={"구현성":'+json.dumps(n)+'};',1)
+open(sys.argv[1],'w').write(s);print('npc',list(n))
