@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동 가계부</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--ink:#1b211e;--sub:#5d6862;--line:#e2e6e2;--soft:#ecefeb;--ac:#1f6b52;--acink:#fff;--in:#2a78d6;--out:#d95926;--warn:#8a5a00;--warnbg:#fff3d6}
+@media (prefers-color-scheme:dark){:root{--bg:#141715;--card:#1e2220;--ink:#edf1ee;--sub:#a0aba5;--line:#2e3431;--soft:#282e2b;--ac:#6fc7a5;--acink:#0d1f18;--in:#3987e5;--warn:#f0c569;--warnbg:#35290f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#app{max-width:560px;margin:0 auto;padding:12px 16px 150px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:140px;min-height:56px;color:var(--sub);font-size:14px;position:relative}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;box-shadow:inset 0 2px var(--ac)}
+nav i{font-style:normal;background:var(--out);color:#fff;border-radius:9px;font-size:12px;padding:1px 6px;margin-left:4px}
+.mon{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.mon h1{font-size:20px;margin:0;min-width:108px;text-align:center}
+.mon button{width:44px;height:44px;font-size:22px;color:var(--sub);border-radius:10px}
+.mon small{margin-left:auto;color:var(--sub);font-size:13px}
+.sum{background:var(--card);border-radius:14px;padding:18px}
+.sum>span{color:var(--sub);font-size:14px}
+.sum b.big{display:block;font-size:32px;line-height:1.25;letter-spacing:-.02em}
+.two{display:flex;gap:24px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.two div{flex:1}.two span{display:block;font-size:13px;color:var(--sub)}.two b{font-size:17px}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.bar.over i{background:var(--out)}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px}
+.note button{font-weight:700;text-decoration:underline;padding:6px 0;display:block}
+.chips{display:flex;gap:8px;margin:16px 0 4px;overflow-x:auto}
+.chips button{flex:none;padding:7px 14px;border-radius:18px;background:var(--soft);font-size:14px;min-height:36px}
+.chips [aria-pressed=true]{background:var(--ac);color:var(--acink);font-weight:600}
+h2{font-size:14px;color:var(--sub);font-weight:600;margin:20px 0 6px;display:flex;justify-content:space-between}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:11px 16px;min-height:60px}
+.row+.row{border-top:1px solid var(--line)}
+.row div{flex:1;min-width:0}.row strong{display:block;font-weight:600}.row small{color:var(--sub);font-size:13px}
+.row .num{font-weight:600}.row .num.in{color:var(--in)}.row .num.move{color:var(--sub);font-weight:400}
+.tag{font-size:12px;background:var(--warnbg);color:var(--warn);border-radius:5px;padding:1px 6px;margin-left:4px;font-weight:600}
+.empty{text-align:center;color:var(--sub);padding:44px 20px}
+.fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:72px;background:var(--ac);color:var(--acink);border-radius:26px;min-height:52px;padding:0 20px;font-weight:700;z-index:4;box-shadow:0 3px 12px #0003}
+.btn{display:block;width:100%;min-height:48px;border-radius:12px;background:var(--soft);font-weight:600;margin-top:8px;padding:8px 14px}
+.btn.pri{background:var(--ac);color:var(--acink)}.btn.del{color:var(--out);background:none}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}.card p{margin:4px 0;color:var(--sub);font-size:14px}
+label{display:block;font-size:14px;color:var(--sub);margin-top:12px}
+input,select,textarea{display:block;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;margin-top:4px;color:var(--ink)}
+input[type=checkbox]{display:inline-block;width:20px;min-height:20px;height:20px;margin:0 8px 0 0;vertical-align:-4px}
+dialog{border:0;padding:20px;width:100%;max-width:560px;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink);max-height:92%;overflow:auto}
+dialog::backdrop{background:#0007}dialog h3{margin:0;font-size:18px}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;font:13px/1.5 inherit;font-family:inherit;margin:8px 0;color:var(--sub)}
+.cat{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;width:100%;text-align:left}
+.cat .t{grid-column:1/3;height:10px}.cat .t i{display:block;height:100%;background:var(--out);border-radius:0 4px 4px 0;min-width:2px}
+.cat small{color:var(--sub);font-weight:400}
+.yr{display:flex;align-items:flex-end;height:130px;border-bottom:1px solid var(--line)}
+.yr button{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-radius:6px}
+.yr button[aria-pressed=true]{background:var(--soft)}
+.yr i{width:7px;border-radius:4px 4px 0 0}.yr .a{background:var(--in)}.yr .b{background:var(--out)}
+.yx{display:flex;font-size:12px;color:var(--sub)}.yx span{flex:1;text-align:center}
+.lg{font-size:13px;color:var(--sub);margin:4px 0 10px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 0}.lg span{margin-right:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:6px 0;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--sub);font-weight:500;border:0}
+#toast{position:fixed;left:50%;bottom:136px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:90vw}
+#toast.on{opacity:1}
+ol{padding-left:22px;margin:8px 0;font-size:15px}ol li{margin:6px 0}
+</style></head><body>
+<main id="app"></main><button class="fab" id="fab">+ 직접 입력</button>
+<nav id="nav"></nav><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="parser.js"></script><script src="app.js"></script></body></html>

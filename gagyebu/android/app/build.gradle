@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+// 서명키는 저장소에 넣지 않는다. 업데이트하려면 android/keystore/ 에 key.jks, password.txt 를 놓는다.
+def ks = rootProject.file('keystore/key.jks')
+def ksPw = rootProject.file('keystore/password.txt')
+android {
+    namespace 'com.mygagyebu.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.mygagyebu.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        own {
+            storeFile ks
+            storePassword ksPw.exists() ? ksPw.text.trim() : ''
+            keyAlias 'gagyebu'
+            keyPassword ksPw.exists() ? ksPw.text.trim() : ''
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.own } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// 화면 파일은 web/ 이 원본
+tasks.register('copyWeb', Copy) { from '../../web'; into 'src/main/assets' }
+preBuild.dependsOn copyWeb
