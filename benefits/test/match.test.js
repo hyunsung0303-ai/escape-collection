@@ -35,3 +35,11 @@ test('본문 소득 상한', () => {
   assert.equal(incomeCap(['연봉 2,600만 원 이상']), null); assert.equal(incomeCap([], '월 평균 보수가 270만 원 미만인'), 3240); assert.equal(incomeCap([], '연 5천만원 이하의 소득이 있는'), 5000);
   assert.equal(s({ inc: ['소득 5천만원 이하'] }, { ...me, pay: 5100 }), 'check'); assert.equal(s({ inc: ['소득 5천만원 이하'] }, { ...me, pay: 4900 }), 'ok'); assert.equal(s({ inc: ['소득 5천만원 이하'] }), 'ok');
 });
+test('1인가구는 단독가구 상한을 적용', () => {
+  const x = { crit: '단독가구 : 2,200만 원 미만 홑벌이 가구 : 3,200만 원 미만' };
+  assert.equal(s(x, { ...me, home: ['0404'], pay: 3000 }), 'check'); assert.equal(s(x, { ...me, home: ['0404'], pay: 2000 }), 'ok'); assert.equal(s(x, { ...me, pay: 3000 }), 'ok');
+});
+test('200% 이하 전체 표시는 초과자에게 확인 필요', () => {
+  const rich = { ...me, income: ['0205'] };
+  assert.equal(s({ j: ['0201', '0202', '0203', '0204'] }, rich), 'check'); assert.equal(s({ j: ['0201', '0202'] }, rich), 'no');
+});

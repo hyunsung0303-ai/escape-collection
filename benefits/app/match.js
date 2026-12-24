@@ -86,11 +86,15 @@ function match(r, p) {
     if (hit.length) why.push(...hit.map(c => LABEL[c]));
     // 성별·소득은 안 고르면 '모름', 생애·가구는 하나도 안 고르면 '모름'
     else if (!mine.length) ask.push(need.length > 3 ? g.name : need.map(c => LABEL[c]).join('·'));
+    // 200% 이하로만 표시된 혜택은 본문에 소득 제한이 없거나 해마다 기준이 달라, 숨기지 않고 확인하게 한다
+    else if (g.key === 'income' && need.length === 4 && mine[0] === '0205') ask.push('소득 200% 초과도 되는지');
     else return no;
   }
   const only = special(r, p);
   if (only) return { state: 'special', why, ask: [...ask, only + ' 대상'] };
-  const cap = incomeCap(r.inc, r.t);
+  // 1인가구는 '단독가구 : 2,200만 원 미만'처럼 따로 적힌 상한이 우선
+  const solo = p.home.includes('0404') && /단독 ?가구\s*:?\s*([\d,]+) ?만 ?원/.exec((r.t || '') + ' ' + (r.crit || ''));
+  const cap = solo ? +solo[1].replace(/,/g, '') : incomeCap(r.inc, r.t);
   if (p.pay && cap && p.pay > cap) ask.push(`소득 상한 ${cap.toLocaleString()}만원보다 많음, 기준 연도 확인`);
   return { state: ask.length ? 'check' : 'ok', why, ask };
 }

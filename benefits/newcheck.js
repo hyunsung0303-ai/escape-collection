@@ -37,5 +37,11 @@ if (require.main === module) {
   const found = findNew(rows, p, seen, since);
   console.log(`비교 기준: ${seen ? 'seen.json' : since ? since + ' 이후 등록' : '없음(기준만 저장)'} / 새 혜택 ${found.length}건`);
   for (const { kind, m, r } of found.slice(0, 15)) console.log(JSON.stringify({ kind, name: r.n, org: r.o, sum: r.s, due: r.due, income: r.inc, target: (full[r.id] || [r.t])[0], crit: (full[r.id] || [0, r.crit])[1], content: (full[r.id] || [0, 0, r.c])[2], why: m.why, ask: m.ask, url: r.url }));
+  // 위젯용: 지금 신청할 수 있고 조건에 맞는 혜택을 조회수(인기) 순으로
+  const left = r => daysLeft(r.due), top = rows.map(r => ({ r, m: best(r, p, new Date().getFullYear()) })).filter(x => ['ok', 'check'].includes(x.m.state) && !(left(x.r) !== null && left(x.r) < 0));
+  top.sort((a, b) => (+b.r.v || 0) - (+a.r.v || 0));
+  const near = x => left(x.r) !== null && left(x.r) <= 14, local = x => x.r.region !== '전국';
+  console.log('인기순');
+  for (const x of top.filter((x, i) => i < 25 || near(x) || local(x))) console.log(JSON.stringify({ name: x.r.n, views: +x.r.v || 0, sum: x.r.s, due: x.r.due, left: left(x.r), ask: x.m.ask, url: x.r.url }));
   fs.writeFileSync(file, JSON.stringify(Object.fromEntries(rows.map(r => [r.id, r.due || '']))));
 }

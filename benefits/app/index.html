@@ -68,7 +68,7 @@ a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-heigh
 <div class="tools">
 <input id="q" type="search" aria-label="검색" placeholder="이름, 내용, 기관 검색">
 <select id="field" aria-label="분야"></select>
-<select id="sort" aria-label="정렬"><option value="fit">잘 맞는 순</option><option value="due">마감 가까운 순</option><option value="view">많이 본 순</option></select>
+<select id="sort" aria-label="정렬"><option value="view">인기순 (많이 본 순)</option><option value="due">마감 가까운 순</option><option value="fit">잘 맞는 순</option></select>
 </div>
 <p id="msg" role="status">혜택 목록을 불러오는 중입니다.</p>
 <p id="note" class="org" hidden></p>
@@ -83,8 +83,9 @@ const $=i=>document.getElementById(i), KEY='benefits-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const SIDO=['서울','부산','대구','인천','전남광주','대전','울산','세종','경기','강원','충북','충남','전북','경북','경남','제주'];
 const blank={sido:'충북',city:'청주시',age:null,pay:null,sex:[],income:[],life:[],home:[],biz:false};
-let p={...blank},saved=[],ui={tab:'ok',q:'',field:'',sort:'fit'},meta,rows=[],shown=30,turn=0;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){p={...p,...s.p};saved=s.saved||[];ui={...ui,...s.ui}}}catch{}
+let p={...blank},saved=[],ui={tab:'ok',q:'',field:'',sort:'view'},meta,rows=[],shown=30,turn=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){p={...p,...s.p};saved=s.saved||[];ui={...ui,...s.ui};if(!s.ui?.v2)ui.sort='view'}}catch{}
+ui.v2=1;   // 기본 정렬이 인기순으로 바뀌기 전에 저장된 값은 한 번만 바꾼다
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({p,saved,ui}))}catch{}};
 const chip=(k,c)=>`<label><input type="checkbox" id="c${c}" data-k="${k}" value="${c}"><span>${LABEL[c]}</span></label>`;
 for(const k of['life','home'])$(k).innerHTML=GROUPS.find(g=>g.key===k).codes.concat(k==='life'?'0322':'0410').map(c=>chip(k,c)).join('');
@@ -116,13 +117,14 @@ async function load(){
     draw();
   }catch(e){if(me===turn){rows=[];$('list').innerHTML='';$('msg').hidden=false;$('msg').textContent='혜택 목록을 불러오지 못했습니다. 새로고침해 주세요.'}}
 }
+const views=n=>n>=10000?Math.floor(n/10000).toLocaleString()+'만':Number(n||0).toLocaleString();
 const due=r=>r.left==null?esc(r.due||'기한 정보 없음'):`${esc(r.due)} (${r.left===0?'오늘 마감':r.left+'일 남음'})`;
 function card(r){
   const m=r.m,on=saved.includes(r.id),url=/^https?:\/\//.test(r.url||'')?r.url:'';
   const dl=[['지원 내용',r.c],['지원 대상',r.t],['선정 기준',r.crit],['신청 방법',r.how],['문의',r.tel]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
   return `<li><div><h2>${esc(r.n)}</h2><p class="org">${esc(r.o)} · ${esc(r.f)}</p></div>
 <button class="save" data-id="${esc(r.id)}" aria-pressed="${on}" aria-label="${esc(r.n)} 관심 저장">${on?'저장됨':'저장'}</button>
-<div><p>${esc(r.s)}</p><p class="org">신청기한: ${r.left<0?esc(r.due)+' (마감)':due(r)}</p>
+<div><p>${esc(r.s)}</p><p class="org">신청기한: ${r.left<0?esc(r.due)+' (마감)':due(r)}${r.v?` · 조회 ${views(+r.v)}`:''}</p>
 ${m.why.length?`<p class="why">일치: ${esc(m.why.join(', '))}</p>`:''}${m.ask.length?`<p class="ask">확인 필요: ${esc(m.ask.join(', '))}</p>`:''}${r.inc?`<p class="ask">본문 소득 기준: ${esc(r.inc.join(' / '))}</p>`:''}${m.state==='no'?'<p class="ask">현재 조건과는 맞지 않습니다</p>':''}</div>
 <details><summary>자세히 보기</summary><dl>${dl}</dl>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">정부24에서 확인하고 신청</a>`:''}</details></li>`;
 }
