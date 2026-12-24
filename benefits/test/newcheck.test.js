@@ -1,0 +1,11 @@
+const test = require('node:test'), assert = require('node:assert');
+const { findNew } = require('../newcheck.js');
+const p = { city: '가나시', born: 1980, sex: ['0102'], income: ['0203'], life: ['0320'], home: ['0411'], biz: false };
+const now = new Date(2027, 0, 5);
+const r = x => ({ id: 'a', region: '전국', u: '개인', j: [], a: [19, 60], due: '상시신청', reg: '20270104100000', ...x });
+const f = (rows, seen, since) => findNew(rows, p, seen, since, now).map(x => x.kind);
+test('새 혜택과 이미 본 혜택', () => { assert.deepEqual(f([r()], {}), ['새 혜택']); assert.deepEqual(f([r()], { a: '상시신청' }), []); });
+test('다시 열림', () => { const due = '2027.1.2.~2.1.'; assert.deepEqual(f([r({ due })], { a: '2026.1.2.~2.1.' }), ['다시 열림']); assert.deepEqual(f([r({ due })], { a: due }), []); });
+test('마감됐거나 대상이 아니면 제외', () => { assert.deepEqual(f([r({ due: '2026.12.31.' })], {}), []); assert.deepEqual(f([r({ a: [65, 120] })], {}), []); assert.deepEqual(f([r({ j: ['0201'] })], {}), []); });
+test('생일 전후 나이를 모두 인정', () => { assert.deepEqual(f([r({ a: [19, 46] })], {}), ['새 혜택']); assert.deepEqual(f([r({ a: [47, 60] })], {}), ['새 혜택']); });
+test('기준 파일이 없으면 등록일로', () => { assert.deepEqual(f([r()], null, '20270103'), ['새 혜택']); assert.deepEqual(f([r()], null, '20270105'), []); assert.deepEqual(f([r()], null, null), []); });
