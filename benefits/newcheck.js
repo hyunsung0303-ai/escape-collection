@@ -7,7 +7,7 @@ const { match, daysLeft } = require('./app/match.js');
 // 생일을 모르므로 올해 가능한 두 나이 중 하나라도 맞으면 대상으로 본다
 function best(r, p, year) {
   const [a, b] = [year - p.born, year - p.born - 1].map(age => match(r, { ...p, age }));
-  const rank = { ok: 0, check: 1, no: 2 };
+  const rank = { ok: 0, check: 1, special: 2, no: 3 };
   return rank[a.state] <= rank[b.state] ? a : b;
 }
 function findNew(rows, p, seen, since, now = new Date()) {
@@ -20,7 +20,7 @@ function findNew(rows, p, seen, since, now = new Date()) {
     else if (seen[r.id] !== (r.due || '') && !open(seen[r.id])) kind = '다시 열림';
     const m = kind && best(r, p, now.getFullYear());
     return m && m.state !== 'no' ? [{ kind, m, r }] : [];
-  }).sort((a, b) => (a.m.state === 'ok' ? 0 : 1) - (b.m.state === 'ok' ? 0 : 1) || b.m.why.length - a.m.why.length);
+  }).sort((a, b) => ['ok', 'check', 'special'].indexOf(a.m.state) - ['ok', 'check', 'special'].indexOf(b.m.state) || b.m.why.length - a.m.why.length);
 }
 module.exports = { best, findNew };
 
