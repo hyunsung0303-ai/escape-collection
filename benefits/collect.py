@@ -7,12 +7,12 @@ from pathlib import Path
 
 BASE = "https://api.odcloud.kr/api/gov24/v3/"
 OUT = Path(__file__).parent / "app" / "data"
-SIDO = {"서울": ["서울"], "부산": ["부산"], "대구": ["대구"], "인천": ["인천"], "광주": ["광주광역시"],
+SIDO = {"서울": ["서울"], "부산": ["부산"], "대구": ["대구"], "인천": ["인천"], "전남광주": ["전남광주", "광주광역시", "전라남도"],
         "대전": ["대전"], "울산": ["울산"], "세종": ["세종"], "경기": ["경기도"], "강원": ["강원"],
-        "충북": ["충청북도"], "충남": ["충청남도"], "전북": ["전북", "전라북도"], "전남": ["전라남도"],
+        "충북": ["충청북도"], "충남": ["충청남도"], "전북": ["전북", "전라북도"],
         "경북": ["경상북도"], "경남": ["경상남도"], "제주": ["제주"]}
 FIELDS = {"id": "서비스ID", "n": "서비스명", "s": "서비스목적요약", "f": "서비스분야", "o": "소관기관명",
-          "ot": "소관기관유형", "u": "사용자구분", "url": "상세조회URL", "due": "신청기한", "how": "신청방법",
+          "u": "사용자구분", "url": "상세조회URL", "due": "신청기한", "how": "신청방법",
           "tel": "전화문의", "c": "지원내용", "t": "지원대상", "crit": "선정기준", "k": "지원유형", "v": "조회수"}
 
 
@@ -45,6 +45,7 @@ def fetch_all(name):
 
 
 def region(org):
+    org = re.sub(r"^(\(재\)|재단법인)\s*", "", org)
     for key, prefixes in SIDO.items():
         if any(org.startswith(p) for p in prefixes):
             return key
@@ -59,13 +60,22 @@ def clip(v, n=360):
 def build(services, conditions):
     cond = {c["서비스ID"]: c for c in conditions}
     groups = {k: [] for k in ["전국", *SIDO]}
+    # 지역 공단·재단은 이름에 지역이 없을 수 있어, 같은 기관코드를 쓰는 지자체에서 지역을 얻는다
+    where = {}
+    for s in services:
+        if s.get("소관기관유형") in ("시군구", "광역시도"):
+            name = s["소관기관명"].split()
+            where[s["소관기관코드"]] = (region(name[0]), name[1] if len(name) > 1 else "")
     for s in services:
         r = {k: (s[f] if k == "v" else clip(s[f])) for k, f in FIELDS.items() if s.get(f) not in (None, "")}
         c = cond.get(s["서비스ID"])
         if c:
             r["j"] = [k[2:] for k, v in c.items() if k.startswith("JA") and v == "Y"]
             r["a"] = [c.get("JA0110"), c.get("JA0111")]
-        groups[region(r.get("o", ""))].append(r)
+        key, city = where.get(s.get("소관기관코드"), (region(r.get("o", "")), ""))
+        if city:
+            r["city"] = city
+        groups[key].append(r)
     return groups
 
 
