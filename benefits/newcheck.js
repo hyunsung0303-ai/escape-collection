@@ -29,12 +29,13 @@ if (require.main === module) {
   const p = JSON.parse(process.argv[2]), dir = path.join(__dirname, 'app/data'), file = path.join(dir, 'seen.json');
   const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const meta = read('meta.json');
+  const full = fs.existsSync(path.join(dir, 'full.json')) ? read('full.json') : {};
   const rows = ['전국', p.sido].flatMap(k => read(meta.files[k]).map(r => ({ ...r, region: k })));
   const seen = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   let since = null;
   if (process.argv[3]) { const d = new Date(process.argv[3] + 'T12:00:00'); d.setDate(d.getDate() - 2); since = d.toLocaleDateString('sv').replace(/-/g, ''); }
   const found = findNew(rows, p, seen, since);
   console.log(`비교 기준: ${seen ? 'seen.json' : since ? since + ' 이후 등록' : '없음(기준만 저장)'} / 새 혜택 ${found.length}건`);
-  for (const { kind, m, r } of found.slice(0, 15)) console.log(JSON.stringify({ kind, name: r.n, org: r.o, sum: r.s, due: r.due, content: r.c, target: r.t, crit: r.crit, why: m.why, ask: m.ask, url: r.url }));
+  for (const { kind, m, r } of found.slice(0, 15)) console.log(JSON.stringify({ kind, name: r.n, org: r.o, sum: r.s, due: r.due, income: r.inc, target: (full[r.id] || [r.t])[0], crit: (full[r.id] || [0, r.crit])[1], content: (full[r.id] || [0, 0, r.c])[2], why: m.why, ask: m.ask, url: r.url }));
   fs.writeFileSync(file, JSON.stringify(Object.fromEntries(rows.map(r => [r.id, r.due || '']))));
 }

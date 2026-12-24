@@ -57,6 +57,23 @@ def clip(v, n=360):
     return v if len(v) <= n else v[:n].rstrip() + "…"
 
 
+INCOME = re.compile(r"(?:소득|급여|연봉)[^○\n]{0,50}?(\d[\d,.]*)\s*(천\s*만|백\s*만|만|억)\s*원?\s*(?:이하|미만|이내|까지|\))[^○\n]{0,25}")
+
+
+def income(s):
+    """본문에서 연 소득 상한으로 보이는 구절을 뽑는다 (화면 본문은 잘리므로 따로 보여 준다)."""
+    found = []
+    for f in ("지원대상", "선정기준", "지원내용"):
+        for m in INCOME.finditer(s.get(f) or ""):
+            unit = {"천만": 1000, "백만": 100, "만": 1, "억": 10000}[re.sub(r"\s", "", m[2])]
+            n = m[1].replace(",", "").strip(".")
+            if n.replace(".", "", 1).isdigit() and 2000 <= float(n) * unit <= 20000:
+                text = re.sub(r"\s+", " ", m[0]).strip()
+                if not any(text in x for x in found):
+                    found.append(text)
+    return found[:3]
+
+
 def build(services, conditions):
     cond = {c["서비스ID"]: c for c in conditions}
     groups = {k: [] for k in ["전국", *SIDO]}
@@ -68,6 +85,8 @@ def build(services, conditions):
             where[s["소관기관코드"]] = (region(name[0]), name[1] if len(name) > 1 else "")
     for s in services:
         r = {k: (s[f] if k == "v" else clip(s[f])) for k, f in FIELDS.items() if s.get(f) not in (None, "")}
+        if inc := income(s):
+            r["inc"] = inc
         c = cond.get(s["서비스ID"])
         if c:
             r["j"] = [k[2:] for k, v in c.items() if k.startswith("JA") and v == "Y"]
@@ -80,8 +99,12 @@ def build(services, conditions):
 
 
 def main():
-    groups = build(fetch_all("serviceList"), fetch_all("supportConditions"))
+    services = fetch_all("serviceList")
+    groups = build(services, fetch_all("supportConditions"))
     OUT.mkdir(parents=True, exist_ok=True)
+    # 알림 확인용 전체 본문. 게시하지 않는다
+    full = {s["서비스ID"]: [s.get(f) or "" for f in ("지원대상", "선정기준", "지원내용")] for s in services}
+    (OUT / "full.json").write_text(json.dumps(full, ensure_ascii=False), encoding="utf-8")
     names = {k: f"r{i}.json" for i, k in enumerate(groups)}
     for k, rows in groups.items():
         text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n]"
