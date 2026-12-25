@@ -42,6 +42,7 @@ button[aria-pressed=true].save{background:var(--band);color:#fff}
 li summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 dl{margin:0;background:var(--soft);padding:16px;border-radius:6px;font-size:15px}dt{font-weight:700}dd{margin:0 0 12px;white-space:pre-line}
 a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+#diff{margin:16px 0 0;padding:12px 14px;background:#fff;color:#0b1f4b;border-radius:6px;font-weight:500}#diff a{min-height:44px;color:inherit}.new{font-size:14px;font-weight:700;color:var(--hot);margin:0}
 #msg{padding:32px 0;color:var(--sub)}footer{font-size:14px;color:var(--sub);margin-top:24px}
 [hidden]{display:none!important}
 </style></head><body>
@@ -62,6 +63,7 @@ a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-heigh
 <fieldset><legend>사업</legend><div class="chips"><label><input type="checkbox" id="biz"><span>소상공인·자영업자</span></label></div></fieldset>
 </details>
 <p class="priv"><span id="where" role="status">저장된 조건을 확인하는 중입니다.</span> <button type="button" id="reset">조건 지우기</button></p>
+<p id="diff" role="status" hidden></p>
 </form></div></header>
 <main>
 <div class="tabs" id="tabs"></div>
@@ -90,6 +92,9 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s){had=true;p={...p,...s.p}
 ui.v2=1;   // 기본 정렬이 인기순으로 바뀌기 전에 저장된 값은 한 번만 바꾼다
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({p,saved,ui,chg,tog}))}catch{}};
 // 조건은 계정에 저장한다. 브라우저 저장은 지워질 수 있어 임시 사본으로만 쓴다
+// 조건 하나를 바꾸기 직전의 결과와 견줘 무엇이 달라졌는지 보여 준다
+let base0=null,now0=null,field0='',fresh=new Set();
+const before0=f=>{if(f!==field0){base0=now0;field0=f}};
 let doc=null,known=false,busy=false,timer;
 const say=t=>$('where').textContent=t;
 const mark=(...ks)=>{for(const k of ks)chg[k]=1;push()};
@@ -168,7 +173,7 @@ const due=r=>r.left==null?esc(r.due||'기한 정보 없음'):`${esc(r.due)} (${r
 function card(r){
   const m=r.m,on=saved.includes(r.id),url=/^https?:\/\//.test(r.url||'')?r.url:'';
   const dl=[['지원 내용',r.c],['지원 대상',r.t],['선정 기준',r.crit],['신청 방법',r.how],['문의',r.tel]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
-  return `<li><div><h2>${esc(r.n)}</h2><p class="org">${esc(r.o)} · ${esc(r.f)}</p></div>
+  return `<li><div>${fresh.has(r.id)?'<p class="new">바뀐 조건으로 추가</p>':''}<h2>${esc(r.n)}</h2><p class="org">${esc(r.o)} · ${esc(r.f)}</p></div>
 <button class="save" data-id="${esc(r.id)}" aria-pressed="${on}" aria-label="${esc(r.n)} 관심 저장">${on?'저장됨':'저장'}</button>
 <div><p>${esc(r.s)}</p><p class="org">신청기한: ${r.left<0?esc(r.due)+' (마감)':due(r)}${r.v?` · 조회 ${views(+r.v)}`:''}</p>
 ${m.why.length?`<p class="why">일치: ${esc(m.why.join(', '))}</p>`:''}${m.ask.length?`<p class="ask">확인 필요: ${esc(m.ask.join(', '))}</p>`:''}${r.inc?`<p class="ask">본문 소득 기준: ${esc(r.inc.join(' / '))}</p>`:''}${m.state==='no'?'<p class="ask">현재 조건과는 맞지 않습니다</p>':''}</div>
@@ -178,6 +183,14 @@ const NOTES={only:'나이와 지역은 맞지만 본문을 보면 특정 직업�
 function draw(){
   if(!rows.length)return;
   const all=rows.map(r=>({...r,m:match(r,p),left:daysLeft(r.due)}));
+  now0=new Map(all.filter(r=>r.m.state!=='no'&&!(r.left<0)).map(r=>[r.id,r.m.state]));
+  $('diff').hidden=!base0;fresh=new Set();
+  if(base0){
+    for(const [i,s] of now0)if(base0.get(i)!==s)fresh.add(i);
+    const n=(m,s)=>[...m.values()].filter(x=>x===s).length,plus=s=>[...fresh].filter(i=>now0.get(i)===s).length,minus=s=>[...base0].filter(([i,x])=>x===s&&now0.get(i)!==s).length;
+    const line=[['ok','조건 일치'],['check','확인 필요'],['special','특정 대상만']].filter(([s])=>plus(s)||minus(s)).map(([s,l])=>`${l} ${n(base0,s)}→${n(now0,s)}건 (+${plus(s)} −${minus(s)})`);
+    $('diff').innerHTML=line.length?`${line.join('<br>')}<br><a href="#tabs" id="go">${fresh.size?'추가된 혜택 보기':'목록 보기'}</a>`:'이 조건을 바꿔도 결과는 같습니다. 여기에 영향을 받는 혜택이 없습니다.';
+  }
   const q=ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const base=all.filter(r=>(!ui.field||r.f===ui.field)&&q.every(w=>[r.n,r.s,r.o,r.c,r.t].join(' ').toLowerCase().includes(w)));
   const open=r=>!(r.left<0);
@@ -185,7 +198,7 @@ function draw(){
   $('tabs').innerHTML=[['ok','조건 일치'],['check','확인 필요'],['only','특정 대상만'],['past','지난 신청'],['saved','관심 저장']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${ui.tab===k}">${n}<b>${sets[k].length.toLocaleString()}</b></button>`).join('');
   const v=r=>Number(r.v)||0,fit=r=>r.m.why.length*2+(r.region!=='전국'?1:0)-r.m.ask.length,d=r=>r.left==null||r.left<0?1e9:r.left;
   const by={fit:(a,b)=>fit(b)-fit(a)||v(b)-v(a),due:(a,b)=>ui.tab==='past'?b.left-a.left:d(a)-d(b)||v(b)-v(a),view:(a,b)=>v(b)-v(a)}[ui.sort];
-  const list=sets[ui.tab].sort(by);
+  const list=sets[ui.tab].sort((a,b)=>fresh.has(b.id)-fresh.has(a.id)||by(a,b));
   $('note').hidden=!NOTES[ui.tab];$('note').textContent=NOTES[ui.tab]||'';
   $('list').innerHTML=list.slice(0,shown).map(card).join('');
   $('msg').hidden=!!list.length;
@@ -196,6 +209,7 @@ const again=()=>{shown=30;store();draw()};
 $('form').addEventListener('submit',e=>e.preventDefault());
 $('form').addEventListener('input',e=>{
   const t=e.target,id=t.id;
+  before0(id);
   if(id==='sido'){p.sido=t.value;p.city='';mark('sido','city');load();return}
   if(id==='city')p.city=t.value;
   else if(id==='age'){const n=parseInt(t.value,10);p.age=n>=0&&n<=120?n:null}
@@ -208,11 +222,12 @@ $('form').addEventListener('input',e=>{
 let before=null;
 const undo=x=>{before=x;$('reset').textContent=x?'되돌리기':'조건 지우기'};
 $('form').addEventListener('input',()=>undo(null));
-$('reset').onclick=()=>{const old=p;p=before||{...blank,sido:p.sido,city:p.city};undo(before?null:old);mark(...Object.keys(p));fill();before&&p.sido===before.sido?again():load()};
+$('reset').onclick=()=>{before0('reset'+!!before);const old=p;p=before||{...blank,sido:p.sido,city:p.city};undo(before?null:old);mark(...Object.keys(p));fill();before&&p.sido===before.sido?again():load()};
 for(const k of['q','field','sort'])$(k).addEventListener('input',e=>{ui[k]=e.target.value;again()});
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;again();document.querySelector(`[data-tab=${ui.tab}]`).focus()}};
 $('list').onclick=e=>{const b=e.target.closest('.save');if(!b)return;const i=b.dataset.id,on=!saved.includes(i);saved=on?[...saved,i]:saved.filter(x=>x!==i);tog[i]=on;push();
   if(ui.tab==='saved')draw();else{b.setAttribute('aria-pressed',on);b.textContent=on?'저장됨':'저장';const c=document.querySelector('[data-tab=saved] b');c.textContent=+c.textContent.replace(/,/g,'')+(on?1:-1)}};
+$('diff').onclick=e=>{if(e.target.id==='go'){e.preventDefault();$('tabs').scrollIntoView({block:'start'})}};
 $('next').onclick=()=>{shown+=30;draw()};
 if(innerWidth<600)$('more').open=false;
 fill();load();connect();

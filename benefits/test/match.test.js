@@ -43,3 +43,7 @@ test('200% 이하 전체 표시는 초과자에게 확인 필요', () => {
   const rich = { ...me, income: ['0205'] };
   assert.equal(s({ j: ['0201', '0202', '0203', '0204'] }, rich), 'check'); assert.equal(s({ j: ['0201', '0202'] }, rich), 'no');
 });
+test('소득 조건이 맞은 혜택은 본문 단어만으로 숨기지 않는다', () => {
+  const low = { ...me, income: ['0201'] }, j = ['0201', '0202'];
+  assert.equal(s({ n: '청년월세 지원', t: '재난 피해 가구', j }, low), 'check'); assert.equal(s({ n: '육아휴직급여', t: '', j }, low), 'special');
+});

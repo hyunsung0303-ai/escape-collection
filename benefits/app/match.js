@@ -34,13 +34,14 @@ const SPECIAL = [
   ['특정 지역 주민', /납북|수계|주변지역|도서민|도서에|소음대책|소음 대책|개발제한구역|특별재난|서천군|인구감소지역|백두대간|1단계 시범|통행|왕릉/, [], /경차|출퇴근|친환경/],
 ];
 const OPEN = /누구나|전 ?국민|모든 (국민|근로자)|국민 모두|제한 없음|일반 ?(국민|인|도민|시민|주택)|일반\(성인|(?<!주변)지역 ?주민|시민 모두|충청북도 도민|희망하는 국민|신청자격 없음/;
-function special(r, p) {
+function special(r, p, nameOnly) {
   const name = r.n || '', body = r.t || '', all = name + ' ' + body;
   const use = SPECIAL.filter(([, , codes, not]) => !(not && not.test(all))
     && !codes.some(c => (c === 'biz' ? p.biz : ['life', 'home', 'income'].some(k => (p[k] || []).includes(c)))));
   // 이름에 적힌 대상이 먼저, 없으면 지원대상 글에서 가장 앞에 나온 대상
   const first = (text, list) => list.map(x => [text.search(x[1]), x[0]]).filter(x => x[0] >= 0).sort((x, y) => x[0] - y[0])[0]?.[1];
   if (/감면|할인/.test(name) && /감면 ?대상/.test(body)) return '감면 증빙이 있는 사람';
+  if (nameOnly) return first(name, use) || '';
   return first(name, use) || (OPEN.test(body) ? '' : first(body, use)) || '';
 }
 
@@ -61,6 +62,7 @@ function incomeCap(inc, text = '') {
 
 function match(r, p) {
   const why = [], ask = [];
+  let poor = false;
   const no = { state: 'no', why, ask };
   if (/시연 테스트/.test(r.n || '')) return no;
   const city = r.city;
@@ -83,7 +85,7 @@ function match(r, p) {
     if (!need.length || need.length === g.codes.length || (g.none && r.j.includes(g.none))) continue;
     const mine = p[g.key];
     const hit = need.filter(c => mine.includes(c));
-    if (hit.length) why.push(...hit.map(c => LABEL[c]));
+    if (hit.length) { why.push(...hit.map(c => LABEL[c])); if (g.key === 'income') poor = true; }
     // 성별·소득은 안 고르면 '모름', 생애·가구는 하나도 안 고르면 '모름'
     else if (!mine.length) ask.push(need.length > 3 ? g.name : need.map(c => LABEL[c]).join('·'));
     // 200% 이하로만 표시된 혜택은 본문에 소득 제한이 없거나 해마다 기준이 달라, 숨기지 않고 확인하게 한다
@@ -91,7 +93,9 @@ function match(r, p) {
     else return no;
   }
   const only = special(r, p);
-  if (only) return { state: 'special', why, ask: [...ask, only + ' 대상'] };
+  // 소득 조건이 맞은 혜택은 본문에 자녀·재난 같은 말이 섞여 있어도 숨기지 않고 확인하게 한다
+  if (only && poor && !special(r, p, true)) ask.push('본문에 ' + only + ' 조건이 있는지');
+  else if (only) return { state: 'special', why, ask: [...ask, only + ' 대상'] };
   // 1인가구는 '단독가구 : 2,200만 원 미만'처럼 따로 적힌 상한이 우선
   const solo = p.home.includes('0404') && /단독 ?가구\s*:?\s*([\d,]+) ?만 ?원/.exec((r.t || '') + ' ' + (r.crit || ''));
   const cap = solo ? +solo[1].replace(/,/g, '') : incomeCap(r.inc, r.t);
