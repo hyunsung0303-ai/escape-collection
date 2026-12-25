@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>내 조건 맞춤 혜택</title>
-<meta name="claude:search" content="정부와 지자체 혜택을 내 조건으로 골라 보는 앱. 거주지, 나이, 소득, 직업, 가구 형태를 고르면 해당되는 지원금과 서비스만 목록으로 보여 준다. 검색, 분야 필터, 마감순 정렬, 관심 저장이 있다. 남색 머리띠와 흰 목록의 보조금 찾기 도구.">
+<meta name="claude:search" content="정부와 지자체 혜택을 내 조건으로 골라 보는 앱. 거주지, 나이, 소득, 직업, 가구 형태를 고르면 해당되는 지원금과 서비스만 목록으로 보여 준다. 검색, 분야 필터, 마감순 정렬, 관심 저장이 있다. 조건은 보는 사람의 계정에 비공개로 저장된다. 남색 머리띠와 흰 목록의 보조금 찾기 도구.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -61,7 +61,7 @@ a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-heigh
 <fieldset><legend>우리 집에 해당하는 것 모두</legend><div class="chips" id="home"></div></fieldset>
 <fieldset><legend>사업</legend><div class="chips"><label><input type="checkbox" id="biz"><span>소상공인·자영업자</span></label></div></fieldset>
 </details>
-<p class="priv">입력한 조건은 이 브라우저에만 저장됩니다. <button type="button" id="reset">조건 지우기</button></p>
+<p class="priv"><span id="where" role="status">저장된 조건을 확인하는 중입니다.</span> <button type="button" id="reset">조건 지우기</button></p>
 </form></div></header>
 <main>
 <div class="tabs" id="tabs"></div>
@@ -84,9 +84,55 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const SIDO=['서울','부산','대구','인천','전남광주','대전','울산','세종','경기','강원','충북','충남','전북','경북','경남','제주'];
 const blank={sido:'충북',city:'청주시',age:null,pay:null,sex:[],income:[],life:[],home:[],biz:false};
 let p={...blank},saved=[],ui={tab:'ok',q:'',field:'',sort:'view'},meta,rows=[],shown=30,turn=0;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){p={...p,...s.p};saved=s.saved||[];ui={...ui,...s.ui};if(!s.ui?.v2)ui.sort='view'}}catch{}
+let chg={},tog={};   // 계정에 아직 못 올린 조건 항목과 관심 저장
+let had=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){had=true;p={...p,...s.p};saved=s.saved||[];chg=s.chg||{};tog=s.tog||{};ui={...ui,...s.ui};if(!s.ui?.v2)ui.sort='view'}}catch{}
 ui.v2=1;   // 기본 정렬이 인기순으로 바뀌기 전에 저장된 값은 한 번만 바꾼다
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({p,saved,ui}))}catch{}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({p,saved,ui,chg,tog}))}catch{}};
+// 조건은 계정에 저장한다. 브라우저 저장은 지워질 수 있어 임시 사본으로만 쓴다
+let doc=null,known=false,busy=false,timer;
+const say=t=>$('where').textContent=t;
+const mark=(...ks)=>{for(const k of ks)chg[k]=1;push()};
+const push=()=>{store();clearTimeout(timer);timer=setTimeout(sync,600)};
+const dirty=()=>Object.keys(chg).length||Object.keys(tog).length;
+const OFF='지금은 계정에 저장하지 못해 이 기기에만 저장합니다.';
+async function sync(){
+  if(!doc||busy)return;
+  busy=true;
+  try{
+    if(!known){
+      const s=await doc.get();
+      if(s.metadata?.fromCache)throw Error('cache');
+      if(s.exists){
+        const d=s.data(),mine=p;
+        p={...blank,...JSON.parse(JSON.stringify(d.p||{}))};
+        for(const k in chg)p[k]=mine[k];
+        const set=new Set(d.saved||[]);
+        for(const i in tog)tog[i]?set.add(i):set.delete(i);
+        saved=[...set];
+        known=true;store();fill();load();
+      }else{
+        known=true;
+        if(had)for(const k in p)chg[k]=1;
+      }
+    }
+    while(dirty()){
+      const c=chg,t=tog;chg={};tog={};
+      try{await doc.set({p,saved,at:new Date().toISOString()});store()}
+      catch(e){chg={...c,...chg};tog={...t,...tog};store();throw e}
+    }
+    say('입력한 조건은 내 계정에 비공개로 저장됩니다.');
+  }catch{say(OFF)}
+  busy=false;
+}
+async function connect(){
+  try{
+    const [db,user]=await Promise.all([self.claude?.use('db'),self.claude?.use('user')]);
+    const id=db&&user&&await user.id();
+    if(id)doc=db.doc('data/users/'+id+'/settings');
+  }catch{}
+  doc?sync():say(OFF);
+}
 const chip=(k,c)=>`<label><input type="checkbox" id="c${c}" data-k="${k}" value="${c}"><span>${LABEL[c]}</span></label>`;
 for(const k of['life','home'])$(k).innerHTML=GROUPS.find(g=>g.key===k).codes.concat(k==='life'?'0322':'0410').map(c=>chip(k,c)).join('');
 $('sido').innerHTML=SIDO.map(s=>`<option>${s}</option>`).join('');
@@ -150,22 +196,25 @@ const again=()=>{shown=30;store();draw()};
 $('form').addEventListener('submit',e=>e.preventDefault());
 $('form').addEventListener('input',e=>{
   const t=e.target,id=t.id;
-  if(id==='sido'){p.sido=t.value;p.city='';store();load();return}
+  if(id==='sido'){p.sido=t.value;p.city='';mark('sido','city');load();return}
   if(id==='city')p.city=t.value;
   else if(id==='age'){const n=parseInt(t.value,10);p.age=n>=0&&n<=120?n:null}
   else if(id==='pay'){const n=parseInt(t.value,10);p.pay=n>0?n:null}
   else if(id==='sex'||id==='income')p[id]=t.value?[t.value]:[];
   else if(id==='biz')p.biz=t.checked;
   else if(t.dataset.k){const k=t.dataset.k;const none=['0322','0410'];p[k]=t.checked?(none.includes(t.value)?[t.value]:[...p[k].filter(c=>!none.includes(c)),t.value]):p[k].filter(c=>c!==t.value);document.querySelectorAll(`[data-k=${k}]`).forEach(x=>x.checked=p[k].includes(x.value))}
-  again();
+  mark(id==='city'||id==='age'||id==='pay'||id==='sex'||id==='income'||id==='biz'?id:t.dataset.k);again();
 });
-$('reset').onclick=()=>{p={...blank,sido:p.sido,city:p.city};fill();again()};
+let before=null;
+const undo=x=>{before=x;$('reset').textContent=x?'되돌리기':'조건 지우기'};
+$('form').addEventListener('input',()=>undo(null));
+$('reset').onclick=()=>{const old=p;p=before||{...blank,sido:p.sido,city:p.city};undo(before?null:old);mark(...Object.keys(p));fill();before&&p.sido===before.sido?again():load()};
 for(const k of['q','field','sort'])$(k).addEventListener('input',e=>{ui[k]=e.target.value;again()});
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;again();document.querySelector(`[data-tab=${ui.tab}]`).focus()}};
-$('list').onclick=e=>{const b=e.target.closest('.save');if(!b)return;const i=b.dataset.id,on=!saved.includes(i);saved=on?[...saved,i]:saved.filter(x=>x!==i);store();
+$('list').onclick=e=>{const b=e.target.closest('.save');if(!b)return;const i=b.dataset.id,on=!saved.includes(i);saved=on?[...saved,i]:saved.filter(x=>x!==i);tog[i]=on;push();
   if(ui.tab==='saved')draw();else{b.setAttribute('aria-pressed',on);b.textContent=on?'저장됨':'저장';const c=document.querySelector('[data-tab=saved] b');c.textContent=+c.textContent.replace(/,/g,'')+(on?1:-1)}};
 $('next').onclick=()=>{shown+=30;draw()};
 if(innerWidth<600)$('more').open=false;
-fill();load();
+fill();load();connect();
 }
 </script></body></html>
