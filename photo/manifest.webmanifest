@@ -1,0 +1,17 @@
+{
+ "name": "찰칵네컷",
+ "short_name": "찰칵네컷",
+ "description": "찍고, 고르고, 꾸며서 바로 뽑는 네컷 사진 앱",
+ "lang": "ko",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#c8102e",
+ "theme_color": "#b80d2a",
+ "categories": ["photo"],
+ "icons": [
+  {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ]
+}

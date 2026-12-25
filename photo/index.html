@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>찰칵네컷</title>
+<meta name="claude:search" content="네컷 사진 부스 앱. 카메라로 여러 장을 찍거나 앨범에서 사진을 불러와 마음에 드는 컷을 고르고, 프레임·필터·스티커·펜·글자로 꾸며 세로 스트립이나 4x6 인화 크기로 저장한다. 빨간 커튼과 꼬마전구가 달린 크리스마스 사진관 모습. Korean life-four-cuts style photo booth, photo strip maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b80d2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="찰칵네컷">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&family=Nanum+Pen+Script&display=swap">
+<style>
+:root{color-scheme:light;--red:#c8102e;--deep:#8f0a20;--pale:#ffe1e4;--paper:#fff;--ink:#2b0a11;--soft:#7c4a53;--lemon:#ffe14a;--line:#f0b9c1;
+ --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.08;margin:0}
+h2{font-size:26px}p{margin:0}
+button,input,label.btn{font:inherit;color:inherit}
+button,label.btn{cursor:pointer;touch-action:manipulation}
+:focus-visible,.file:focus-visible+label{outline:3px solid #1457d9;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:14px;border:2px solid var(--ink);background:#fff;font-weight:700;text-align:center}
+.btn:disabled{opacity:.45;cursor:default}
+.main{background:var(--red);border-color:var(--red);color:#fff}
+.go{background:var(--lemon);border-color:var(--lemon);font:400 24px Jua,sans-serif;min-height:62px;width:100%;box-shadow:0 5px 0 #c99f00}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #c99f00}
+.file{position:absolute;opacity:0;width:1px;height:1px}
+.curtain{background:linear-gradient(180deg,rgba(60,0,12,.45),transparent 90px),repeating-linear-gradient(90deg,#a50c26 0 10px,#c8102e 26px,#dc2b45 40px,#c8102e 54px,#a50c26 72px)}
+
+/* 홈 */
+#home{min-height:100%}
+.hero{padding:calc(58px + var(--t)) max(16px,5vw) 40px}
+.wrap{max-width:1080px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,5vw,64px);align-items:center}
+#sample{display:flex;justify-content:center;height:min(78vh,680px)}
+#sample canvas{height:100%;max-width:62%;object-fit:contain;filter:drop-shadow(0 14px 14px rgba(50,0,10,.45));transform:rotate(-4deg);transform-origin:50% 0}
+#sample canvas+canvas{height:86%;margin-left:-6%;transform:rotate(6deg)}
+.hero h1{font-size:clamp(42px,7vw,68px);color:#fff}
+.hero .sub{color:#fff;margin:8px 0 18px;font-size:17px}
+.card{background:#fff;border-radius:22px;padding:18px;display:grid;gap:14px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.seg button{min-height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:600;padding:6px 4px;font-size:15px}
+.seg button[aria-pressed=true]{border-color:var(--red);background:var(--pale);color:var(--deep)}
+#lay button{display:grid;justify-items:center;align-content:end;gap:6px;height:96px}
+#lay i{display:grid;gap:2px;background:var(--ink);padding:3px 3px 8px;border-radius:2px}
+#lay i b{background:#ffc3cb}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.alt .btn{padding:8px;font-size:15px}
+.note{font-size:14px;color:var(--soft)}
+#album{background:var(--pale);padding:32px max(16px,5vw) calc(40px + var(--b))}
+#album>div{max-width:1080px;margin:auto}
+#list{display:flex;gap:14px;overflow-x:auto;padding:16px 4px;scroll-snap-type:x proximity}
+#list button{border:0;padding:0;background:none;flex:none;scroll-snap-align:start}
+#list img{height:200px;display:block;box-shadow:0 5px 12px rgba(80,0,20,.28)}
+
+#bulbs{position:absolute;left:0;right:0;top:var(--t);height:54px;pointer-events:none}
+.hero{position:relative}
+#bulbs span{position:absolute;width:12px;height:18px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;box-shadow:0 0 14px 3px currentColor;background:currentColor;animation:bl 2.4s ease-in-out infinite}
+@keyframes bl{50%{opacity:.45}}
+#bulbs svg{width:100%;height:100%;display:block}
+
+/* 앱 화면 공통 */
+.scr{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--pale)}
+.bar{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--t)) 12px 8px;background:var(--red);color:#fff;flex:none}
+.bar h2{flex:1;font-size:21px;text-align:center}
+.bar button{min-height:44px;min-width:64px;border:0;border-radius:12px;background:var(--deep);color:#fff;font-weight:700;padding:6px 12px}
+.bar button:disabled{opacity:.45}
+.bar .next{background:var(--lemon);color:var(--ink)}
+
+/* 촬영 */
+#shoot{background:#23070d}
+#finder{flex:1;min-height:0;display:grid;place-items:center;padding:12px}
+#view{position:relative;overflow:hidden;background:#000;border-radius:10px;box-shadow:0 0 0 5px #fff}
+#view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#view.mir video{transform:scaleX(-1)}
+#cnt{position:absolute;inset:0;display:grid;place-items:center;font:400 min(34vw,190px)/1 Jua,sans-serif;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
+#pose{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--lemon);border-radius:99px;padding:4px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:fl .45s ease-out}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#roll{display:flex;gap:6px;justify-content:center;padding:0 12px;flex:none}
+#roll span{flex:0 1 58px;aspect-ratio:1;border-radius:6px;border:2px solid #7e3a47;background:#3a121b center/cover}
+#roll span.on{border-color:#fff}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;width:100%;margin:auto;padding:12px 12px calc(14px + var(--b));flex:none}
+.ctl button{min-height:52px;border-radius:14px;border:0;background:#4c1a25;color:#fff;font-weight:600;font-size:15px;padding:4px}
+.ctl .snap{background:var(--lemon);color:var(--ink);font-weight:700}
+#nocam{background:#fff;border-radius:20px;padding:22px;max-width:440px;display:grid;gap:12px}
+
+/* 고르기 */
+#grid{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;max-width:980px;width:100%;margin:auto}
+#grid button{position:relative;padding:0;border:4px solid #fff;border-radius:10px;overflow:hidden;background:#fff}
+#grid canvas{display:block;width:100%}
+#grid button[aria-pressed=true]{border-color:var(--red)}
+#grid em{position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font:400 20px/36px Jua,sans-serif}
+.foot{background:#fff;padding:12px 16px calc(12px + var(--b));display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;flex:none}
+
+/* 꾸미기 */
+#work{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#room{display:grid;place-items:center;overflow:hidden;min-height:0}
+#stage{position:relative;touch-action:none;box-shadow:0 8px 22px rgba(90,0,20,.3);user-select:none;-webkit-user-select:none}
+#stage canvas{width:100%;height:100%;display:block}
+#sel{position:absolute;border:2px dashed #fff;outline:2px dashed var(--red);pointer-events:none}
+#sel button{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:var(--red);color:#fff;pointer-events:auto;padding:0;touch-action:none;display:grid;place-items:center}
+#sel button::after{content:"";position:absolute;inset:-6px}
+#del{left:-17px;top:-17px}#rot{right:-17px;bottom:-17px;cursor:nwse-resize}
+#cell{position:absolute;border:3px solid var(--lemon);pointer-events:none}
+#panel{background:#fff;display:flex;flex-direction:column;padding-bottom:var(--b)}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;min-height:48px;border:0;background:none;font-weight:600;padding:4px 2px;border-bottom:4px solid transparent}
+#tabs button[aria-selected=true]{color:var(--red);border-color:var(--red);font-weight:700}
+.pane{padding:12px 14px;height:172px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;overflow-x:auto;flex:none;padding:3px}
+.row>button{flex:none;border:0;background:none;padding:0;width:68px;font-size:13px;line-height:1.3}
+.row>button canvas,.row>button img{display:block;width:60px;height:60px;margin:0 auto 4px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.row>button img{box-shadow:none;padding:4px;margin:0 auto}
+.row>button[aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--red)}
+.row>button[aria-pressed=true]{font-weight:700;color:var(--red)}
+.dots>button{width:44px;height:44px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.dots>button[aria-pressed=true]{box-shadow:0 0 0 3px var(--red)}
+.sl{display:flex;gap:12px;align-items:center;font-weight:600}
+.sl span{flex:none;width:5em}
+input[type=range]{flex:1;height:44px;accent-color:var(--red)}
+input[type=text]{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--red)}
+@media(min-width:820px){#work{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 380px}.pane{height:auto;flex:1}.pane .row{flex-wrap:wrap;overflow:visible}}
+
+/* 인화 */
+#out{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:0 16px 14px}
+.slot{width:min(94%,520px);height:18px;background:#3a0510;border-radius:0 0 12px 12px;box-shadow:inset 0 6px 8px #000;flex:none;z-index:1}
+#paper{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden}
+#paper img,#paper canvas{max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;box-shadow:0 8px 18px rgba(50,0,10,.45)}
+#paper img.pr{animation:pr 1.8s cubic-bezier(.3,.1,.3,1)}@keyframes pr{from{transform:translateY(-105%)}to{transform:none}}
+#outf{flex-direction:column}
+#outf>div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:560px}
+#outf .btn{flex:1 1 130px;padding:8px 10px}
+#toast{position:fixed;left:50%;bottom:calc(110px + var(--b));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;max-width:88vw;width:max-content;z-index:9;font-weight:600}
+dialog{border:0;border-radius:20px;padding:22px;max-width:min(92vw,400px);color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(40,0,10,.6)}
+dialog p{margin:8px 0 18px}dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#look{max-height:92vh}#look img{display:block;max-width:100%;max-height:60vh;margin:0 auto 16px}
+#look div{grid-template-columns:repeat(3,1fr)}#look .btn{padding:8px}
+@media(max-width:700px){
+ .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+ #sample{height:300px;order:0;overflow:hidden;margin:0 -16px 14px;align-items:flex-start}
+ #sample canvas{height:auto;width:42%;max-width:190px}#sample canvas+canvas{height:auto;width:50%;max-width:225px;margin:12px 0 0 -3%}
+ .hero h1{font-size:46px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home" class="curtain">
+ <div class="hero"><div id="bulbs" aria-hidden="true"></div><div class="wrap">
+  <div id="sample" role="img" aria-label="찰칵네컷으로 만든 네컷 사진 예시"></div>
+  <div>
+   <h1>찰칵네컷</h1>
+   <p class="sub">크리스마스를 네 컷에 담아 바로 뽑는 우리만의 사진관</p>
+   <div class="card">
+    <fieldset><legend>사진 모양</legend><div class="seg" id="lay"></div></fieldset>
+    <div class="two">
+     <fieldset><legend>타이머</legend><div class="seg" id="sec"></div></fieldset>
+     <fieldset><legend>찍는 횟수</legend><div class="seg" id="num"></div></fieldset>
+    </div>
+    <button class="btn go" id="start">촬영 시작</button>
+    <div class="alt">
+     <button class="btn" id="fromAlbum">앨범에서 고르기</button>
+     <button class="btn" id="demo">예시로 해보기</button>
+    </div>
+    <p class="note">사진은 이 기기 안에서만 처리되고 어디에도 전송되지 않아요.</p>
+   </div>
+  </div>
+ </div></div>
+ <section id="album" hidden><div><h2>내 사진첩</h2><div id="list"></div><p class="note">이 브라우저에만 보관돼요. 오래 간직할 사진은 꼭 저장해 주세요.</p></div></section>
+</main>
+
+<section id="shoot" class="scr" hidden>
+ <header class="bar"><button data-home>나가기</button><h2 id="shotNo">촬영</h2><button id="snd" aria-pressed="true">소리 켬</button></header>
+ <div id="finder">
+  <div id="view"><video id="cam" playsinline muted autoplay></video><div id="pose"></div><div id="cnt" aria-live="assertive"></div><div id="flash"></div></div>
+  <div id="nocam" hidden><h2>카메라를 켤 수 없어요</h2><p id="why"></p>
+   <button class="btn main" id="native">휴대폰 카메라로 한 장씩 찍기</button>
+   <button class="btn" id="alb2">앨범에서 고르기</button>
+   <button class="btn" id="retry">카메라 다시 켜기</button></div>
+ </div>
+ <div id="roll"></div>
+ <div class="ctl"><button id="undoShot">방금 컷 다시</button><button id="snap" class="snap">지금 찍기</button><button id="pause">잠깐 멈춤</button><button id="flip">카메라 전환</button></div>
+</section>
+
+<section id="pick" class="scr" hidden>
+ <header class="bar"><button data-home>처음으로</button><h2 id="pickT">사진 고르기</h2><button class="next" id="toDeco">꾸미기</button></header>
+ <div id="grid"></div>
+ <div class="foot"><button class="btn" id="more">사진 더 넣기</button><button class="btn" id="auto">앞에서부터 고르기</button></div>
+</section>
+
+<section id="deco" class="scr" hidden>
+ <header class="bar"><button id="backPick">사진</button><button id="undo">되돌리기</button><h2></h2><button class="next" id="print">인화하기</button></header>
+ <div id="work">
+  <div id="room"><div id="stage" tabindex="0" aria-label="네컷 꾸미기 화면. 스티커를 고른 뒤 방향키로 옮기고 플러스, 마이너스로 크기를 바꿀 수 있어요"><canvas id="cv"></canvas><div id="cell" hidden></div>
+   <div id="sel" hidden><button id="del" aria-label="스티커 지우기"><svg width="14" height="14" viewBox="0 0 14 14" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg></button><button id="rot" aria-label="끌어서 크기와 각도 바꾸기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l10 10M3 8V3h5M13 8v5H8"/></svg></button></div></div></div>
+  <div id="panel">
+   <div id="tabs" role="tablist"></div>
+   <div class="pane" id="p-frame"><div class="row" id="frames"></div><label class="chk"><input type="checkbox" id="round">사진 모서리 둥글게</label></div>
+   <div class="pane" id="p-filter"><div class="row" id="filters"></div><label class="sl"><span>밝기</span><input type="range" id="bright" min="-20" max="30"></label></div>
+   <div class="pane" id="p-photo"><p>사진을 끌면 위치가 바뀌고, 두 손가락으로 벌리면 커져요.</p><label class="sl"><span>확대</span><input type="range" id="zoom" min="100" max="300"></label><div class="row"><button class="btn" id="flipP" style="width:auto;padding:0 16px">좌우 뒤집기</button><button class="btn" id="prevP" style="width:auto;padding:0 16px">앞 칸과 바꾸기</button></div></div>
+   <div class="pane" id="p-stick"><div class="row" id="sticks"></div></div>
+   <div class="pane" id="p-pen"><div class="row dots" id="pens"></div><label class="sl"><span>굵기</span><input type="range" id="thick" min="4" max="40" value="12"></label><button class="btn" id="wipe" style="flex:none;align-self:start">그림 모두 지우기</button></div>
+   <div class="pane" id="p-text"><input type="text" id="cap" maxlength="24" placeholder="예: 우리 처음 만난 날" aria-label="사진 아래 글자"><div class="seg" id="fonts" style="flex:none"></div><label class="chk"><input type="checkbox" id="date">오늘 날짜 넣기</label></div>
+  </div>
+ </div>
+</section>
+
+<section id="done" class="scr curtain" hidden>
+ <header class="bar"><button id="backDeco">꾸미기</button><h2>사진이 나왔어요</h2><button data-home>처음으로</button></header>
+ <div id="out"><div class="slot"></div><div id="paper"></div></div>
+ <div class="foot" id="outf">
+  <div class="seg" id="kind" style="display:grid"></div>
+  <div><button class="btn main" id="save">저장</button><button class="btn" id="share" hidden>공유</button></div>
+  <p class="note" id="tip">사진을 길게 눌러서 저장할 수도 있어요.</p>
+ </div>
+</section>
+
+<input class="file" type="file" id="files" accept="image/*" multiple tabindex="-1" aria-hidden="true">
+<input class="file" type="file" id="one" accept="image/*" capture="user" tabindex="-1" aria-hidden="true">
+<dialog id="ask"><h2>처음으로 돌아갈까요?</h2><p>지금 찍은 사진과 꾸민 내용이 사라져요.</p><div><button class="btn" id="askN">계속하기</button><button class="btn main" id="askY">처음으로</button></div></dialog>
+<dialog id="look" aria-label="보관한 사진"><img alt="보관한 네컷 사진"><div><button class="btn" id="lookX">닫기</button><button class="btn" id="lookD">지우기</button><button class="btn main" id="lookS">저장</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="booth.js"></script>
+</body>
+</html>
