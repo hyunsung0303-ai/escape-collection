@@ -226,10 +226,12 @@ function ui() {
   $('gap').textContent = `간격 ${cfg.gap}초`; $('col').textContent = cfg.mono ? '흑백으로 찍는 중' : '컬러로 찍는 중'; $('hideG').textContent = cfg.guide ? '포즈 예시 숨기기' : '포즈 예시 보기'; $('view').classList.toggle('mono', cfg.mono);
   for (const b of ['all', 'gap', 'demo', 'up1', 'flip']) $(b).hidden = busy; $('again').hidden = !busy;
 }
-const veil = (why, hint, go, nat) => { $('veil').hidden = false; $('why').textContent = why; $('hint').textContent = hint; $('go').textContent = go; $('native').hidden = !nat; $('cnt').textContent = ''; $('prog').style.width = 0; };
+const veil = (why, hint, go, nat) => { $('go').className = nat ? 'pill' : 'big'; $('native').className = nat ? 'big' : 'pill'; $('go').style.order = nat ? 3 : 0; $('hint').style.order = nat ? 4 : 0; $('enough').style.order = 2; $('enough').hidden = !nat || !shots.length; $('native').textContent = shots.length ? `다음 컷 찍기 (${shots.length}/${N})` : '휴대폰 카메라로 찍기'; $('veil').hidden = false; $('why').textContent = why; $('hint').textContent = hint; $('go').textContent = go; $('native').hidden = !nat; $('cnt').textContent = ''; $('prog').style.width = 0; };
 const ready = () => veil('', `포즈 예시를 보면서 ${cfg.gap}초마다 여덟 장을 찍어요`, '촬영 시작하기');
 async function openCam() {
   show('shoot'); stopCam(); const me = req; shots = []; $('fake').hidden = true; $('one').value = ''; ui(); veil('카메라를 켜고 있어요', '', '촬영 시작하기'); $('go').disabled = true;
+  // 허용 창이 안 뜨거나 응답이 없는 앱에서도 멈춰 있지 않게 다른 방법을 보여 준다
+  setTimeout(() => { if (me === req && where === 'shoot' && !stream) veil('카메라 응답을 기다리고 있어요. 허용 창이 보이면 허용을 눌러 주세요.', '계속 안 켜지면 위 버튼으로 찍을 수 있어요.', '카메라 다시 켜기', true), $('go').disabled = false; }, 4000);
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'none' };
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: cfg.front ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -240,7 +242,7 @@ async function openCam() {
     $('go').disabled = false; ready();
   } catch (e) { if (me === req && where === 'shoot') noCam(e); }
 }
-function noCam(e) { stopCam(); shots = []; ui(); $('go').disabled = false; veil(e.name === 'NotFoundError' ? '연결된 카메라를 찾지 못했어요.' : e.name === 'NotReadableError' ? '다른 앱이 카메라를 쓰고 있는지 확인해 주세요.' : '카메라 권한이 꺼져 있거나 여기서는 카메라를 바로 쓸 수 없어요.', '아래의 사진 올리기로도 만들 수 있어요.', '카메라 다시 켜기', true); }
+function noCam(e) { stopCam(); shots = []; ui(); $('go').disabled = false; veil(e.name === 'NotFoundError' ? '연결된 카메라를 찾지 못했어요.' : e.name === 'NotReadableError' ? '다른 앱이 카메라를 쓰고 있는지 확인해 주세요.' : '이 앱에서는 화면 속 카메라를 켤 수 없어요. 대신 휴대폰 카메라로 찍어 주세요.', '한 컷 찍을 때마다 다음 포즈가 나와요. 앨범 사진은 아래 사진 올리기로 넣을 수 있어요.', '카메라 다시 켜기', true); }
 function grab(max) { const v = $('cam'), s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = mk(v.videoWidth * s, v.videoHeight * s), g = c.getContext('2d'); if (cfg.front) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, 0, 0, c.width, c.height); return c; }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function session(demo) {
@@ -276,8 +278,10 @@ function load(file) {
 async function files(list) { const got = []; let bad = 0; for (const f of [...list].slice(0, N)) try { got.push(await load(f)); } catch (_) { bad++; } if (bad) toast(`${bad}장은 열 수 없는 형식이에요. JPG나 PNG로 골라 주세요.`); return got; }
 for (const b of ['up0', 'up1']) $(b).onclick = () => { audio(); $('files').value = ''; $('files').click(); };
 $('files').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots = Array.from({ length: N }, (_, i) => ({ ...g[i % g.length] })); if (g.length < N) toast(`${g.length}장으로 여덟 컷을 채웠어요.`); printOut(); };
-$('native').onclick = () => { $('one').value = ''; $('one').click(); };
-$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return printOut(); ui(); veil('', '', '카메라 다시 켜기', true); $('native').textContent = `다음 컷 찍기 (${shots.length}/${N})`; };
+const fillUp = g => { shots = Array.from({ length: N }, (_, i) => ({ ...g[i % g.length] })); printOut(); };
+$('enough').onclick = () => fillUp(shots.slice());
+$('native').onclick = () => { audio(); if (!stream) req++; $('one').value = ''; $('one').click(); };
+$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return printOut(); ui(); veil(`${shots.length}컷 찍었어요. 다음 포즈: ${POSES[shots.length][0]}`, '', '카메라 다시 켜기', true); $('go').disabled = false; };
 
 /* ───────── 인화 ───────── */
 async function printOut() {
