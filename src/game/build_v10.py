@@ -23,3 +23,5 @@ import re as _re
 _n0=s.count('힌트 무제한')
 s=_re.sub(r"('[^',]*?힌트 무제한',)'([^',]*?)힌트 무제한'",lambda m:m.group(1)+"'"+m.group(2)+"힌트는 장마다 3개까지'",s)
 assert s.count('힌트 무제한')==_n0//2,('DDESC',_n0,s.count('힌트 무제한'))
+# BGM: 시즌 2 테마도 음악이 나오게 (소개팅=출근 곡, 영월=등대 곡)
+R(" const T=TR[name];cur=null;syncUI();if(!T)return;"," const T=TR[name]||TR[{da:'mo',yw:'lh'}[name]];cur=null;syncUI();if(!T)return;")

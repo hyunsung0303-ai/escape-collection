@@ -50,6 +50,7 @@ const CSS=`
 .rm .rscare.on{display:grid;animation:scr .9s steps(1) forwards}.rm .rscare svg{width:86%;max-width:360px;animation:scz .9s ease-out}
 @keyframes scr{0%{opacity:1}12%{opacity:.2}18%{opacity:1}80%{opacity:1}100%{opacity:0}}@keyframes scz{from{scale:1.5}to{scale:1}}
 .rm .rshake{animation:sh .35s}
+.rm .rgauge{position:absolute;right:6px;top:-32px;padding:3px 11px;border-radius:12px;background:color-mix(in srgb,var(--bg1) 90%,transparent);border:1px solid color-mix(in srgb,var(--m) 45%,transparent);color:var(--m2);font-size:12.5px;font-weight:700}.rm .rgauge[hidden]{display:none}
 .rm .rpen{position:absolute;top:96px;right:14px;z-index:6;padding:5px 11px;border-radius:12px;background:#b0283ae6;color:#fff;font-weight:700;font-size:13px;pointer-events:none;animation:rpn 1.6s ease-out forwards}@keyframes rpn{0%{opacity:0;transform:translateY(6px)}15%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
 .rkd{font:600 26px ui-monospace,monospace;text-align:center;letter-spacing:4px;padding:10px;margin:6px 0;border-radius:12px;background:#0007;color:var(--m2);min-height:56px}
 .rkp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rkp.c4{grid-template-columns:repeat(4,1fr)}.rkp button{height:48px;border-radius:14px;border:0;background:#ffffff14;color:var(--ink);font-size:19px}
@@ -165,7 +166,7 @@ window.ROOM=function(C){
   E.scene.innerHTML=s;
   E.tabs.innerHTML=ch.tabs.map((n,i)=>`<button data-w="${i}" class="${i===S.v?'on':''}">${n}</button>`).join('')}
  function draw(){const dots=NCH>1?`<i class="rpd">${Array.from({length:NCH},(_,i)=>`<i class="${i+1===S.ch?'n':S.cleared.includes(i+1)?'c':''}"></i>`).join('')}</i>`:'';
-  E.tt.innerHTML=`<span>${S.ch}장 · ${C.secret.name} ${secN()}/${NCH}${dots}${S.opt.coop?`<i class="rrole">👫${S.opt.coop}</i>`:''}${C.sub?C.sub(S):''}</span><b>${C.ch[S.ch].name}</b>`;drawScene();drawInv();hud()}
+  E.tt.innerHTML=`<span>${S.ch}장 · ${C.secret.name} ${secN()}/${NCH}${dots}${S.opt.coop?`<i class="rrole">👫${S.opt.coop}</i>`:''}</span><b>${C.ch[S.ch].name}</b>`;if(C.sub){let g=E.stage.querySelector('.rgauge');if(!g){g=document.createElement('div');g.className='rgauge';E.stage.querySelector('.rdlg').appendChild(g)}g.textContent=C.sub(S).replace(/^ · /,'');g.hidden=!g.textContent}drawScene();drawInv();hud()}
  function hud(){if(S.opt.ta&&S.started){const r=TL()-S.t;E.time.textContent=r>=0?fmt(r):'+'+fmt(-r);E.pill.className='pill ta'+(r<0||S.taOver?' over':r<=60?' low':'')}else{E.time.textContent=fmt(S.t);E.pill.className='pill'}updGoal()}
  function goalTxt(){if(D()>=2||!S.started||S.done)return '';return C.ch[S.ch].goal(S.f,A)||''}
  function updGoal(){const t=goalTxt();if(E.goal.textContent!==t)E.goal.textContent=t}
@@ -231,7 +232,7 @@ window.ROOM=function(C){
  const LK={};
  function pen(kind,P){const d=D(),sec=kind==='hint'?[0,60,60,90][d]:[10,30,30,45][d];if(sec){S.t+=sec;hud()}
   let mn=0;if(C.late&&d>0){mn=kind==='hint'?2:(P&&P.pen)||1;S.lt=S.lt||{};S.lt[S.ch]=(S.lt[S.ch]||0)+mn}
-  const t=mn?`+${mn}분 지체`:sec?`+${sec}초`:'';if(!t)return;const x=document.createElement('div');x.className='rpen';x.textContent=(kind==='hint'?'💡 ':'⏱ ')+t;E.stage.appendChild(x);setTimeout(()=>x.remove(),1600);if(C.sub)draw()}
+  const t=mn?(C.lateTxt?C.lateTxt(mn):`+${mn}분 지체`):sec?`+${sec}초`:'';if(!t)return;const x=document.createElement('div');x.className='rpen';x.textContent=(kind==='hint'?'💡 ':'⏱ ')+t;E.stage.appendChild(x);setTimeout(()=>x.remove(),1600);if(C.sub)draw()}
  function gate(k){const P=C.ch[S.ch].pz[k];if(!P)return 1;const now=Date.now();
   if(LK[k]&&LK[k]>now){msg(`${P.lockMsg||'잠금장치가 잠시 잠겼다.'} ${Math.ceil((LK[k]-now)/1000)}초 뒤에 다시 해 보자.`);vib('bad');return 0}
   const N=(window.NEED&&window.NEED[id]&&window.NEED[id][k])||P.req;
