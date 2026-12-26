@@ -453,5 +453,10 @@ $('lookD').onclick = async () => { try { await tx('readwrite', s => s.delete(loo
 
 try { if (!inClaude) history.replaceState({ d: 0 }, ''); } catch (_) {}
 show('enter'); drawAlbum();
-if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!inClaude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // 새 버전이 나오면 첫 화면에 있을 때만 저절로 새로 연다 (찍는 중에는 건드리지 않는다)
+  const had = !!navigator.serviceWorker.controller; let fresh = false; const swap = () => { if (fresh && where === 'enter' && !document.querySelector('dialog[open]')) { fresh = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) { swap(); r.update().catch(() => {}); } })).catch(() => {});
+}
 }
