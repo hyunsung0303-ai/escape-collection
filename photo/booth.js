@@ -5,6 +5,11 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Mat
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`; };
 const inClaude = !!window.claude?.use;
+/* 계절: 12/1~25 크리스마스, 12/26~2월 말 새해(설날 포함), 그 외 평소. 기본 문구·모자·스티커 순서가 저절로 바뀐다 */
+const SEASON = (() => { const d = new Date(), m = d.getMonth() + 1, y = d.getFullYear() + (m === 12 ? 1 : 0);
+  if (m === 12 && d.getDate() <= 25) return { id: 'xmas', y, cap: 'Merry Christmas', hint: '메리 크리스마스', cheer: '메리 크리스마스' };
+  if (m === 12 || m <= 2) return { id: 'newyear', y, cap: 'Happy New Year', hint: '새해 복 많이 받아', cheer: '해피 뉴 이어' };
+  return { id: 'daily', y, cap: 'Our Happy Day', hint: '우리 오늘 최고', cheer: '만세' }; })();
 const KO = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
 
 /* ───────── 니트 무늬: 코 하나하나를 V자로 그린다 ───────── */
@@ -63,7 +68,13 @@ const FILTERS = [
   { id: 'vivid', name: '쨍하게', sat: 1.35, con: 1.12, bri: .01, k: [1, 1, 1], lift: 0, soft: 0 },
 ];
 const bow = c => `<path d="M50 50C30 22 10 24 8 32v36c2 8 22 10 42-18zM50 50c20-28 40-26 42-18v36c-2 8-22 10-42-18z" fill="${c}"/><rect x="41" y="38" width="18" height="24" rx="8" fill="${c}" stroke="#fff" stroke-width="3"/>`;
+const DIGIT = ['M8 2C14 2 15 8 15 16S14 30 8 30 1 24 1 16 2 2 8 2z', 'M3 8L9 2V30', 'M1 9C1-1 15-1 15 9 15 17 1 22 1 30H15', 'M1 5C6-1 15 2 14 9 14 14 9 15 6 15 11 15 16 18 15 24 14 32 4 32 1 26', 'M11 30V2L1 21H15', 'M14 2H3L2 14C8 10 15 14 15 21 15 31 5 32 1 27', 'M13 3C4 4 1 14 1 21 1 33 15 33 15 21 15 12 4 11 1 20', 'M1 2H15L6 30', 'M8 15C1 14 1 2 8 2S15 14 8 15C0 16 0 30 8 30S16 16 8 15z', 'M14 11C12 20 1 19 1 10 1-1 15-1 15 10 15 20 12 29 4 30'];
+const yearArt = [['#fff', 15], ['#c8102e', 10], ['#ffd84a', 5]].map(([c, w]) => `<g fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${[...String(SEASON.y)].map((n, i) => `<path transform="translate(${9 + i * 22} 34)" d="${DIGIT[n]}"/>`).join('')}</g>`).join('');
 const STK = {
+  year: [SEASON.y + ' 숫자', yearArt],
+  popper: ['폭죽', '<path d="M12 90L30 42 60 72z" fill="#c8102e"/><path d="M22 63l17 18M27 50l25 25" stroke="#ffd84a" stroke-width="6"/><ellipse cx="45" cy="57" rx="8" ry="21" transform="rotate(-45 45 57)" fill="#8f0a20"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M48 48C46 34 56 30 50 14" stroke="#3f8cff"/><path d="M56 56c12-2 16-12 32-6" stroke="#35b56a"/><path d="M54 46c8-6 6-14 18-20" stroke="#ffb400"/></g><path d="M78 12l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd21f"/><g><circle cx="34" cy="24" r="5" fill="#ff7fa5"/><circle cx="66" cy="12" r="4" fill="#e8203f"/><circle cx="86" cy="66" r="5" fill="#9a5be0"/><circle cx="70" cy="66" r="4" fill="#ffb400"/><circle cx="88" cy="38" r="4" fill="#3f8cff"/></g>'],
+  pouch: ['복주머니', '<path d="M30 34C8 46 4 90 24 92h52c20-2 16-46-6-58z" fill="#d3122f"/><path d="M28 34l-8-18c8 2 10-4 16-4s8 4 14 4 8-4 14-4 8 6 16 4l-8 18z" fill="#ee3a52"/><path d="M27 35h46" stroke="#ffd21f" stroke-width="7" stroke-linecap="round"/><path d="M68 38c6 6 2 12 6 18M74 38c8 4 6 10 12 14" stroke="#ffd21f" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="48" cy="66" r="21" fill="#ffd21f"/><path d="M40 53v11h16V53M40 58.500h16M48 64v6M35 70h26M40 75.500h16V83" fill="none" stroke="#a80d28" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
+  sunrise: ['해돋이', '<g stroke="#ff9d2e" stroke-width="6" stroke-linecap="round"><path d="M50 8v12M20 20l8 10M80 20l-8 10M4 46l12 4M96 46l-12 4"/></g><path d="M20 66a30 30 0 0160 0z" fill="#ff5a36"/><path d="M29 66a21 21 0 0142 0z" fill="#ffb02e"/><path d="M4 66h92c-2 16-10 24-20 26H24C14 90 6 82 4 66z" fill="#2f6fb5"/><path d="M36 74h28M26 82h20M56 84h16" stroke="#ffd98a" stroke-width="4" stroke-linecap="round"/>'],
   heart: ['하트', '<path d="M50 86C4 54 12 16 36 18c8 1 12 7 14 12 2-5 6-11 14-12 24-2 32 36-14 68z" fill="#ee2f50"/><path d="M27 34c2-5 6-7 10-7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>'],
   star: ['별', '<path d="M50 10l12 26 28 4-20 20 5 28-25-14-25 14 5-28-20-20 28-4z" fill="#ffd21f" stroke="#ffd21f" stroke-width="6" stroke-linejoin="round"/>'],
   bow: ['리본', bow('#ff7fa5')],
@@ -88,7 +99,8 @@ const STK = {
   gift: ['선물', '<path d="M16 44h68v44H16z" fill="#1f7a4d"/><path d="M10 30h80v16H10z" fill="#2a9560"/><path d="M43 30h14v58H43z" fill="#ffd21f"/><path d="M50 30C30 30 24 12 34 10c8-1 14 10 16 20 2-10 8-21 16-20 10 2 4 20-16 20z" fill="none" stroke="#ffd21f" stroke-width="7"/>'],
   bubble: ['말풍선', '<path d="M50 14c26 0 42 14 42 32S76 78 50 78c-4 0-8 0-12-1L20 90l4-19C13 65 8 56 8 46c0-18 16-32 42-32z" fill="#fff" stroke="#2b0a11" stroke-width="4" stroke-linejoin="round"/><path d="M50 64C30 50 36 32 45 36c3 1 4 3 5 5 1-2 2-4 5-5 9-4 15 14-5 28z" fill="#ee2f50"/>'],
 };
-const ORDER = ['santa', 'deer', 'nose', 'beard', 'tree', 'snowman', 'cane', 'gift', ...Object.keys(STK)].filter((k, i, a) => a.indexOf(k) === i);
+const XM = ['santa', 'deer', 'nose', 'beard', 'tree', 'snowman', 'cane', 'gift'], NY = ['year', 'popper', 'pouch', 'sunrise'], ETC = Object.keys(STK).filter(k => !XM.includes(k) && !NY.includes(k));
+const ORDER = { xmas: [...XM, ...ETC, ...NY], newyear: [...NY, 'snowman', ...ETC, ...XM.filter(k => k !== 'snowman')], daily: [...ETC, ...XM, ...NY] }[SEASON.id];
 const stkImg = {};
 for (const k in STK) { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100">${STK[k][1]}</svg>`); stkImg[k] = i; }
 
@@ -100,7 +112,7 @@ const POSES = [
   ['꽃받침', '두 손을 턱 밑에 모으고 방긋', '#d3e2d0', { eye: 'smile', mouth: '', tilt: 0, hands: [[-105, 165, 'up'], [105, 165, 'up']] }],
   ['선물 받은 얼굴', '두 손을 볼에 대고 깜짝', '#e6cdd6', { eye: 'open', mouth: 'o', tilt: 0, hands: [[-150, 75, 'up'], [150, 75, 'up']] }],
   ['너한테 줄게', '카메라를 향해 손하트', '#d8d0ea', { eye: 'wink', mouth: '', tilt: .1, hands: [[-190, 90, 'heart']] }],
-  ['메리 크리스마스', '두 손을 번쩍 들고 만세', '#e8cfb6', { eye: 'smile', mouth: 'big', tilt: 0, hands: [[-255, -60, 'up'], [255, -60, 'up']] }],
+  [SEASON.cheer, '두 손을 번쩍 들고 만세', '#e8cfb6', { eye: 'smile', mouth: 'big', tilt: 0, hands: [[-255, -60, 'up'], [255, -60, 'up']] }],
   ['마지막 컷', '두 손으로 큰 하트, 활짝 웃기', '#cfdfe6', { eye: 'smile', mouth: 'big', tilt: 0, hands: [[-60, 235, 'v'], [60, 235, 'v']], love: 1 }],
 ];
 function person(g, x, y, o) {
@@ -116,7 +128,13 @@ function person(g, x, y, o) {
   g.strokeStyle = '#3b1a1c'; g.fillStyle = '#3b1a1c'; g.lineWidth = 9;
   [-54, 54].forEach((ex, i) => { g.beginPath(); if (o.eye === 'smile' || (o.eye === 'wink' && i)) { g.arc(ex, 16, 20, 3.4, 6.0); g.stroke(); } else { g.ellipse(ex, 8, 13, 18, 0, 0, 7); g.fill(); el(ex + 5, 1, 5, 6, '#fff'); g.fillStyle = '#3b1a1c'; } });
   g.beginPath(); if (o.mouth === 'o') { g.fillStyle = '#a8263c'; g.ellipse(0, 78, 17, 23, 0, 0, 7); g.fill(); } else if (o.mouth === 'big') { g.fillStyle = '#a8263c'; g.arc(0, 62, 40, 0, 3.1416); g.fill(); el(0, 90, 20, 10, '#ff8a98'); } else { g.arc(0, 52, 28, .45, 2.7); g.stroke(); }
-  if (o.santa) { // 모자와 털 깃
+  if (o.hat === 'knit') { // 방울 달린 털모자
+    el(0, -262, 46, 46, '#fff'); g.fillStyle = '#c21a33'; g.beginPath(); g.moveTo(-158, -80); g.bezierCurveTo(-165, -300, 165, -300, 158, -80); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 11; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo(-138 + i * 23, i % 2 ? -178 : -150); g.stroke();
+    g.fillStyle = '#fff'; rr(g, -174, -124, 348, 66, 30); g.fill(); g.strokeStyle = 'rgba(120,60,60,.28)'; g.lineWidth = 6; for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(i * 25, -112); g.lineTo(i * 25, -70); g.stroke(); }
+    rr(g, -150, 188, 300, 58, 29); g.fillStyle = '#fff'; g.fill();
+  }
+  if (o.hat === 'santa') { // 산타 모자와 털 깃
     g.fillStyle = '#c21a33'; g.beginPath(); g.moveTo(-150, -88); g.bezierCurveTo(-130, -260, 40, -320, 130, -240); g.bezierCurveTo(200, -190, 210, -120, 206, -60); g.bezierCurveTo(180, -120, 160, -130, 146, -88); g.fill();
     g.fillStyle = '#fff'; rr(g, -176, -122, 344, 62, 31); g.fill(); el(206, -44, 36, 36, '#fff'); rr(g, -150, 188, 300, 58, 29); g.fillStyle = '#fff'; g.fill();
   }
@@ -136,7 +154,7 @@ function person(g, x, y, o) {
 function poseShot(n, wob = 0, S = 1100) {
   const c = mk(S, S * .75), g = c.getContext('2d'), [, , bg, o] = POSES[n % 8]; g.scale(S / 1100, S / 1100);
   g.fillStyle = bg; g.fillRect(0, 0, 1100, 825); g.fillStyle = 'rgba(255,255,255,.28)'; for (let x = 0; x < 1100; x += 110) g.fillRect(x, 0, 42, 825);
-  person(g, 550, 425 + Math.sin(wob) * 12, { ...o, tilt: o.tilt + Math.sin(wob) * .06, hair: '#3a211d', long: 1, top: '#c21a33', santa: 1 });
+  person(g, 550, 425 + Math.sin(wob) * 12, { ...o, tilt: o.tilt + Math.sin(wob) * .06, hair: '#3a211d', long: 1, top: '#c21a33', hat: SEASON.id === 'xmas' ? 'santa' : 'knit' });
   if (o.love) { g.fillStyle = '#fff'; heart(g, 550, 610, 54); g.fillStyle = '#e8203f'; heart(g, 550, 610, 42); }
   return c;
 }
@@ -152,7 +170,7 @@ const N = 8, CUT = 4, CELL = { x: 36, y: 40, w: 528, h: 384, g: 14 }, SW = 600, 
 const SIZES = { story: ['스토리 9:16', 1080, 1920], feed: ['피드 4:5', 1080, 1350], print: ['인화 4×6', 1200, 1800] };
 // shots: 찍는 중에는 찍은 사진 전부, 고른 뒤에는 스트립에 들어갈 4장. pool: 고르기 전 전체
 let shots = [], pool = [], picks = [], hist = [], selI = -1, where = 'enter';
-const fresh = () => ({ paper: 'nordic', size: 'story', strip: 'one', cap: 'Merry Christmas', memo: today(), filter: cfg.mono ? 'mono' : 'none', bright: 0, rot: 0, stk: [], crop: Array.from({ length: CUT }, () => ({ x: 0, y: 0, z: 1 })) });
+const fresh = () => ({ paper: 'nordic', size: 'story', strip: 'one', cap: SEASON.cap, memo: today(), filter: cfg.mono ? 'mono' : 'none', bright: 0, rot: 0, stk: [], crop: Array.from({ length: CUT }, () => ({ x: 0, y: 0, z: 1 })) });
 let E = fresh();
 
 /* ───────── 그리기 ───────── */
@@ -192,7 +210,7 @@ function places(e) { const [, W, H] = SIZES[e.size], both = e.strip === 'two'; l
 function drawBase(g, e) { const [, W, H] = SIZES[e.size], one = strip(e); PAPERS.find(p => p.id === e.paper).draw(g, W, H); for (const p of places(e)) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s); g.shadowColor = 'rgba(30,5,10,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.drawImage(one, -SW / 2, -SH / 2); g.restore(); } }
 function drawTop(g, e) { for (const s of e.stk) { g.save(); g.translate(s.x, s.y); g.rotate(s.a); g.drawImage(stkImg[s.k], -s.s / 2, -s.s / 2, s.s, s.s); g.restore(); } }
 function compose(e) { const c = mk(SIZES[e.size][1], SIZES[e.size][2]), g = c.getContext('2d'); drawBase(g, e); drawTop(g, e); return c; }
-const fonts = async () => { try { await Promise.all([document.fonts.load('40px "Great Vibes"', (E.cap || '') + 'Merry Christmas'), document.fonts.load('40px "Nanum Pen Script"', (E.cap || '') + (E.memo || '') + today())]); } catch (_) {} };
+const fonts = async () => { try { await Promise.all([document.fonts.load('40px "Great Vibes"', (E.cap || '') + SEASON.cap), document.fonts.load('40px "Nanum Pen Script"', (E.cap || '') + (E.memo || '') + today())]); } catch (_) {} };
 
 /* ───────── 화면 ───────── */
 const SCR = ['enter', 'shoot', 'pick', 'print', 'paper'];
@@ -225,6 +243,7 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('
 function entrance() { shots = []; pool = []; picks = []; cache = []; E = fresh(); hist = []; $('door').classList.remove('open'); show('enter'); drawAlbum(); }
 
 /* 입구 */
+$('cap').placeholder = '예: ' + SEASON.hint;
 $('bulbs').innerHTML = '<i></i>'.repeat(10);
 { const c = mk(300, 800), g = c.getContext('2d'); g.fillStyle = '#fffdf8'; g.fillRect(0, 0, 300, 800); [0, 1, 4, 5].forEach((p, i) => g.drawImage(poseImg(p, 270), 0, 30, 270, 210, 15, 15 + i * 192, 270, 182)); $('samp').prepend(c); }
 const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (_) {} };
