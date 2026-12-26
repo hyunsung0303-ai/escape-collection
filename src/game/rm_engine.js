@@ -50,6 +50,7 @@ const CSS=`
 .rm .rscare.on{display:grid;animation:scr .9s steps(1) forwards}.rm .rscare svg{width:86%;max-width:360px;animation:scz .9s ease-out}
 @keyframes scr{0%{opacity:1}12%{opacity:.2}18%{opacity:1}80%{opacity:1}100%{opacity:0}}@keyframes scz{from{scale:1.5}to{scale:1}}
 .rm .rshake{animation:sh .35s}
+.rm .rpen{position:absolute;top:96px;right:14px;z-index:6;padding:5px 11px;border-radius:12px;background:#b0283ae6;color:#fff;font-weight:700;font-size:13px;pointer-events:none;animation:rpn 1.6s ease-out forwards}@keyframes rpn{0%{opacity:0;transform:translateY(6px)}15%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
 .rkd{font:600 26px ui-monospace,monospace;text-align:center;letter-spacing:4px;padding:10px;margin:6px 0;border-radius:12px;background:#0007;color:var(--m2);min-height:56px}
 .rkp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rkp.c4{grid-template-columns:repeat(4,1fr)}.rkp button{height:48px;border-radius:14px;border:0;background:#ffffff14;color:var(--ink);font-size:19px}
 .rkp button.wide{grid-column:span 2;font-size:15px}
@@ -140,13 +141,13 @@ window.ROOM=function(C){
  const q=s=>R.querySelector(s);
  const E={stage:q('.rstage'),scene:q('.rscene'),tt:q('.rtt'),time:q('.rtime'),hint:q('.rhint'),menu:q('.rmenu'),tabs:q('.rtabs'),prev:q('.rprev'),next:q('.rnext'),goal:q('.rgoal'),msg:q('.rmsg'),look:q('.rlook'),scare:q('.rscare'),sel:q('.rsel'),inv:q('.rinv'),cu:q('.rcu'),cuc:q('.rcuc'),get:q('.rget'),nb:q('.rnb'),pill:q('.pill')};
  const fresh=(ch=1,k={})=>({started:0,ch,v:0,inv:C.inv0?C.inv0(ch):[],sel:null,f:{},t:0,hints:0,done:0,cu:null,pz:{},endChoice:null,pick:null,
-  sec:k.sec||{},cleared:k.cleared||[],best:k.best||{},endings:k.endings||[],opt:k.opt||{},notes:k.notes||[],run:k.run||{h:0,t:0,c:[]},taw:k.taw||[]});
+  vis:{},wr:{},lt:k.lt||{},sec:k.sec||{},cleared:k.cleared||[],best:k.best||{},endings:k.endings||[],opt:k.opt||{},notes:k.notes||[],run:k.run||{h:0,t:0,c:[]},taw:k.taw||[]});
  let S=fresh();
  const D=()=>{const d=window.DIFF&&window.DIFF[id];return d==null?1:d};
  const vib=k=>window.vib&&window.vib(k);
  const secN=()=>Object.keys(S.sec).length;
  const NE=Object.keys(C.ends).length;
- const TL=()=>[15,12,9,9][D()]*60;const HL=()=>D()===3?1:2;const HMSG=()=>`<h3>힌트</h3><p>${window.DNAME(id)} 난이도에서는 장마다 힌트를 ${HL()}개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`;
+ const TL=()=>[15,12,9,9][D()]*60;const HL=()=>[99,3,2,1][D()];const HMSG=()=>`<h3>힌트</h3><p>${window.DNAME(id)} 난이도에서는 장마다 힌트를 ${HL()}개까지 쓸 수 있어요.</p><p class="dim">메뉴에서 난이도를 바꿀 수 있어요.</p><div class="row"><button class="btn" data-close>알겠어요</button></div>`;
  const H_=()=>window.ACH;
  let inAct=0,pend=null,pendCard=null,wsel=null,lastTap=null;
  const ownL={};const own=k=>{let L=ownL[S.ch];if(!L){L=[];try{C.ch[S.ch].hot.forEach(h=>h({},A).forEach(x=>{if(!L.includes(x[0]))L.push(x[0])}))}catch(e){}ownL[S.ch]=L}
@@ -164,7 +165,7 @@ window.ROOM=function(C){
   E.scene.innerHTML=s;
   E.tabs.innerHTML=ch.tabs.map((n,i)=>`<button data-w="${i}" class="${i===S.v?'on':''}">${n}</button>`).join('')}
  function draw(){const dots=NCH>1?`<i class="rpd">${Array.from({length:NCH},(_,i)=>`<i class="${i+1===S.ch?'n':S.cleared.includes(i+1)?'c':''}"></i>`).join('')}</i>`:'';
-  E.tt.innerHTML=`<span>${S.ch}장 · ${C.secret.name} ${secN()}/${NCH}${dots}${S.opt.coop?`<i class="rrole">👫${S.opt.coop}</i>`:''}</span><b>${C.ch[S.ch].name}</b>`;drawScene();drawInv();hud()}
+  E.tt.innerHTML=`<span>${S.ch}장 · ${C.secret.name} ${secN()}/${NCH}${dots}${S.opt.coop?`<i class="rrole">👫${S.opt.coop}</i>`:''}${C.sub?C.sub(S):''}</span><b>${C.ch[S.ch].name}</b>`;drawScene();drawInv();hud()}
  function hud(){if(S.opt.ta&&S.started){const r=TL()-S.t;E.time.textContent=r>=0?fmt(r):'+'+fmt(-r);E.pill.className='pill ta'+(r<0||S.taOver?' over':r<=60?' low':'')}else{E.time.textContent=fmt(S.t);E.pill.className='pill'}updGoal()}
  function goalTxt(){if(D()>=2||!S.started||S.done)return '';return C.ch[S.ch].goal(S.f,A)||''}
  function updGoal(){const t=goalTxt();if(E.goal.textContent!==t)E.goal.textContent=t}
@@ -182,16 +183,17 @@ window.ROOM=function(C){
  function take(k){S.inv=S.inv.filter(x=>x!==k);if(S.sel===k)S.sel=null}
  const has=k=>S.inv.includes(k);
  function scare(svg,t){if(t)msg(t);if(S.opt.noscare){vib('bad');return}E.scare.innerHTML=svg||C.scareSvg||'';E.scare.classList.remove('on');void E.scare.offsetWidth;E.scare.classList.add('on');SFX.scare();window.vib&&window.vib('door');H_()&&H_().cnt('scare');setTimeout(()=>E.scare.classList.remove('on'),950)}
- const A={msg,give,take,has,scare,tone,sfx:SFX,vib,get S(){return S},pz:k=>{wsel=null;openPZ(k)},ach:(k,n)=>H_()&&(n?H_().cnt(k,n):H_().hit(k)),card:h=>card(h),go:w=>go(w),D,redraw:()=>{drawScene();drawInv();updGoal()}};
+ const A={msg,give,take,has,scare,tone,sfx:SFX,vib,get S(){return S},pz:k=>{wsel=null;if(!gate(k))return;if(window.__RMLOG)window.__RMLOG.push(['p',S.ch,k]);openPZ(k)},ach:(k,n)=>H_()&&(n?H_().cnt(k,n):H_().hit(k)),card:h=>card(h),go:w=>go(w),D,redraw:()=>{drawScene();drawInv();updGoal()}};
 
  /* ---------- actions ---------- */
  function act(k){if(S.done||!S.started)return;
   if(k==='secret'){S.sec[S.ch]=1;msg(C.secret.found(secN(),NCH));vib('ok');SFX.get();draw();save();return}
-  const inv0=S.inv.join();inAct=1;pend=null;pendCard=null;
+  S.vis=S.vis||{};S.vis[k]=1;const inv0=S.inv.join();inAct=1;pend=null;pendCard=null;
   try{C.ch[S.ch].act(k,S.f,A)}finally{inAct=0}
   const plain=S.inv.join()===inv0,hide=S.opt.coop&&plain&&own(k)!==S.opt.coop;
   if(pendCard){if(hide)card(`<h3>📱 파트너의 단서</h3><p>이 단서는 <b>파트너(${other()})</b> 화면에만 보여요.<br>무엇이 보이는지 물어보세요!</p>${close}`);else note(pendCard)}
   else if(pend&&CLUE.test(pend)){if(hide)msg(`📱 이 단서는 파트너(${other()}) 화면에만 보여요. 무엇이 보이는지 물어보세요!`);else if(plain)note(pend)}
+  if(window.__RMLOG)window.__RMLOG.push(['a',S.ch,k,S.notes.length]);
   check();drawScene();drawInv();save()}
  function note(t){t=t.replace(/<button[\s\S]*?<\/button>/g,'').replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();if(t.length<6)return;
   if(S.notes.some(n=>n.t===t))return;S.notes.push({c:S.ch,t:t.slice(0,280)});E.nb.classList.add('new');H_()&&H_().cnt('notes')}
@@ -217,7 +219,7 @@ window.ROOM=function(C){
   if(P.type==='seq'){if(P.rep)h+=`<div class="rseqd">${b.map(i=>`<span>${P.opts[i]}</span>`).join('')||'<span style="background:none;opacity:.5">…</span>'}</div><div class="rkp${P.c4?' c4':''}">${P.opts.map((o,i)=>`<button data-q="${i}" style="${P.col?`background:${P.col[i]};color:#111`:''}">${o}</button>`).join('')}<button data-qc="1" class="wide">지우기</button></div>`;
    else h+=`<div class="rls${P.g2?' g2':''}">${P.opts.map((o,i)=>{const n=b.indexOf(i);return `<button data-q="${i}" class="${n>=0?'on':''}"><i>${n>=0?n+1:''}</i>${o}</button>`}).join('')}</div>`}
   if(P.type==='cyc')h+=`<div class="rcy">${P.ans.map((_,i)=>`<div><button data-c="${i}" style="${P.col?`background:${P.col[b[i]]}`:''}">${P.opts[b[i]]}</button>${P.lab?P.lab[i]:''}</div>`).join('')}</div><div class="row"><button class="btn" data-ck="1">확인</button></div>`;
-  if(P.type==='set')h+=`<div class="rls${P.g2?' g2':''}">${P.opts.map((o,i)=>`<button data-s="${i}" class="${b.includes(i)?'on':''}"><i>${b.includes(i)?'✓':''}</i>${o}</button>`).join('')}</div><div class="row"><button class="btn" data-ck="1">확인 (${b.length}/${P.ans.length})</button></div>`;
+  if(P.type==='set')h+=`<div class="rls${P.g2?' g2':''}">${P.opts.map((o,i)=>`<button data-s="${i}" class="${b.includes(i)?'on':''}"><i>${b.includes(i)?'✓':''}</i>${o}</button>`).join('')}</div><div class="row"><button class="btn" data-ck="1">확인${P.cnt?` (${b.length}/${P.ans.length})`:''}</button></div>`;
   if(P.type==='wheel')h+=`<div class="rwh">${P.ans.map((_,i)=>`<div><button data-wu="${i}" aria-label="올리기">▲</button><b>${P.chars[b[i]]}</b><button data-wd="${i}" aria-label="내리기">▼</button></div>`).join('')}</div><div class="row"><button class="btn" data-ck="1">${P.btn||'열기'}</button></div>`;
   if(P.type==='dir'){const AR={U:'↑',D:'↓',L:'←',R:'→'};h+=`<div class="rkd">${b.map(x=>AR[x]).concat(Array(P.ans.length-b.length).fill('·')).join(' ')}</div><div class="rdir"><button class="u" data-k="U" aria-label="위">↑</button><button class="l" data-k="L" aria-label="왼쪽">←</button><span class="c">${P.icon||'🔒'}</span><button class="r" data-k="R" aria-label="오른쪽">→</button><button class="d" data-k="D" aria-label="아래">↓</button><button class="x" data-k="지움">지움</button></div>`}
   if(P.type==='slide'){const im=P.img(S.f,A);h+=`<div class="rsl">${b.map((v,i)=>v===8?'<button class="e" disabled></button>':`<button data-t="${i}" aria-label="조각"><svg viewBox="${v%3*100} ${(v/3|0)*100} 100 100">${im}</svg></button>`).join('')}</div><p class="dim" style="text-align:center;margin:0">빈칸 옆 조각을 탭해서 밀어요 · 완성 그림 ▾</p><div style="width:84px;margin:6px auto 0"><svg viewBox="0 0 300 300" style="display:block;width:100%;border-radius:8px;opacity:.85">${im}</svg></div>`}
@@ -226,6 +228,15 @@ window.ROOM=function(C){
   if(P.type==='rub')h+=`<div class="rrub"><svg viewBox="0 0 300 200">${P.img(S.f,A)}</svg><canvas width="300" height="200"></canvas></div><p class="dim" style="text-align:center">${P.tip||'손가락으로 문질러 보세요'}</p>`;
   if(P.type==='rot'){h+=`<div class="rro">${P.left?`<div class="lb">${P.left.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div class="g" style="grid-template-columns:repeat(${P.cols},60px)">${P.tiles.map((t,i)=>`<button data-r="${i}" aria-label="파이프 돌리기"><svg viewBox="0 0 100 100" style="transform:rotate(${b[i]*90}deg)"><path d="${TILE[t.t]}" style="stroke:var(--m2)" stroke-width="18" stroke-linecap="round" fill="none"/><circle cx="50" cy="50" r="12" style="fill:var(--m)"/></svg></button>`).join('')}</div>${P.right?`<div class="lb">${P.right.map(x=>`<span>${x}</span>`).join('')}</div>`:''}</div><p class="dim" style="text-align:center">파이프를 탭하면 90°씩 돌아가요</p>`}
   return h+close}
+ const LK={};
+ function pen(kind,P){const d=D(),sec=kind==='hint'?[0,60,60,90][d]:[10,30,30,45][d];if(sec){S.t+=sec;hud()}
+  let mn=0;if(C.late&&d>0){mn=kind==='hint'?2:(P&&P.pen)||1;S.lt=S.lt||{};S.lt[S.ch]=(S.lt[S.ch]||0)+mn}
+  const t=mn?`+${mn}분 지체`:sec?`+${sec}초`:'';if(!t)return;const x=document.createElement('div');x.className='rpen';x.textContent=(kind==='hint'?'💡 ':'⏱ ')+t;E.stage.appendChild(x);setTimeout(()=>x.remove(),1600);if(C.sub)draw()}
+ function gate(k){const P=C.ch[S.ch].pz[k];if(!P)return 1;const now=Date.now();
+  if(LK[k]&&LK[k]>now){msg(`${P.lockMsg||'잠금장치가 잠시 잠겼다.'} ${Math.ceil((LK[k]-now)/1000)}초 뒤에 다시 해 보자.`);vib('bad');return 0}
+  const N=(window.NEED&&window.NEED[id]&&window.NEED[id][k])||P.req;
+  if(N&&!(typeof N==='function'?N(S.f,A,S.vis||{}):N.every(x=>(S.vis||{})[x]))){msg(P.needMsg||'아직 무엇을 넣어야 할지 모르겠다. 단서부터 찾아보자.');vib('bad');return 0}
+  return 1}
  function openPZ(k){S.cu='pz:'+k;E.cuc.innerHTML=pzHTML(k);E.cu.classList.add('on');const P=C.ch[S.ch].pz[k];if(P.type==='rub')initRub(k,P)}
  function initRub(k,P){const cv=E.cuc.querySelector('.rrub canvas');if(!cv)return;const x=cv.getContext('2d');x.fillStyle=P.fog||'#cfd6dc';x.fillRect(0,0,300,200);
   if(P.fogArt)P.fogArt(x);let down=0,n=0,done=0;
@@ -238,7 +249,8 @@ window.ROOM=function(C){
   setTimeout(()=>{closeCU();inAct=1;pend=null;pendCard=null;try{P.ok(S.f,A)}finally{inAct=0}if(P.type==='rub'&&pend)note(pend);flash();check();drawScene();drawInv();save()},520)}
  function pzCheck(k){const P=C.ch[S.ch].pz[k],b=S.pz[k];let ok;
   if(P.type==='set')ok=b.length===P.ans.length&&P.ans.every(i=>b.includes(i));else if(P.type==='wheel')ok=b.map(i=>P.chars[i]).join('')===P.ans.join('');else ok=b.join()===P.ans.join();
-  if(ok)return pzOK(k);
+  S.wr=S.wr||{};if(ok){S.wr[k]=0;return pzOK(k)}
+  pen('bad',P);S.wr[k]=(S.wr[k]||0)+1;if(S.wr[k]>=3&&D()>=1){S.wr[k]=0;LK[k]=Date.now()+20000;shake();vib('bad');SFX.bad();S.pz[k]=P.type==='cyc'||P.type==='wheel'?b:P.type==='wire'?P.ans.map(()=>-1):[];setTimeout(()=>{closeCU();msg((P.lockMsg||'잠금장치가 잠시 잠겼다.')+' 3번 연속으로 틀려서 20초 동안 열 수 없다.')},380);return}
   shake();vib('bad');SFX.bad();msg(P.bad||'틀렸다. 다시 생각해 보자.');S.pz[k]=P.type==='cyc'||P.type==='wheel'?b:P.type==='wire'?P.ans.map(()=>-1):[];setTimeout(()=>S.cu==='pz:'+k&&openPZ(k),380)}
  function card(h){if(inAct)pendCard=h;S.cu='card';E.cuc.innerHTML=h;E.cu.classList.add('on')}
  function closeCU(){S.cu=null;E.cu.classList.remove('on');draw();save()}
@@ -276,9 +288,9 @@ window.ROOM=function(C){
  const scareOpt=()=>C.scareSvg?`<div class="ropt"><span>깜짝 놀라는 연출<br><small style="opacity:.7">끄면 화면·소리 없이 진동만 짧게 울려요</small></span><button class="btn${S.opt.noscare?' lt':''}" data-scare style="min-height:38px;padding:0 14px">${S.opt.noscare?'꺼짐':'켜짐'}</button></div>`:'';
  function intro(){const I=C.ch[S.ch].intro,cont=S.started&&!S.done;
   card(`<div class="intro">${C.art}<div class="tag">${NCH>1?S.ch+'장':'에필로그'}</div><h2>${C.ch[S.ch].name}</h2><p>${I[0]}</p>
-  ${S.ch===1&&C.howto?`<ul class="howto">${C.howto.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${C.warn&&S.ch===1?`<p class="sub">${C.warn}</p>`:''}${scareOpt()}${optRows()}<div class="dlab">난이도</div>${window.diffRow(id)}
+  ${S.ch===1&&C.howto?`<ul class="howto">${C.howto.map(x=>`<li>${x}</li>`).join('')}<li>${C.late?'<b>틀리거나 힌트를 쓰면 약속 시간이 줄어요.</b> 7시 30분을 넘기면…':'<b>틀리면 기록 시간이 늘어요.</b> 3번 연속 틀리면 20초 잠겨요.'}</li></ul>`:''}${C.warn&&S.ch===1?`<p class="sub">${C.warn}</p>`:''}${scareOpt()}${optRows()}<div class="dlab">난이도</div>${window.diffRow(id)}
   ${cont?`<button class="btn" data-close>이어서 하기</button><button class="btn lt" data-go="${S.ch}">이 장 처음부터</button>`:`<button class="btn" data-go="${S.ch}">시작하기</button>`}<button class="btn lt" data-home>홈으로</button></div>`)}
- function startChapter(ch){S=fresh(ch,S);if(ch===1)S.run={h:0,t:0,c:[]};S.started=1;S.cu=null;E.cu.classList.remove('on');draw();msg(C.ch[ch].intro[1]);save();
+ function startChapter(ch){S=fresh(ch,S);if(ch===1){S.run={h:0,t:0,c:[]};S.lt={}}S.lt[ch]=0;S.started=1;S.cu=null;E.cu.classList.remove('on');draw();msg(C.ch[ch].intro[1]);save();
   if(!RMQ.matches){const d=document.createElement('div');d.className='riris';d.innerHTML=`<div><small>${NCH>1?ch+'장':'에필로그'}</small><b>${C.ch[ch].name}</b></div>`;E.stage.appendChild(d);setTimeout(()=>d.remove(),1550)}}
  function ending(){const ch=S.ch;if(window.CALC&&window.CALC.need(id,S)){window.CALC.gate(id,ch,S,ending);return}if(ch===NCH)return choice();const En=C.ch[ch].end;
   if(!S.cleared.includes(ch))S.cleared.push(ch);const b=S.best[ch];if(b==null||S.t<b)S.best[ch]=S.t;save();
@@ -307,8 +319,8 @@ window.ROOM=function(C){
  E.prev.onclick=()=>go(S.v-1);E.next.onclick=()=>go(S.v+1);
  addEventListener('keydown',e=>{if(window.THEME!==id||S.cu)return;if(e.key==='ArrowLeft')go(S.v-1);if(e.key==='ArrowRight')go(S.v+1)});
  let sx=null;E.stage.addEventListener('pointerdown',e=>sx=e.clientX);E.stage.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>60)go(S.v+(e.clientX<sx?1:-1));sx=null});
- E.hint.onclick=()=>{if(S.done||!S.started)return;const lim=D()>=2,T0=tiers();if(S.ht&&S.ht.H===T0.H&&S.ht.n>0){showHint(T0);return}if(lim&&S.hints>=HL()){card(HMSG());return}
-  const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};if(S.ht.n===0){S.ht.n=1;S.hints++}showHint(T);save()};
+ E.hint.onclick=()=>{if(S.done||!S.started)return;const lim=D()>=1,T0=tiers();if(S.ht&&S.ht.H===T0.H&&S.ht.n>0){showHint(T0);return}if(lim&&S.hints>=HL()){card(HMSG());return}
+  const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};if(S.ht.n===0){S.ht.n=1;S.hints++;pen('hint')}showHint(T);save()};
  function tiers(){const ch=C.ch[S.ch],H=ch.hint(S.f,A),tabs=ch.tabs.slice().sort((a,b)=>b.length-a.length);
   const tab=tabs.find(t=>H.includes(t+' 탭')||H.includes(t+'의 ')||H.includes(t+'에서'))||tabs.find(t=>t.length>=2&&H.includes(t));
   const g=(ch.goal(S.f,A)||'').replace(/✓/g,'').replace(/\s*·\s*$/,'').trim();
@@ -317,10 +329,10 @@ window.ROOM=function(C){
   if(cut>4)m=H.slice(0,cut)+(H[cut]===':'?': ':' — ')+'… (여기서부터는 직접 찾아보세요)';
   else m=H.replace(/(^|[^A-Za-z])(\d[\d.,]*\d|\d)(?![A-Za-z])/g,(x,a,n)=>a+'●'.repeat(Math.min(n.replace(/\D/g,'').length||1,6))).replace(/[←→↑↓](\s*[←→↑↓])+/g,x=>x.replace(/[←→↑↓]/g,'●'));
   const L=[t1];if(m!==H)L.push(m);L.push(H);return{H,L}}
- function showHint(T){const n=S.ht.n,L=T.L,lab=L.length===3?['1단계 · 어디를 볼까','2단계 · 어떻게 풀까','3단계 · 정답']:['1단계 · 어디를 볼까','2단계 · 정답'],lim=D()>=2;
+ function showHint(T){const n=S.ht.n,L=T.L,lab=L.length===3?['1단계 · 어디를 볼까','2단계 · 어떻게 풀까','3단계 · 정답']:['1단계 · 어디를 볼까','2단계 · 정답'],lim=D()>=1;
   card(`<h3>힌트</h3><div class="rht">${L.slice(0,n).map((x,i)=>`<div><small>${lab[i]}</small>${x}</div>`).join('')}</div><p class="dim">사용한 힌트 ${S.hints}개${lim?` · 남은 힌트 ${Math.max(0,HL()-S.hints)}개`:''}</p><div class="row">${n<L.length?`<button class="btn lt" data-hnext>${lab[n]} 보기</button>`:''}<button class="btn" data-close>알겠어요</button></div>`)}
- function nextHint(){if(D()>=2&&S.hints>=HL()){card(HMSG());return}
-  const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};S.ht.n=Math.min(T.L.length,S.ht.n+1);S.hints++;showHint(T);save()}
+ function nextHint(){if(D()>=1&&S.hints>=HL()){card(HMSG());return}
+  const T=tiers();if(!S.ht||S.ht.H!==T.H)S.ht={H:T.H,n:0};S.ht.n=Math.min(T.L.length,S.ht.n+1);S.hints++;pen('hint');showHint(T);save()}
  E.nb.onclick=()=>{if(!S.started)return;E.nb.classList.remove('new');const by={};S.notes.forEach(n=>(by[n.c]=by[n.c]||[]).push(n.t));
   const ks=Object.keys(by).map(Number).sort((a,b)=>(b===S.ch)-(a===S.ch)||b-a);
   card(`<h3>📒 단서 수첩</h3><p class="dim">탭해서 본 숫자 · 쪽지 · 단서가 자동으로 적혀요.</p><div class="rnl">${ks.length?ks.map(c=>`<h4>${c}장 · ${C.ch[c].name}</h4>${by[c].slice().reverse().map(t=>`<p>${t}</p>`).join('')}`).join(''):'<p>아직 적어 둔 단서가 없어요. 이곳저곳 탭해 보세요.</p>'}</div>${close}`)};

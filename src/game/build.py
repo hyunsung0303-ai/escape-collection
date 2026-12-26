@@ -43,8 +43,9 @@ exec(open(D+'build_v6.py').read())
 exec(open(D+'build_v7.py').read())
 exec(open(D+'build_v8.py').read())
 exec(open(D+'build_v9.py').read())
+exec(open(D+'build_v10.py').read())
 # scripts
-add=open(D+'meta.js').read()+'\n'+open(D+'calc.js').read()+'\n'+open(D+'rm_engine.js').read()
+add=open(D+'meta.js').read()+'\n'+open(D+'calc.js').read()+'\n'+open(D+'rm_engine.js').read()+'\n'+open(D+'need.js').read()
 for t in ['cb','sc','ob','mo','ep','da']:
     p=D+'th_'+t+'.js'
     if os.path.exists(p):add+='\n'+open(p).read()
