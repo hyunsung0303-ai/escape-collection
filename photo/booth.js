@@ -144,13 +144,14 @@ const poseBW = Array.from({ length: 8 }, (_, i) => null);
 const poseImg = (i, s) => { const p = poseBW[i] || (poseBW[i] = tone(cropTo(poseShot(i, 0, 600), 440, 440), FILTERS[0], 0)); const c = mk(s, s); c.getContext('2d').drawImage(p, 0, 0, s, s); return c; };
 
 /* ───────── 상태 ───────── */
-const cfg = { gap: 2.2, sound: true, front: true, mono: true, guide: true };
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('fourcut-cfg2') || '{}')); } catch (_) {}
+const cfg = { gap: 7, sound: true, front: true, mono: true, guide: true };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('fourcut-cfg2') || '{}')); if (cfg.v !== 2) { cfg.gap = 7; cfg.v = 2; } } catch (_) {} // v2: 기본 간격 7초
 const keep = () => { try { localStorage.setItem('fourcut-cfg2', JSON.stringify(cfg)); } catch (_) {} };
-const N = 8, CELL = { x: 36, y: 40, w: 528, h: 384, g: 14 }, SW = 600, SH = 1800;
+const N = 8, CUT = 4, CELL = { x: 36, y: 40, w: 528, h: 384, g: 14 }, SW = 600, SH = 1800;
 const SIZES = { story: ['스토리 9:16', 1080, 1920], feed: ['피드 4:5', 1080, 1350], print: ['인화 4×6', 1200, 1800] };
-let shots = [], hist = [], selI = -1, where = 'enter';
-const fresh = () => ({ paper: 'nordic', size: 'story', strip: 'a', cap: 'Merry Christmas', memo: today(), filter: cfg.mono ? 'mono' : 'none', bright: 0, rot: 0, stk: [], crop: Array.from({ length: N }, () => ({ x: 0, y: 0, z: 1 })) });
+// shots: 찍는 중에는 찍은 사진 전부, 고른 뒤에는 스트립에 들어갈 4장. pool: 고르기 전 전체
+let shots = [], pool = [], picks = [], hist = [], selI = -1, where = 'enter';
+const fresh = () => ({ paper: 'nordic', size: 'story', strip: 'one', cap: 'Merry Christmas', memo: today(), filter: cfg.mono ? 'mono' : 'none', bright: 0, rot: 0, stk: [], crop: Array.from({ length: CUT }, () => ({ x: 0, y: 0, z: 1 })) });
 let E = fresh();
 
 /* ───────── 그리기 ───────── */
@@ -178,27 +179,27 @@ const filt = e => FILTERS.find(f => f.id === e.filter);
 function pic(e, i) { const k = e.crop[i], key = [e.filter, e.bright, e.rot, k.x, k.y, k.z].join(), o = cache[i]; if (o && o.key === key && o.s === shots[i]) return o.c; const c = tone(cropTo(turned(shots[i], e.rot), CELL.w, CELL.h, k), filt(e), e.bright); cache[i] = { key, s: shots[i], c }; return c; }
 const cy = i => CELL.y + i * (CELL.h + CELL.g);
 function words(g, t, x, y, size, max) { const ko = KO.test(t), f = s => ko ? `${s * 1.05}px "Nanum Pen Script",cursive` : `${s}px "Great Vibes",cursive`; g.font = f(size); const w = g.measureText(t).width; if (w > max) g.font = f(size * max / w); g.fillText(t, x, y); }
-function strip(e, half) { // 0 = 1~4컷, 1 = 5~8컷
+function strip(e) {
   const c = mk(SW, SH), g = c.getContext('2d'); g.fillStyle = '#fffdf8'; g.fillRect(0, 0, SW, SH);
-  for (let i = 0; i < 4; i++) g.drawImage(pic(e, half * 4 + i), CELL.x, cy(i));
+  for (let i = 0; i < 4; i++) g.drawImage(pic(e, i), CELL.x, cy(i));
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8d1428';
   words(g, e.cap, 300, e.memo ? 1690 : 1708, 74, 520); if (e.memo) { g.fillStyle = '#4a2a2c'; g.font = '54px "Nanum Pen Script",cursive'; const w = g.measureText(e.memo).width; if (w > 520) g.font = `${54 * 520 / w}px "Nanum Pen Script",cursive`; g.fillText(e.memo, 300, 1758); }
   return c;
 }
-function places(e) { const [, W, H] = SIZES[e.size], both = e.strip === 'ab'; let h = H * (e.size === 'story' ? .82 : .89); if (both) h = Math.min(h, (W - 130) / 2 * 3); const w = h / 3;
-  return both ? [{ k: 0, x: W / 2 - w / 2 - 17, y: H / 2, r: -.018, s: w / SW }, { k: 1, x: W / 2 + w / 2 + 17, y: H / 2, r: .018, s: w / SW }] : [{ k: e.strip === 'a' ? 0 : 1, x: W / 2, y: H / 2, r: 0, s: w / SW }]; }
-function drawBase(g, e) { const [, W, H] = SIZES[e.size]; PAPERS.find(p => p.id === e.paper).draw(g, W, H); for (const p of places(e)) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s); g.shadowColor = 'rgba(30,5,10,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.drawImage(strip(e, p.k), -SW / 2, -SH / 2); g.restore(); } }
+function places(e) { const [, W, H] = SIZES[e.size], both = e.strip === 'two'; let h = H * (e.size === 'story' ? .82 : .89); if (both) h = Math.min(h, (W - 130) / 2 * 3); const w = h / 3;
+  return both ? [{ x: W / 2 - w / 2 - 17, y: H / 2, r: -.018, s: w / SW }, { x: W / 2 + w / 2 + 17, y: H / 2, r: .018, s: w / SW }] : [{ x: W / 2, y: H / 2, r: 0, s: w / SW }]; }
+function drawBase(g, e) { const [, W, H] = SIZES[e.size], one = strip(e); PAPERS.find(p => p.id === e.paper).draw(g, W, H); for (const p of places(e)) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s); g.shadowColor = 'rgba(30,5,10,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.drawImage(one, -SW / 2, -SH / 2); g.restore(); } }
 function drawTop(g, e) { for (const s of e.stk) { g.save(); g.translate(s.x, s.y); g.rotate(s.a); g.drawImage(stkImg[s.k], -s.s / 2, -s.s / 2, s.s, s.s); g.restore(); } }
 function compose(e) { const c = mk(SIZES[e.size][1], SIZES[e.size][2]), g = c.getContext('2d'); drawBase(g, e); drawTop(g, e); return c; }
 const fonts = async () => { try { await Promise.all([document.fonts.load('40px "Great Vibes"', (E.cap || '') + 'Merry Christmas'), document.fonts.load('40px "Nanum Pen Script"', (E.cap || '') + (E.memo || '') + today())]); } catch (_) {} };
 
 /* ───────── 화면 ───────── */
-const SCR = ['enter', 'shoot', 'print', 'paper'];
+const SCR = ['enter', 'shoot', 'pick', 'print', 'paper'];
 function show(id) { where = id; SCR.forEach((s, i) => { $(s).hidden = s !== id; const li = $('steps').children[i]; s === id ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); }); if (id !== 'shoot') stopCam(); scrollTo(0, 0); }
 let tT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3000); }
 function seg(box, items, get, set) { const bs = items.map(([v, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { set(v); d(); }; box.append(b); return [v, b]; }); const d = () => bs.forEach(([v, b]) => b.setAttribute('aria-pressed', v === get())); return d; }
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
-function entrance() { shots = []; cache = []; E = fresh(); hist = []; $('door').classList.remove('open'); show('enter'); drawAlbum(); }
+function entrance() { shots = []; pool = []; picks = []; cache = []; E = fresh(); hist = []; $('door').classList.remove('open'); show('enter'); drawAlbum(); }
 
 /* 입구 */
 $('bulbs').innerHTML = '<i></i>'.repeat(10);
@@ -227,7 +228,7 @@ function ui() {
   for (const b of ['all', 'gap', 'demo', 'up1', 'flip']) $(b).hidden = busy; $('again').hidden = !busy;
 }
 const veil = (why, hint, go, nat) => { $('go').className = nat ? 'pill' : 'big'; $('native').className = nat ? 'big' : 'pill'; $('go').style.order = nat ? 3 : 0; $('hint').style.order = nat ? 4 : 0; $('enough').style.order = 2; $('enough').hidden = !nat || !shots.length; $('native').textContent = shots.length ? `다음 컷 찍기 (${shots.length}/${N})` : '휴대폰 카메라로 찍기'; $('veil').hidden = false; $('why').textContent = why; $('hint').textContent = hint; $('go').textContent = go; $('native').hidden = !nat; $('cnt').textContent = ''; $('prog').style.width = 0; };
-const ready = () => veil('', `포즈 예시를 보면서 ${cfg.gap}초마다 여덟 장을 찍어요`, '촬영 시작하기');
+const ready = () => veil('', `포즈 예시를 보면서 ${cfg.gap}초마다 여덟 장을 찍고, 마음에 드는 네 장을 골라요`, '촬영 시작하기');
 async function openCam() {
   show('shoot'); stopCam(); const me = req; shots = []; $('fake').hidden = true; $('one').value = ''; ui(); veil('카메라를 켜고 있어요', '', '촬영 시작하기'); $('go').disabled = true;
   // 허용 창이 안 뜨거나 응답이 없는 앱에서도 멈춰 있지 않게 다른 방법을 보여 준다
@@ -248,7 +249,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function session(demo) {
   const id = ++run; shots = []; ring = []; busy = true; $('veil').hidden = true; ui(); $('fake').hidden = !demo;
   while (id === run && shots.length < N) {
-    const n = shots.length, dur = (demo ? 1.1 : cfg.gap + (n ? 0 : 1.5)) * 1000, t0 = performance.now(); let last = -1;
+    const n = shots.length, dur = (demo ? 1.1 : cfg.gap) * 1000, t0 = performance.now(); let last = -1;
     for (let t = 0; t < dur; t = performance.now() - t0) {
       if (id !== run) return; const left = Math.ceil((dur - t) / 1000 - .01); if (left !== last) { last = left; $('cnt').textContent = left; note(left === 1 ? 990 : 700, 0, .1); }
       $('prog').style.width = t / dur * 100 + '%'; if (demo) $('fake').getContext('2d').drawImage(cropTo(poseShot(n, t / 300, 528), 528, 384), 0, 0);
@@ -258,13 +259,13 @@ async function session(demo) {
     const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); noise(.08, .5); noise(.08, .4, .1);
     shots.push(demo ? poseFull(n) : { src: grab(1920), clip: ring.slice() }); ring = []; if (shots.length < N) ui();
   }
-  if (id === run) { $('cnt').textContent = ''; $('prog').style.width = 0; await wait(500); if (id === run) printOut(); }
+  if (id === run) { $('cnt').textContent = ''; $('prog').style.width = 0; await wait(500); if (id === run) openPick(shots); }
 }
 $('go').onclick = () => { audio(); stream ? session(false) : openCam(); };
 $('demo').onclick = () => { audio(); session(true); };
 $('again').onclick = () => { run++; busy = false; shots = []; $('fake').hidden = true; ui(); stream ? ready() : openCam(); };
 $('out').onclick = entrance;
-$('gap').onclick = () => { cfg.gap = { 2.2: 4, 4: 6, 6: 2.2 }[cfg.gap] || 2.2; keep(); ui(); if (stream) ready(); };
+$('gap').onclick = () => { cfg.gap = { 3: 5, 5: 7, 7: 10, 10: 3 }[cfg.gap] || 7; keep(); ui(); if (stream) ready(); };
 $('col').onclick = () => { cfg.mono = !cfg.mono; keep(); ui(); };
 $('hideG').onclick = () => { cfg.guide = !cfg.guide; keep(); ui(); };
 $('flip').onclick = () => { cfg.front = !cfg.front; keep(); openCam(); };
@@ -275,21 +276,36 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && whe
 function load(file) {
   return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const s = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)), c = mk(i.naturalWidth * s, i.naturalHeight * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ src: c, clip: [] }); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
 }
-async function files(list) { const got = []; let bad = 0; for (const f of [...list].slice(0, N)) try { got.push(await load(f)); } catch (_) { bad++; } if (bad) toast(`${bad}장은 열 수 없는 형식이에요. JPG나 PNG로 골라 주세요.`); return got; }
+async function files(list) { const got = []; let bad = 0; for (const f of [...list].slice(0, 20)) try { got.push(await load(f)); } catch (_) { bad++; } if (bad) toast(`${bad}장은 열 수 없는 형식이에요. JPG나 PNG로 골라 주세요.`); return got; }
 for (const b of ['up0', 'up1']) $(b).onclick = () => { audio(); $('files').value = ''; $('files').click(); };
-$('files').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots = Array.from({ length: N }, (_, i) => ({ ...g[i % g.length] })); if (g.length < N) toast(`${g.length}장으로 여덟 컷을 채웠어요.`); printOut(); };
-const fillUp = g => { shots = Array.from({ length: N }, (_, i) => ({ ...g[i % g.length] })); printOut(); };
-$('enough').onclick = () => fillUp(shots.slice());
+$('files').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; if (where === 'shoot') stopCam(); if (g.length < CUT) toast(`${g.length}장으로 네 컷을 채웠어요.`); openPick(g); };
+// 4장보다 많으면 고르고, 딱 맞거나 모자라면 바로 인화한다
+function openPick(all) {
+  pool = all.slice(); picks = []; if (pool.length <= CUT) { shots = Array.from({ length: CUT }, (_, i) => ({ ...pool[i % pool.length] })); return printOut(); } showPick();
+}
+function showPick() {
+  show('pick'); $('grid').replaceChildren(...pool.map((s, i) => {
+    const b = document.createElement('button'), c = cropTo(s.src, 396, 288); b.type = 'button'; b.append(cfg.mono ? tone(c, FILTERS[0], 0) : c); b.setAttribute('aria-label', `${i + 1}번째 사진`);
+    b.onclick = () => { const k = picks.indexOf(s); if (k >= 0) picks.splice(k, 1); else if (picks.length < CUT) picks.push(s); else return toast('네 장을 모두 골랐어요. 바꾸려면 고른 사진을 다시 눌러 빼 주세요.'); mark(); }; return b;
+  })); mark();
+}
+function mark() { [...$('grid').children].forEach((b, i) => { const k = picks.indexOf(pool[i]); b.setAttribute('aria-pressed', k >= 0); b.querySelector('em')?.remove(); if (k >= 0) { const e = document.createElement('em'); e.textContent = k + 1; b.append(e); } }); $('picked').textContent = `${picks.length} / ${CUT}장 골랐어요. 누른 순서대로 들어가요.`; $('okPick').disabled = picks.length !== CUT; }
+let edited = false; // 배경지 화면에서 다시 고르러 왔으면 꾸민 내용을 남긴다
+$('okPick').onclick = () => { if (picks.length !== CUT) return; const old = shots; shots = picks.slice(); if (!edited) return printOut(); shots.forEach((s, i) => { if (old[i] !== s) E.crop[i] = { x: 0, y: 0, z: 1 }; }); hist = []; cache = []; openPaper(); };
+$('rePick').onclick = () => { edited = true; showPick(); };
+$('retake').onclick = () => ask(openCam);
+$('enough').onclick = () => openPick(shots);
 $('native').onclick = () => { audio(); if (!stream) req++; $('one').value = ''; $('one').click(); };
-$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return printOut(); ui(); veil(`${shots.length}컷 찍었어요. 다음 포즈: ${POSES[shots.length][0]}`, '', '카메라 다시 켜기', true); $('go').disabled = false; };
+$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return openPick(shots); ui(); veil(`${shots.length}컷 찍었어요. 다음 포즈: ${POSES[shots.length][0]}`, '', '카메라 다시 켜기', true); $('go').disabled = false; };
 
 /* ───────── 인화 ───────── */
 async function printOut() {
-  cache = []; hist = []; selI = -1; E = fresh(); show('print'); $('tray').replaceChildren(); $('toPaper').hidden = true; await fonts(); if (where !== 'print') return;
-  const t = $('tray'); t.replaceChildren(strip(E, 0), strip(E, 1)); t.classList.remove('run'); void t.offsetWidth; t.classList.add('run'); jingle();
+  cache = []; hist = []; selI = -1; edited = false; E = fresh(); show('print'); $('tray').replaceChildren(); $('toPaper').hidden = true; await fonts(); if (where !== 'print') return;
+  const t = $('tray'); t.replaceChildren(strip(E), strip(E)); t.classList.remove('run'); void t.offsetWidth; t.classList.add('run'); jingle();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; setTimeout(() => $('toPaper').hidden = false, calm ? 0 : 4300);
 }
-$('toPaper').onclick = () => { show('paper'); $('filters').textContent = ''; for (const f of FILTERS) chip($('filters'), f.id, f.name, tone(cropTo(shots[0].src, 150, 110), f, 0), () => { snap(); E.filter = f.id; sync(); paint(); }); sync(); fit(); paint(); };
+$('toPaper').onclick = () => openPaper();
+function openPaper() { show('paper'); selI = -1; $('rePick').hidden = pool.length <= CUT; $('filters').textContent = ''; for (const f of FILTERS) chip($('filters'), f.id, f.name, tone(cropTo(shots[0].src, 150, 110), f, 0), () => { snap(); E.filter = f.id; sync(); paint(); }); sync(); fit(); paint(); }
 
 /* ───────── 배경지·꾸미기 ───────── */
 const cv = $('cv'), stage = $('stage'); let base = null, dirty = true, raf = 0;
@@ -304,7 +320,7 @@ const chip = (box, id, name, c, fn) => { const b = document.createElement('butto
 for (const p of PAPERS) { const c = mk(160, 116), g = c.getContext('2d'); g.scale(.3, .3); p.draw(g, 534, 388); chip($('papers'), p.id, p.name, c, () => { snap(); E.paper = p.id; sync(); paint(); }); }
 for (const k of ORDER) { const i = stkImg[k].cloneNode(); i.alt = STK[k][0]; chip($('sticks'), k, '', i, () => { snap(); const [, W, H] = SIZES[E.size], n = E.stk.length; E.stk.push({ k, x: W / 2 + (n % 3 - 1) * 90, y: H * .35 + n % 4 * 70, s: W * .24, a: 0 }); selI = n; paint(false); }); }
 const sizeD = seg($('sizes'), Object.entries(SIZES).map(([k, v]) => [k, v[0]]), () => E.size, v => { if (v === E.size) return; snap(); const [, a, b] = SIZES[E.size], [, W, H] = SIZES[v]; for (const s of E.stk) { s.x *= W / a; s.y *= H / b; } E.size = v; paint(); });
-const stripD = seg($('strips'), [['a', '첫째 줄'], ['b', '둘째 줄'], ['ab', '두 줄 함께']], () => E.strip, v => { snap(); E.strip = v; paint(); });
+const stripD = seg($('strips'), [['one', '한 줄'], ['two', '똑같이 두 줄']], () => E.strip, v => { snap(); E.strip = v; paint(); });
 function sync() { for (const [b, v] of [['papers', E.paper], ['filters', E.filter]]) [...$(b).children].forEach(c => c.setAttribute('aria-pressed', c.dataset.id === v)); sizeD(); stripD(); $('cap').value = E.cap; $('memo').value = E.memo; $('bright').value = E.bright; $('undo').disabled = !hist.length; $('clip').hidden = !shots.some(s => s.clip.length > 3); }
 for (const [id, fn] of [['bright', v => E.bright = +v], ['cap', v => E.cap = v], ['memo', v => E.memo = v]]) { let on = false; $(id).oninput = async e => { if (!on) { snap(); on = true; } fn(e.target.value); paint(); if (id !== 'bright') { await fonts(); paint(); } }; $(id).onchange = () => on = false; }
 $('turn').onclick = () => { snap(); E.rot = (E.rot + 1) % 4; paint(); };
@@ -314,7 +330,7 @@ const pts = new Map(); let act = null;
 const at = e => { const b = stage.getBoundingClientRect(), s = SIZES[E.size][1] / b.width; return { x: (e.clientX - b.left) * s, y: (e.clientY - b.top) * s }; };
 const pair = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) }; };
 const once = () => { if (!act.saved) { snap(); act.saved = true; } };
-function cellAt(p) { for (const q of places(E)) { const dx = p.x - q.x, dy = p.y - q.y, c = Math.cos(-q.r), s = Math.sin(-q.r), x = (dx * c - dy * s) / q.s + SW / 2, y = (dx * s + dy * c) / q.s + SH / 2; if (x < CELL.x || x > CELL.x + CELL.w) continue; for (let i = 0; i < 4; i++) if (y >= cy(i) && y <= cy(i) + CELL.h) return { i: q.k * 4 + i, s: q.s }; } return null; }
+function cellAt(p) { for (const q of places(E)) { const dx = p.x - q.x, dy = p.y - q.y, c = Math.cos(-q.r), s = Math.sin(-q.r), x = (dx * c - dy * s) / q.s + SW / 2, y = (dx * s + dy * c) / q.s + SH / 2; if (x < CELL.x || x > CELL.x + CELL.w) continue; for (let i = 0; i < 4; i++) if (y >= cy(i) && y <= cy(i) + CELL.h) return { i, s: q.s }; } return null; }
 stage.addEventListener('pointerdown', e => {
   if (e.target.closest('#del')) return; e.preventDefault(); stage.focus({ preventScroll: true }); const p = at(e); try { stage.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, p);
   const s = E.stk[selI]; if (e.target.closest('#rot')) { act = { t: 'rot', s, d: Math.hypot(p.x - s.x, p.y - s.y) || 1, a: Math.atan2(p.y - s.y, p.x - s.x), s0: s.s, a0: s.a }; return; }
@@ -356,7 +372,7 @@ $('lookS').onclick = () => look?.f && save(look.f);
 let clipRun = 0; $('look').addEventListener('close', () => clipRun++);
 $('clip').onclick = () => {
   const id = ++clipRun, [, W, H] = SIZES[E.size], k = .667, even = v => Math.round(v * k / 2) * 2, c = mk(even(W), even(H)), g = c.getContext('2d'), e = JSON.parse(JSON.stringify(E)), still = mk(W, H), top = mk(W, H); drawBase(still.getContext('2d'), e); drawTop(top.getContext('2d'), e);
-  const cells = places(e).flatMap(q => [0, 1, 2, 3].map(i => { const n = q.k * 4 + i, s = shots[n]; return { q, i, f: s.clip.map(x => tone(cropTo(turned({ src: x }, e.rot), CELL.w / 2, CELL.h / 2, e.crop[n]), filt(e), e.bright)) }; }));
+  const cells = places(e).flatMap(q => [0, 1, 2, 3].map(i => { const n = i, s = shots[n]; return { q, i, f: s.clip.map(x => tone(cropTo(turned({ src: x }, e.rot), CELL.w / 2, CELL.h / 2, e.crop[n]), filt(e), e.bright)) }; }));
   const draw = n => { g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0); g.drawImage(still, 0, 0); for (const { q, i, f } of cells) { if (f.length < 2) continue; const m = n % (f.length * 2 - 2); g.save(); g.translate(q.x, q.y); g.rotate(q.r); g.scale(q.s, q.s); g.drawImage(f[m < f.length ? m : f.length * 2 - 2 - m], CELL.x - SW / 2, cy(i) - SH / 2, CELL.w, CELL.h); g.restore(); } g.drawImage(top, 0, 0); };
   draw(0); openLook(c, null); $('lookS').textContent = '영상 만드는 중'; const type = window.MediaRecorder && c.captureStream && ['video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); let rec = null;
   if (!type) $('lookS').textContent = '이 브라우저는 영상 저장이 안 돼요'; else { const st = c.captureStream(24), out = []; rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 6e6 }); rec.ondataavailable = x => x.data.size && out.push(x.data); rec.onstop = () => { st.getTracks().forEach(t => t.stop()); if (id !== clipRun) return; look.f = new Blob(out, { type: type.split(';')[0] }); $('lookS').disabled = false; $('lookS').textContent = '영상 저장'; }; rec.start(); }

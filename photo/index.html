@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>찰칵네컷</title>
-<meta name="claude:search" content="크리스마스 니트 포토부스. 커튼을 열고 들어가 포즈 예시를 보며 여덟 컷을 자동으로 찍으면 흑백 네컷 사진 두 줄이 인화되고, 니트·눈꽃·캔디 배경지 위에 얹어 스티커로 꾸민 뒤 스토리·피드·인화 크기로 저장한다. 앨범 사진으로도 만들 수 있다. Korean life-four-cuts style Christmas photo booth and photo strip maker.">
+<meta name="claude:search" content="크리스마스 니트 포토부스. 커튼을 열고 들어가 포즈 예시를 보며 여덟 컷을 자동으로 찍고 마음에 드는 네 장을 고르면 흑백 네컷 사진이 인화되고, 니트·눈꽃·캔디 배경지 위에 얹어 스티커로 꾸민 뒤 스토리·피드·인화 크기로 저장한다. 앨범 사진으로도 만들 수 있다. Korean life-four-cuts style Christmas photo booth and photo strip maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5c0f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -82,6 +82,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
  #mon{max-width:min(100%,calc((100vh - 330px)*1.375 + 28px));min-width:380px;width:100%;margin:auto}
 }
 
+/* 고르기 */
+#pick{background-image:var(--winek);background-size:var(--ps)}#pick h2{font-size:26px}#pick>div:first-child{text-align:center}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,400px)}
+#grid button{position:relative;border:0;padding:5px;background:#fffdf8;border-radius:4px}#grid canvas{display:block;width:100%;height:auto}
+#grid [aria-pressed=true]{box-shadow:0 0 0 4px var(--gold)}#grid em{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;font:700 18px/30px "Gowun Batang",serif}
+@media(min-width:820px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,1000px);gap:16px}}
+
 /* 인화 */
 #plate{background:linear-gradient(#fbfaf6,#c9c4ba);border-radius:14px;padding:12px 44px 6px;box-shadow:0 8px 18px rgba(20,0,6,.5)}#plate h2{font-size:42px;line-height:1.05}
 #tray{width:min(100%,400px);height:min(62vh,560px);background:linear-gradient(#1c1719,#524a4a);border:14px solid #ebe7de;border-radius:24px;overflow:hidden;display:flex;justify-content:center;gap:6px;padding:0 10px;box-shadow:0 18px 36px rgba(20,0,6,.6)}
@@ -119,7 +126,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 </style>
 </head>
 <body>
-<ol id="steps" aria-label="진행 단계"><li>부스 입장</li><li>8컷 촬영</li><li>2줄 인화</li><li>배경지 고르기</li></ol>
+<ol id="steps" aria-label="진행 단계"><li>부스 입장</li><li>8컷 촬영</li><li>4장 고르기</li><li>인화</li><li>배경지 고르기</li></ol>
 <button class="pill" id="snd"></button>
 
 <main id="enter" class="scr">
@@ -144,6 +151,12 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
  <div class="pills"><button class="pill" id="out">부스 밖으로</button><button class="pill" id="gap"></button><button class="pill" id="col"></button><button class="pill" id="hideG">포즈 예시 숨기기</button><button class="pill" id="all">8포즈 미리보기</button><button class="pill" id="flip">카메라 전환</button><button class="pill" id="again">처음부터 다시</button><button class="pill" id="demo">예시로 해보기</button><button class="pill" id="up1">사진 올리기</button></div>
 </section>
 
+<section id="pick" class="scr" hidden>
+ <div><h2>네 장을 골라 주세요</h2><p id="picked" aria-live="polite"></p></div>
+ <div id="grid"></div>
+ <div class="pills"><button class="big" id="okPick">이 사진으로 인화하기</button><button class="pill" id="retake">8컷 다시 찍기</button></div>
+</section>
+
 <section id="print" class="scr" hidden>
  <div id="plate"><h2 class="script">Photos</h2></div>
  <div id="tray"></div>
@@ -161,7 +174,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
   <fieldset><legend>문구</legend><input type="text" id="cap" maxlength="24" aria-label="사진 아래 문구" placeholder="예: Merry Christmas"><input type="text" id="memo" maxlength="30" aria-label="날짜나 한 줄 메모" placeholder="날짜나 한 줄 메모"></fieldset>
   <fieldset><legend>스티커</legend><div class="st" id="sticks"></div></fieldset>
   <fieldset><legend>사진 색감</legend><div class="sw" id="filters"></div><label class="sl">밝기<input type="range" id="bright" min="-20" max="30"></label></fieldset>
-  <div class="pills"><button class="pill" id="undo">되돌리기</button><button class="pill" id="turn">사진 90도 돌리기</button></div>
+  <div class="pills"><button class="pill" id="undo">되돌리기</button><button class="pill" id="rePick">사진 다시 고르기</button><button class="pill" id="turn">사진 90도 돌리기</button></div>
   <p class="note">사진을 끌면 위치가 바뀌고, 두 손가락으로 벌리면 커져요.</p>
   <div class="save"><button class="big" id="save">사진 저장하기</button><button class="pill" id="share" hidden>공유하기</button><button class="pill" id="clip" hidden>움직이는 영상 만들기</button></div>
   <div class="pills"><button class="pill" id="re">8컷 다시 찍기</button><button class="pill" id="home">부스 입구로</button></div>
