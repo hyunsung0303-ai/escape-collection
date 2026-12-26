@@ -34,7 +34,7 @@ const ICON={
  blanket:`<svg viewBox="0 0 40 40"><path d="M6 12h28v18H6Z" fill="#c87a5a"/><path d="M6 18h28M6 24h28M14 12v18M24 12v18" stroke="#f0d0a0" stroke-width="2"/></svg>`,
  pack:`<svg viewBox="0 0 40 40"><rect x="10" y="8" width="20" height="26" rx="4" fill="#ff8a5a"/><path d="M14 16q6-5 12 0M14 22q6-5 12 0" stroke="#fff" stroke-width="2" fill="none"/></svg>`,
  light:`<svg viewBox="0 0 40 40"><rect x="8" y="16" width="20" height="10" rx="3" fill="#3a4050"/><path d="M28 14l8-4v22l-8-4Z" fill="#ffe46a"/></svg>`};
-const ITEM={key:['차 키','소연이 차 키. 열쇠고리에 작은 별이 달려 있다.'],phone:['휴대폰','현성 씨와의 대화방, 그리고 펜션 예약 문자.'],card:['현성 씨 사원증','"구현성 · 1993. 11. 07". 사진 속 현성 씨가 어색하게 웃고 있다.'],
+const ITEM={key:['차 키','소연이 차 키. 열쇠고리에 작은 별이 달려 있다.'],phone:['휴대폰','현성 씨와의 대화방, 그리고 펜션 예약 문자.'],card:['현성 씨 사원증','"구현성 · 입사일 1월 9일". 사진 속 현성 씨가 어색하게 웃고 있다.'],
  torch:['토치','부탄가스 토치. 숯에 불 붙일 때.'],coal:['숯 한 봉지','참숯 3kg. 착화제가 같이 들어 있다.'],meat:['목살','두툼한 목살 두 덩이. 두께 2cm.'],soju:['초록 병 소주','현성 씨가 챙겨 온 초록 병 소주 한 병. 나는 오늘 운전 끝!'],
  bucket:['물 양동이','물이 가득. 불꽃놀이의 기본.'],fire:['손 폭죽','사장님이 맡겨 둔 작은 손 폭죽 네 개.'],lighter:['라이터','펜션 창고에서 빌린 긴 라이터.'],bino:['쌍안경','현성 씨 아버지가 쓰시던 쌍안경. 양쪽 눈 도수 링이 있다.'],
  blanket:['담요','두툼한 담요. 차 트렁크에 넣어 둔 것.'],pack:['핫팩','흔들면 따끈해지는 핫팩 두 개.'],light:['손전등','휴대폰보다 밝은 펜션 손전등.']};
@@ -115,16 +115,16 @@ window.ROOM({id:'yw',key:'yw-v1',name:'영월, 별이 쏟아지는 밤',font:'"G
    case 'memo2':f.memo2=1;A.msg('사장님 쪽지: "…불은 토치로, 부채질은 그다음! 하얀 재가 앉으면 고기 올리기."');break;
    case 'grill':if(f.meat)return A.msg('지글지글. 목살이 완벽하게 익었다.');if(f.lit){if(!A.has('meat'))return A.msg('불은 준비됐다. 고기는 아이스박스에!');return A.pz('grill')}if(!A.has('coal')||!A.has('torch'))return A.msg('그릴이 비어 있다. 숯과 토치가 필요하다.');A.pz('fire');break;
    case 'thick':f.thick=1;A.msg(X()?'영수증: "목살 20mm". 뒷면 "1cm당 한 면 3분, 한 번만 뒤집고, 1분 레스팅".':'영수증: "목살 2cm". 뒷면 "1cm당 앞뒤 각 3분".');break;
-   case 'bag2':if(A.has('card')||f.card2)return A.msg('현성 씨 가방. 여벌 니트가 들어 있다.');f.card2=1;A.give('card');A.msg('가방 옆주머니에서 현성 씨 사원증이 툭.');break;
+   case 'bag2':if(A.has('card')||f.card2)return A.msg('현성 씨 가방. 여벌 니트가 들어 있다.');f.card2=1;A.give('card');A.msg('가방 옆주머니에서 현성 씨 사원증이 툭. "입사일 1월 9일".');break;
    case 'ice2b':if(f.ice2)return A.msg('아이스박스. 얼음만 남았다.');A.pz('ice2');break;
    case 'table':if(f.soju)return A.msg('평상 위에 초록 병 소주와 잔 두 개.');if(!A.has('soju'))return A.msg('평상. 앉을 준비 완료. 마실 게 없네?');if(!f.meat)return A.msg('고기가 먼저다!');A.take('soju');f.soju=1;A.msg('초록 병 소주와 잔 두 개를 올렸다.');break}},
   pz:{door2:{type:'pad',title:'104호 현관 도어락',desc:'네 자리를 누르세요.',ans:[8,1,0,2],bad:'"삐빅." 다시!',ok(f,A){f.door=1;A.msg('띠리릭! 104호 오픈. 짐을 내려놓고 마당으로.')}},
    fire:{type:'seq',title:'숯불 붙이기',desc:'순서대로 누르세요.',opts:['부채질','숯 피라미드 쌓기','고기 올리기','토치로 불 붙이기','착화제 끼우기'],ans:[1,4,3,0,2],bad:'연기만 폴폴… 순서가 틀렸다.',ok(f,A){f.lit=1;A.take('coal');A.take('torch');A.msg('타닥타닥. 숯이 하얗게 달아올랐다!')}},
    grill:{type:'pad',title:'고기 타이머',desc:'총 몇 분 구울까요?',get ans(){return X()?[1,3]:[1,2]},bad:'"…덜 익었는데요?" 현성 씨가 웃는다. 다시!',ok(f,A){f.meat=1;A.take('meat');A.msg('지글지글. 겉은 바삭, 속은 촉촉!')}},
-   ice2:{type:'wheel',chars:'0123456789',title:'아이스박스 다이얼',desc:'현성 씨가 채워 둔 네 자리 자물쇠. "내 생일이에요~"',ans:['1','1','0','7'],bad:'철컥. 안 열린다.',ok(f,A){f.ice2=1;A.give('meat');A.give('soju');A.msg('딸깍! 목살과 초록 병 소주 한 병!')}}},
+   ice2:{type:'wheel',chars:'0123456789',title:'아이스박스 다이얼',desc:'현성 씨가 채워 둔 네 자리 자물쇠. "내 입사일이에요~"',ans:['0','1','0','9'],bad:'철컥. 안 열린다.',ok(f,A){f.ice2=1;A.give('meat');A.give('soju');A.msg('딸깍! 목살과 초록 병 소주 한 병!')}}},
   win:f=>f.soju,
   goal:(f,A)=>`104호 ${f.door?'✓':''} · 숯불 ${f.lit?'✓':''} · 고기 ${f.meat?'✓':''} · 건배 ${f.soju?'✓':''}`,
-  hint:(f,A)=>!f.door?(X()?'MMXVIII = 2018 → 거꾸로 8102.':'간판 2018 → 거꾸로 8102.'):!f.lit?'안내판 + 사장님 쪽지: 피라미드 → 착화제 → 토치 → 부채질 → 고기.':!f.ice2?'평상 탭의 현성 씨 가방에서 사원증을 찾으세요. 생일 11월 7일 → 1107.':!f.meat?(X()?'2cm × 3분 × 2면 + 레스팅 1분 = 13분.':'2cm × 3분 × 앞뒤 2면 = 12분.'):'평상 탭에 초록 병 소주를 올리세요.'},
+  hint:(f,A)=>!f.door?(X()?'MMXVIII = 2018 → 거꾸로 8102.':'간판 2018 → 거꾸로 8102.'):!f.lit?'안내판 + 사장님 쪽지: 피라미드 → 착화제 → 토치 → 부채질 → 고기.':!f.ice2?'평상 탭의 현성 씨 가방에서 사원증을 찾으세요. 입사일 1월 9일 → 0109.':!f.meat?(X()?'2cm × 3분 × 2면 + 레스팅 1분 = 13분.':'2cm × 3분 × 앞뒤 2면 = 12분.'):'평상 탭에 초록 병 소주를 올리세요.'},
  3:{name:'불꽃놀이',tabs:['마당','창고','개울가'],sky:'night',fl:'#3a4030',mt:1,sec:[2,300,120],
   intro:['밤 8시. 사장님 문자: "창고에 손 폭죽 맡겨 놨어요. 마당에서만! 안전 수칙 꼭 지키기~"','현성 씨가 벌써 신났다.'],
   end:['20:40, 하늘에 핀 꽃','빨강, 노랑, 초록, 파랑. 작은 불꽃이 차례로 하늘을 수놓았다. 현성 씨가 "소원 빌어요!" 했다. 다 쓴 폭죽은 양동이 물속에 쏙.'],
