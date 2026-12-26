@@ -210,7 +210,8 @@ function places(e) { const [, W, H] = SIZES[e.size], both = e.strip === 'two'; l
 function drawBase(g, e) { const [, W, H] = SIZES[e.size], one = strip(e); PAPERS.find(p => p.id === e.paper).draw(g, W, H); for (const p of places(e)) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s); g.shadowColor = 'rgba(30,5,10,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.drawImage(one, -SW / 2, -SH / 2); g.restore(); } }
 function drawTop(g, e) { for (const s of e.stk) { g.save(); g.translate(s.x, s.y); g.rotate(s.a); g.drawImage(stkImg[s.k], -s.s / 2, -s.s / 2, s.s, s.s); g.restore(); } }
 function compose(e) { const c = mk(SIZES[e.size][1], SIZES[e.size][2]), g = c.getContext('2d'); drawBase(g, e); drawTop(g, e); return c; }
-const fonts = async () => { try { await Promise.all([document.fonts.load('40px "Great Vibes"', (E.cap || '') + SEASON.cap), document.fonts.load('40px "Nanum Pen Script"', (E.cap || '') + (E.memo || '') + today())]); } catch (_) {} };
+// 인터넷이 느려도 글꼴을 2.5초 넘게 기다리지 않는다
+const fonts = async () => { try { await Promise.race([new Promise(r => setTimeout(r, 2500)), Promise.all([document.fonts.load('40px "Great Vibes"', (E.cap || '') + SEASON.cap), document.fonts.load('40px "Nanum Pen Script"', (E.cap || '') + (E.memo || '') + today())])]); } catch (_) {} };
 
 /* ───────── 화면 ───────── */
 const SCR = ['enter', 'shoot', 'pick', 'print', 'paper'];
@@ -357,6 +358,7 @@ async function printOut() {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; setTimeout(() => $('toPaper').hidden = false, calm ? 0 : 4300);
 }
 $('toPaper').onclick = () => openPaper();
+document.fonts?.addEventListener?.('loadingdone', () => where === 'paper' && paint());
 function openPaper() { show('paper'); selI = -1; $('rePick').hidden = pool.length <= CUT; $('filters').textContent = ''; for (const f of FILTERS) chip($('filters'), f.id, f.name, tone(cropTo(shots[0].src, 150, 110), f, 0), () => { snap(); E.filter = f.id; sync(); paint(); }); sync(); fit(); paint(); }
 
 /* ───────── 배경지·꾸미기 ───────── */

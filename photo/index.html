@@ -128,6 +128,23 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(92vw,560px);max-height
 dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 #list,#poses{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}#list button{border:0;background:none;padding:0}#list img,#poses canvas{display:block;width:100%;height:auto;box-shadow:0 4px 10px rgba(60,20,20,.35)}#poses div{text-align:center;font-size:14px}
 #big{display:grid;place-items:center}#big img,#big canvas{max-width:100%;max-height:60vh;box-shadow:0 4px 14px rgba(60,20,20,.4)}
+@media(max-width:359px){#guide .nx{display:none!important}}
+/* 가로로 눕힌 휴대폰: 카메라를 왼쪽에 크게, 나머지는 오른쪽에 */
+@media(orientation:landscape) and (max-height:560px){
+ #steps,#ptitle,#plate{display:none}
+ .scr{padding-left:calc(96px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
+ #enter,#print{flex-direction:row;padding-right:110px}#enter .pills{flex-direction:column}#inapp{margin:0;width:200px}#ver{position:absolute;right:16px;bottom:10px}
+ #booth{width:min(100%,430px);gap:8px;padding:10px}#sign{padding:6px}#sign h1{font-size:34px}#sign p{display:none}#samp{padding:8px;gap:4px}#samp canvas{width:auto;height:calc(100dvh - 190px);max-height:270px}#door{min-height:0}
+ #shoot{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:8px 16px;align-items:start;padding-top:12px;padding-bottom:12px}
+ #set,#set.nog{display:contents}
+ #mon{grid-column:1;grid-row:1/5;width:min(50vw,calc((100dvh - 68px)*1.375 + 28px));min-width:0;max-width:none;margin:0;align-self:start}
+ #guide,#no,#roll,#shoot .pills{grid-column:2;width:100%}
+ #guide{order:0;margin-top:52px;flex-direction:row;background:rgba(61,8,18,.92);color:var(--cream);border-radius:14px;transform:none;text-align:left;padding:8px}#guide small{color:var(--gold)}#guide canvas{width:64px;height:64px}#guide .nx{display:none}
+ #set.nog~#no{margin-top:52px}#no{font-size:15px}#roll{gap:4px}#shoot .pills{justify-content:flex-start}#shoot .pill{padding:6px 12px;font-size:14px}
+ #pick{padding-top:12px}#pick .pills{position:sticky;bottom:8px}#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,640px)}
+ #tray{height:calc(100dvh - 24px);width:min(100%,330px)}
+ #paper{padding:0;grid-template-rows:none;grid-template-columns:minmax(0,1fr) 54%}#room{padding:8px 0 8px 84px}#ctl{padding:58px 18px 20px}#back,#snd{top:8px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -145,7 +162,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
   <button id="door" aria-label="커튼 열고 부스로 들어가기"><span class="floor"></span><span class="cur l"></span><span class="cur r"></span><span class="rail"></span><span class="lab"><b class="big" style="padding:9px 24px">들어가기</b><span>커튼을 누르면 열려요</span></span></button>
  </div>
  <div class="pills"><button class="pill" id="up0">사진 올려서 만들기</button><button class="pill" id="albB" hidden>내 사진첩</button></div>
- <p id="ver">버전 9</p>
+ <p id="ver">버전 10</p>
 </main>
 
 <section id="shoot" class="scr" hidden>
@@ -198,6 +215,6 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 <dialog id="album"><h2>내 사진첩</h2><div id="list"></div><p class="note" style="margin-top:12px">이 브라우저에만 보관돼요. 오래 간직할 사진은 꼭 저장해 주세요.</p><div class="pills"><button class="big" data-x>닫기</button></div></dialog>
 <dialog id="look"><div id="big"></div><div class="pills"><button class="pill" data-x>닫기</button><button class="pill" id="lookD">지우기</button><button class="big" id="lookS">저장</button></div><p class="note" style="margin-top:12px" id="lookN">저장이 안 되면 위 사진을 길게 눌러 저장해 주세요.</p></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="booth.js?v=9"></script>
+<script src="booth.js?v=10"></script>
 </body>
 </html>
