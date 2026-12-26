@@ -55,6 +55,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #door .lab{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;transition:opacity .3s}#door .lab span{color:#fff;font-size:15px;text-shadow:0 1px 4px #000}
 #door.open .lab{opacity:0}
 
+#inapp{background:#fffaf0;color:var(--ink);border-radius:14px;padding:12px 16px;width:min(100%,460px);margin-top:48px;display:grid;gap:10px;text-align:center}
+
 /* 촬영 */
 #shoot{gap:12px;justify-content:flex-start}
 #ptitle{text-align:center;min-height:62px;padding:0 60px}#ptitle h2{font:400 40px/1 "Nanum Pen Script",cursive}
@@ -130,6 +132,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 <button class="pill" id="snd"></button>
 
 <main id="enter" class="scr">
+ <div id="inapp" hidden><p>여기서는 카메라와 저장이 막힐 수 있어요. 크롬이나 사파리로 열어 주세요.</p><button class="big" id="openOut">다른 브라우저로 열기</button></div>
  <div id="booth">
   <div id="sign"><h1 class="script">Photobooth</h1><p>찰칵네컷</p></div>
   <div id="bulbs" aria-hidden="true"></div>
@@ -187,7 +190,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 <dialog id="ask"><h2>지금 사진을 지울까요?</h2><p>찍은 사진과 꾸민 내용이 사라져요.</p><div class="pills"><button class="pill" id="askN">계속 꾸미기</button><button class="big" id="askY">지우고 이동</button></div></dialog>
 <dialog id="poseD"><h2>여덟 가지 포즈</h2><div id="poses"></div><div class="pills"><button class="big" data-x>닫기</button></div></dialog>
 <dialog id="album"><h2>내 사진첩</h2><div id="list"></div><p class="note" style="margin-top:12px">이 브라우저에만 보관돼요. 오래 간직할 사진은 꼭 저장해 주세요.</p><div class="pills"><button class="big" data-x>닫기</button></div></dialog>
-<dialog id="look"><div id="big"></div><div class="pills"><button class="pill" data-x>닫기</button><button class="pill" id="lookD">지우기</button><button class="big" id="lookS">저장</button></div><p class="note" style="margin-top:12px" id="lookN">사진을 길게 눌러서 저장할 수도 있어요.</p></dialog>
+<dialog id="look"><div id="big"></div><div class="pills"><button class="pill" data-x>닫기</button><button class="pill" id="lookD">지우기</button><button class="big" id="lookS">저장</button></div><p class="note" style="margin-top:12px" id="lookN">저장이 안 되면 위 사진을 길게 눌러 저장해 주세요.</p></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="booth.js"></script>
 </body>

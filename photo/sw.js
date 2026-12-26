@@ -1,5 +1,5 @@
 // 찰칵네컷 오프라인 저장. 같은 주소의 방탈출 게임 저장소(esc-*)는 건드리지 않는다.
-const V = 'fourcut-4', FONTS = 'fourcut-fonts';
+const V = 'fourcut-5', FONTS = 'fourcut-fonts';
 const CORE = ['./', 'index.html', 'booth.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fourcut-') && k !== V && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
