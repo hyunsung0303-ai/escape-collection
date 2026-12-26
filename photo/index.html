@@ -33,9 +33,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .big:active{transform:translateY(2px)}button:disabled{opacity:.5;cursor:default}
 .pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #snd{position:fixed;right:12px;top:calc(10px + var(--t));z-index:5}
-#steps{position:fixed;left:12px;top:calc(10px + var(--t));z-index:5;display:flex;gap:4px;margin:0;padding:4px;list-style:none;border-radius:99px;background:rgba(61,8,18,.9);font-size:14px}
+#back{position:fixed;left:12px;top:calc(10px + var(--t));z-index:5}
+#steps{position:fixed;left:104px;top:calc(10px + var(--t));z-index:5;display:flex;gap:4px;margin:0;padding:4px;list-style:none;border-radius:99px;background:rgba(61,8,18,.9);font-size:14px}
 #steps li{padding:5px 12px;border-radius:99px}#steps li[aria-current]{background:var(--red);font-weight:700}
-@media(max-width:819px){#steps{display:none}}
+@media(max-width:819px){#steps{display:none}#pick,#print{padding-top:calc(64px + var(--t))}}
 
 /* 부스 */
 #booth{width:min(100%,460px);padding:14px;border-radius:20px;background:repeating-linear-gradient(91deg,rgba(50,20,0,.13) 0 2px,transparent 2px 9px,rgba(255,220,160,.07) 9px 11px,transparent 11px 19px),linear-gradient(#a5672f,#7a451a);box-shadow:inset 0 2px 0 #d39a5c,inset 0 0 0 3px #633410,0 20px 40px rgba(20,0,6,.6);display:grid;grid-template-columns:31% 1fr;gap:12px}
@@ -89,6 +90,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,400px)}
 #grid button{position:relative;border:0;padding:5px;background:#fffdf8;border-radius:4px}#grid canvas{display:block;width:100%;height:auto}
 #grid [aria-pressed=true]{box-shadow:0 0 0 4px var(--gold)}#grid em{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;font:700 18px/30px "Gowun Batang",serif}
+@media(max-width:819px){#pick .pills{position:sticky;bottom:calc(8px + var(--b));flex-wrap:nowrap}#pick .big{padding:12px 20px;font-size:17px}#pick .pill{white-space:nowrap}}
 @media(min-width:820px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,1000px);gap:16px}}
 
 /* 인화 */
@@ -130,6 +132,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 <body>
 <ol id="steps" aria-label="진행 단계"><li>부스 입장</li><li>8컷 촬영</li><li>4장 고르기</li><li>인화</li><li>배경지 고르기</li></ol>
 <button class="pill" id="snd"></button>
+<button class="pill" id="back" hidden><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 1.500L2 7l5.500 5.500"/></svg> 이전</button>
 
 <main id="enter" class="scr">
  <div id="inapp" hidden><p>여기서는 카메라와 저장이 막힐 수 있어요. 크롬이나 사파리로 열어 주세요.</p><button class="big" id="openOut">다른 브라우저로 열기</button></div>
@@ -151,7 +154,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
  </div>
  <p id="no"></p>
  <div id="roll"></div>
- <div class="pills"><button class="pill" id="out">부스 밖으로</button><button class="pill" id="gap"></button><button class="pill" id="col"></button><button class="pill" id="hideG">포즈 예시 숨기기</button><button class="pill" id="all">8포즈 미리보기</button><button class="pill" id="flip">카메라 전환</button><button class="pill" id="again">처음부터 다시</button><button class="pill" id="demo">예시로 해보기</button><button class="pill" id="up1">사진 올리기</button></div>
+ <div class="pills"><button class="pill" id="redo">방금 컷 다시</button><button class="pill" id="gap"></button><button class="pill" id="col"></button><button class="pill" id="hideG">포즈 예시 숨기기</button><button class="pill" id="all">8포즈 미리보기</button><button class="pill" id="flip">카메라 전환</button><button class="pill" id="again">처음부터 다시</button><button class="pill" id="demo">예시로 해보기</button><button class="pill" id="up1">사진 올리기</button></div>
 </section>
 
 <section id="pick" class="scr" hidden>
@@ -187,7 +190,7 @@ dialog h2{margin-bottom:12px}dialog .pills{margin-top:14px}
 
 <input class="file" type="file" id="files" accept="image/*" multiple tabindex="-1" aria-hidden="true">
 <input class="file" type="file" id="one" accept="image/*" capture="user" tabindex="-1" aria-hidden="true">
-<dialog id="ask"><h2>지금 사진을 지울까요?</h2><p>찍은 사진과 꾸민 내용이 사라져요.</p><div class="pills"><button class="pill" id="askN">계속 꾸미기</button><button class="big" id="askY">지우고 이동</button></div></dialog>
+<dialog id="ask"><h2>지금 사진을 지울까요?</h2><p>찍은 사진과 꾸민 내용이 사라져요.</p><div class="pills"><button class="pill" id="askN">계속하기</button><button class="big" id="askY">지우고 이동</button></div></dialog>
 <dialog id="poseD"><h2>여덟 가지 포즈</h2><div id="poses"></div><div class="pills"><button class="big" data-x>닫기</button></div></dialog>
 <dialog id="album"><h2>내 사진첩</h2><div id="list"></div><p class="note" style="margin-top:12px">이 브라우저에만 보관돼요. 오래 간직할 사진은 꼭 저장해 주세요.</p><div class="pills"><button class="big" data-x>닫기</button></div></dialog>
 <dialog id="look"><div id="big"></div><div class="pills"><button class="pill" data-x>닫기</button><button class="pill" id="lookD">지우기</button><button class="big" id="lookS">저장</button></div><p class="note" style="margin-top:12px" id="lookN">저장이 안 되면 위 사진을 길게 눌러 저장해 주세요.</p></dialog>

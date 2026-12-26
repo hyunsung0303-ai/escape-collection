@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`; };
+const inClaude = !!window.claude?.use;
 const KO = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
 
 /* ───────── 니트 무늬: 코 하나하나를 V자로 그린다 ───────── */
@@ -195,7 +196,29 @@ const fonts = async () => { try { await Promise.all([document.fonts.load('40px "
 
 /* ───────── 화면 ───────── */
 const SCR = ['enter', 'shoot', 'pick', 'print', 'paper'];
-function show(id) { where = id; SCR.forEach((s, i) => { $(s).hidden = s !== id; const li = $('steps').children[i]; s === id ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); }); if (id !== 'shoot') stopCam(); scrollTo(0, 0); }
+function show(id) { where = id; SCR.forEach((s, i) => { $(s).hidden = s !== id; const li = $('steps').children[i]; s === id ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); }); if (id !== 'shoot') stopCam(); $('back').hidden = id === 'enter'; if ($('ask').open) $('ask').close(); scrollTo(0, 0); syncNav(); }
+
+/* ───────── 이전 단계로 ─────────
+   화면이 한 단계 나아갈 때마다 방문 기록도 하나씩 쌓아서, 휴대폰의 뒤로 가기가 '이전' 버튼과 똑같이 움직인다. */
+let fromCam = true, depth = 0, skip = false;
+function back() {
+  const redoPhotos = () => ask(fromCam ? openCam : entrance);
+  if (where === 'shoot') return shots.length ? ask(entrance) : entrance();
+  if (where === 'pick') return redoPhotos();
+  if (pool.length <= CUT) return redoPhotos();
+  edited = where === 'paper'; showPick();
+}
+function syncNav() {
+  if (inClaude || skip) return; const want = SCR.indexOf(where);
+  try { while (depth < want) history.pushState({ d: ++depth }, ''); if (depth > want) { skip = true; history.go(want - depth); depth = want; setTimeout(() => { if (skip) { skip = false; syncNav(); } }, 600); } } catch (_) {}
+}
+addEventListener('popstate', e => {
+  depth = e.state?.d || 0; if (skip) { skip = false; return syncNav(); }
+  if (where === 'enter' || depth >= SCR.indexOf(where)) return syncNav();
+  const open = document.querySelector('dialog[open]'); if (open) { open.close(); return syncNav(); }
+  back();
+});
+$('back').onclick = () => back();
 let tT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('toast').hidden = true, 3000); }
 function seg(box, items, get, set) { const bs = items.map(([v, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { set(v); d(); }; box.append(b); return [v, b]; }); const d = () => bs.forEach(([v, b]) => b.setAttribute('aria-pressed', v === get())); return d; }
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -216,7 +239,7 @@ const jingle = () => { let t = 0; for (const [f, d] of [[659, 1], [659, 1], [659
 const sndD = () => $('snd').textContent = cfg.sound ? '소리 켬' : '소리 끔'; sndD(); $('snd').onclick = () => { cfg.sound = !cfg.sound; keep(); sndD(); };
 
 /* ───────── 촬영 ───────── */
-let stream = null, run = 0, req = 0, ring = [], ringT = 0, busy = false;
+let stream = null, run = 0, req = 0, ring = [], ringT = 0, busy = false, redo = false;
 function stopCam() { run++; req++; busy = false; clearInterval(ringT); ring = []; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('cam').srcObject = null; $('mon').classList.remove('live'); }
 function ui() {
   const i = Math.min(shots.length, N - 1), nx = i + 1 < N;
@@ -225,7 +248,7 @@ function ui() {
   if (nx) { const b = document.createElement('div'); b.className = 'nx'; b.innerHTML = `<div><small>다음</small><span>${POSES[i + 1][0]}</span></div>`; b.append(poseImg(i + 1, 100)); G.append(b); }
   $('roll').replaceChildren(...Array.from({ length: N }, (_, k) => { const s = document.createElement('span'); if (shots[k]) { const t = cropTo(shots[k].src, 100, 100); s.style.backgroundImage = `url(${(cfg.mono ? tone(t, FILTERS[0], 0) : t).toDataURL('image/jpeg', .7)})`; } else s.textContent = k + 1; if (k === shots.length) s.className = 'now'; return s; }));
   $('gap').textContent = `간격 ${cfg.gap}초`; $('col').textContent = cfg.mono ? '흑백으로 찍는 중' : '컬러로 찍는 중'; $('hideG').textContent = cfg.guide ? '포즈 예시 숨기기' : '포즈 예시 보기'; $('view').classList.toggle('mono', cfg.mono);
-  for (const b of ['all', 'gap', 'demo', 'up1', 'flip']) $(b).hidden = busy; $('again').hidden = !busy;
+  for (const b of ['all', 'gap', 'demo', 'up1', 'flip']) $(b).hidden = busy; $('again').hidden = !busy; $('redo').hidden = !busy && !shots.length; $('redo').disabled = !shots.length;
 }
 const veil = (why, hint, go, nat) => { $('go').className = nat ? 'pill' : 'big'; $('native').className = nat ? 'big' : 'pill'; $('go').style.order = nat ? 3 : 0; $('hint').style.order = nat ? 4 : 0; $('enough').style.order = 2; $('enough').hidden = !nat || !shots.length; $('native').textContent = shots.length ? `다음 컷 찍기 (${shots.length}/${N})` : '휴대폰 카메라로 찍기'; $('veil').hidden = false; $('why').textContent = why; $('hint').textContent = hint; $('go').textContent = go; $('native').hidden = !nat; $('cnt').textContent = ''; $('prog').style.width = 0; };
 const ready = () => veil('', `포즈 예시를 보면서 ${cfg.gap}초마다 여덟 장을 찍고, 마음에 드는 네 장을 골라요`, '촬영 시작하기');
@@ -246,25 +269,29 @@ async function openCam() {
 function noCam(e) { stopCam(); shots = []; ui(); $('go').disabled = false; veil(e.name === 'NotFoundError' ? '연결된 카메라를 찾지 못했어요.' : e.name === 'NotReadableError' ? '다른 앱이 카메라를 쓰고 있는지 확인해 주세요.' : '이 앱에서는 화면 속 카메라를 켤 수 없어요. 대신 휴대폰 카메라로 찍어 주세요.', '한 컷 찍을 때마다 다음 포즈가 나와요. 앨범 사진은 아래 사진 올리기로 넣을 수 있어요.', '카메라 다시 켜기', true); }
 function grab(max) { const v = $('cam'), s = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = mk(v.videoWidth * s, v.videoHeight * s), g = c.getContext('2d'); if (cfg.front) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, 0, 0, c.width, c.height); return c; }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const pauseFor = async () => { const a = performance.now(); await wait(80); return performance.now() - a; }; // 확인 창이 떠 있는 동안 시간을 멈춘다
 async function session(demo) {
-  const id = ++run; shots = []; ring = []; busy = true; $('veil').hidden = true; ui(); $('fake').hidden = !demo;
+  const id = ++run; shots = []; ring = []; busy = true; redo = false; $('veil').hidden = true; ui(); $('fake').hidden = !demo;
   while (id === run && shots.length < N) {
-    const n = shots.length, dur = (demo ? 1.1 : cfg.gap) * 1000, t0 = performance.now(); let last = -1;
+    if (redo) { redo = false; shots.pop(); ui(); }
+    const n = shots.length, dur = (demo ? 1.1 : cfg.gap) * 1000; let last = -1, t0 = performance.now();
     for (let t = 0; t < dur; t = performance.now() - t0) {
-      if (id !== run) return; const left = Math.ceil((dur - t) / 1000 - .01); if (left !== last) { last = left; $('cnt').textContent = left; note(left === 1 ? 990 : 700, 0, .1); }
+      if (id !== run) return; if (redo) break; if ($('ask').open) { t0 += await pauseFor(); continue; } const left = Math.ceil((dur - t) / 1000 - .01); if (left !== last) { last = left; $('cnt').textContent = left; note(left === 1 ? 990 : 700, 0, .1); }
       $('prog').style.width = t / dur * 100 + '%'; if (demo) $('fake').getContext('2d').drawImage(cropTo(poseShot(n, t / 300, 528), 528, 384), 0, 0);
       await wait(demo ? 60 : 40);
     }
-    if (id !== run) return; if (!demo && !$('cam').videoWidth) { await wait(200); continue; }
+    if (id !== run) return; if (redo) continue; if (!demo && !$('cam').videoWidth) { await wait(200); continue; }
     const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); noise(.08, .5); noise(.08, .4, .1);
-    shots.push(demo ? poseFull(n) : { src: grab(1920), clip: ring.slice() }); ring = []; if (shots.length < N) ui();
+    shots.push(demo ? poseFull(n) : { src: grab(1920), clip: ring.slice() }); ring = []; ui(); if (shots.length === N) await wait(1200); // 마지막 컷도 다시 찍을 틈
+    if (redo || $('ask').open) { while ($('ask').open && id === run) await wait(80); if (redo && id === run) { redo = false; shots.pop(); ui(); } }
   }
-  if (id === run) { $('cnt').textContent = ''; $('prog').style.width = 0; await wait(500); if (id === run) openPick(shots); }
+  if (id === run) { $('cnt').textContent = ''; $('prog').style.width = 0; if (id === run) openPick(shots); }
 }
 $('go').onclick = () => { audio(); stream ? session(false) : openCam(); };
 $('demo').onclick = () => { audio(); session(true); };
 $('again').onclick = () => { run++; busy = false; shots = []; $('fake').hidden = true; ui(); stream ? ready() : openCam(); };
-$('out').onclick = entrance;
+// 방금 찍은 한 장만 지우고 같은 포즈를 다시 찍는다
+$('redo').onclick = () => { if (!shots.length) return; if (busy) redo = true; else { shots.pop(); ui(); nextNative(); } };
 $('gap').onclick = () => { cfg.gap = { 3: 5, 5: 7, 7: 10, 10: 3 }[cfg.gap] || 7; keep(); ui(); if (stream) ready(); };
 $('col').onclick = () => { cfg.mono = !cfg.mono; keep(); ui(); };
 $('hideG').onclick = () => { cfg.guide = !cfg.guide; keep(); ui(); };
@@ -278,10 +305,10 @@ function load(file) {
 }
 async function files(list) { const got = []; let bad = 0; for (const f of [...list].slice(0, 20)) try { got.push(await load(f)); } catch (_) { bad++; } if (bad) toast(`${bad}장은 열 수 없는 형식이에요. JPG나 PNG로 골라 주세요.`); return got; }
 for (const b of ['up0', 'up1']) $(b).onclick = () => { audio(); $('files').value = ''; $('files').click(); };
-$('files').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; if (where === 'shoot') stopCam(); if (g.length < CUT) toast(`${g.length}장으로 네 컷을 채웠어요.`); openPick(g); };
+$('files').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; if (where === 'shoot') stopCam(); if (g.length < CUT) toast(`${g.length}장으로 네 컷을 채웠어요.`); openPick(g, false); };
 // 4장보다 많으면 고르고, 딱 맞거나 모자라면 바로 인화한다
-function openPick(all) {
-  pool = all.slice(); picks = []; if (pool.length <= CUT) { shots = Array.from({ length: CUT }, (_, i) => ({ ...pool[i % pool.length] })); return printOut(); } showPick();
+function openPick(all, cam = true) {
+  pool = all.slice(); picks = []; fromCam = where === 'shoot' && cam; if (pool.length <= CUT) { shots = Array.from({ length: CUT }, (_, i) => ({ ...pool[i % pool.length] })); return printOut(); } showPick();
 }
 function showPick() {
   show('pick'); $('grid').replaceChildren(...pool.map((s, i) => {
@@ -292,11 +319,12 @@ function showPick() {
 function mark() { [...$('grid').children].forEach((b, i) => { const k = picks.indexOf(pool[i]); b.setAttribute('aria-pressed', k >= 0); b.querySelector('em')?.remove(); if (k >= 0) { const e = document.createElement('em'); e.textContent = k + 1; b.append(e); } }); $('picked').textContent = `${picks.length} / ${CUT}장 골랐어요. 누른 순서대로 들어가요.`; $('okPick').disabled = picks.length !== CUT; }
 let edited = false; // 배경지 화면에서 다시 고르러 왔으면 꾸민 내용을 남긴다
 $('okPick').onclick = () => { if (picks.length !== CUT) return; const old = shots; shots = picks.slice(); if (!edited) return printOut(); shots.forEach((s, i) => { if (old[i] !== s) E.crop[i] = { x: 0, y: 0, z: 1 }; }); hist = []; cache = []; openPaper(); };
-$('rePick').onclick = () => { edited = true; showPick(); };
+$('rePick').onclick = () => back();
 $('retake').onclick = () => ask(openCam);
 $('enough').onclick = () => openPick(shots);
 $('native').onclick = () => { audio(); if (!stream) req++; $('one').value = ''; $('one').click(); };
-$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return openPick(shots); ui(); veil(`${shots.length}컷 찍었어요. 다음 포즈: ${POSES[shots.length][0]}`, '', '카메라 다시 켜기', true); $('go').disabled = false; };
+$('one').onchange = async e => { const g = await files(e.target.files); if (!g.length) return; shots.push(...g); if (shots.length >= N) return openPick(shots); ui(); nextNative(); };
+function nextNative() { veil(shots.length ? `${shots.length}컷 찍었어요. 다음 포즈: ${POSES[shots.length][0]}` : `첫 포즈: ${POSES[0][0]}`, '', '카메라 다시 켜기', true); $('go').disabled = false; }
 
 /* ───────── 인화 ───────── */
 async function printOut() {
@@ -350,11 +378,11 @@ stage.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { pts.delete(e.pointerId); act = null; });
 stage.addEventListener('wheel', e => { const c = cellAt(at(e)); if (!c || selI >= 0) return; e.preventDefault(); const k = E.crop[c.i]; k.z = clamp(k.z * (e.deltaY < 0 ? 1.06 : .94), 1, 3); paint(); }, { passive: false });
 stage.addEventListener('keydown', e => { const s = E.stk[selI]; if (!s) return; const m = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key]; if (m) { snap(); s.x += m[0]; s.y += m[1]; } else if (e.key === '+' || e.key === '=') { snap(); s.s *= 1.1; } else if (e.key === '-') { snap(); s.s *= .9; } else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target === stage) return drop(); else return; e.preventDefault(); paint(false); });
-let leave = null; const ask = f => { leave = f; $('ask').showModal(); }; $('askN').onclick = () => $('ask').close(); $('askY').onclick = () => { $('ask').close(); leave(); };
+let leave = null; const ask = f => { leave = f; $('ask').showModal(); }; $('ask').addEventListener('close', () => syncNav()); $('askN').onclick = () => $('ask').close(); $('askY').onclick = () => { $('ask').close(); leave(); };
 $('re').onclick = () => ask(openCam); $('home').onclick = () => ask(entrance);
 
 /* ───────── 저장 ───────── */
-const inClaude = !!window.claude?.use; let dl = null; if (inClaude) window.claude.use('downloads').then(d => dl = d).catch(() => {});
+let dl = null; if (inClaude) window.claude.use('downloads').then(d => dl = d).catch(() => {});
 const blobOf = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', .95));
 // 파일 이름은 영문만 쓴다: 한글이면 일부 기기에서 이름과 확장자가 통째로 사라져 열리지 않는다
 const name = f => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `photobooth_${today().replace(/\./g, '')}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${f.type.includes('mp4') ? 'mp4' : f.type.includes('webm') ? 'webm' : 'jpg'}`; };
@@ -399,6 +427,7 @@ async function drawAlbum() {
 $('albB').onclick = () => $('album').showModal();
 $('lookD').onclick = async () => { try { await tx('readwrite', s => s.delete(look.key)); } catch (_) {} $('look').close(); drawAlbum(); toast('사진첩에서 지웠어요.'); };
 
+try { if (!inClaude) history.replaceState({ d: 0 }, ''); } catch (_) {}
 show('enter'); drawAlbum();
 if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
