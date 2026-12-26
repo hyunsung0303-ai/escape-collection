@@ -253,8 +253,13 @@ $('door').onclick = () => { if ($('door').classList.contains('open')) return; au
 let ac = null;
 const note = (f, t, d, v = .12, type = 'sine') => { if (!cfg.sound || !ac) return; const o = ac.createOscillator(), g = ac.createGain(), T = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, T); g.gain.exponentialRampToValueAtTime(.001, T + d); o.connect(g).connect(ac.destination); o.start(T); o.stop(T + d); };
 const noise = (d, v, at = 0) => { if (!cfg.sound || !ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), p = b.getChannelData(0); for (let i = 0; i < n; i++) p[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(ac.destination); s.start(ac.currentTime + at); };
-// 징글벨 후렴 (1857년 곡, 저작권 만료)
-const jingle = () => { let t = 0; for (const [f, d] of [[659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, .5], [659, 4]]) { note(f * 2, t, .7, .06); note(f, t, .5, .05, 'triangle'); t += d * .24; } };
+// 인화할 때 나오는 짧은 종소리 멜로디. [음 높이(Hz), 박자]. 두 곡 모두 저작권이 만료된 옛 노래
+const TUNES = {
+  xmas: [.24, [[659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, .5], [659, 4]]], // 징글벨
+  newyear: [.28, [[523, 1], [698, 1.5], [698, .5], [698, 1], [880, 1], [784, 1.5], [698, .5], [784, 1], [880, 1], [698, 1.5], [698, .5], [880, 1], [1047, 1], [1175, 3]]], // 올드 랭 사인 첫 소절
+  daily: [.34, [[523, 1], [659, 1], [784, 1], [1047, 3]]], // 딩동댕
+};
+const melody = () => { const [beat, notes] = TUNES[SEASON.id]; let t = 0; for (const [f, d] of notes) { const len = Math.max(.7, d * beat * 1.2); note(f * 2, t, len, .05); note(f, t, len * .8, .06, 'triangle'); t += d * beat; } };
 const sndD = () => $('snd').textContent = cfg.sound ? '소리 켬' : '소리 끔'; sndD(); $('snd').onclick = () => { cfg.sound = !cfg.sound; keep(); sndD(); };
 
 /* ───────── 촬영 ───────── */
@@ -348,7 +353,7 @@ function nextNative() { veil(shots.length ? `${shots.length}컷 찍었어요. �
 /* ───────── 인화 ───────── */
 async function printOut() {
   cache = []; hist = []; selI = -1; edited = false; E = fresh(); show('print'); $('tray').replaceChildren(); $('toPaper').hidden = true; await fonts(); if (where !== 'print') return;
-  const t = $('tray'); t.replaceChildren(strip(E), strip(E)); t.classList.remove('run'); void t.offsetWidth; t.classList.add('run'); jingle();
+  const t = $('tray'); t.replaceChildren(strip(E), strip(E)); t.classList.remove('run'); void t.offsetWidth; t.classList.add('run'); melody();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; setTimeout(() => $('toPaper').hidden = false, calm ? 0 : 4300);
 }
 $('toPaper').onclick = () => openPaper();
