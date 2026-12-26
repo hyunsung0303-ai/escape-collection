@@ -187,7 +187,7 @@ function strip(e) {
   return c;
 }
 function places(e) { const [, W, H] = SIZES[e.size], both = e.strip === 'two'; let h = H * (e.size === 'story' ? .82 : .89); if (both) h = Math.min(h, (W - 130) / 2 * 3); const w = h / 3;
-  return both ? [{ x: W / 2 - w / 2 - 17, y: H / 2, r: -.018, s: w / SW }, { x: W / 2 + w / 2 + 17, y: H / 2, r: .018, s: w / SW }] : [{ x: W / 2, y: H / 2, r: 0, s: w / SW }]; }
+  return both ? [{ x: W / 2 - w / 2 - 17, y: H / 2, r: 0, s: w / SW }, { x: W / 2 + w / 2 + 17, y: H / 2, r: 0, s: w / SW }] : [{ x: W / 2, y: H / 2, r: 0, s: w / SW }]; }
 function drawBase(g, e) { const [, W, H] = SIZES[e.size], one = strip(e); PAPERS.find(p => p.id === e.paper).draw(g, W, H); for (const p of places(e)) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s); g.shadowColor = 'rgba(30,5,10,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.drawImage(one, -SW / 2, -SH / 2); g.restore(); } }
 function drawTop(g, e) { for (const s of e.stk) { g.save(); g.translate(s.x, s.y); g.rotate(s.a); g.drawImage(stkImg[s.k], -s.s / 2, -s.s / 2, s.s, s.s); g.restore(); } }
 function compose(e) { const c = mk(SIZES[e.size][1], SIZES[e.size][2]), g = c.getContext('2d'); drawBase(g, e); drawTop(g, e); return c; }
