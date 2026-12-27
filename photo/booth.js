@@ -412,20 +412,32 @@ let dl = null; if (inClaude) window.claude.use('downloads').then(d => dl = d).ca
 const blobOf = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', .95));
 // 파일 이름은 영문만 쓴다: 한글이면 일부 기기에서 이름과 확장자가 통째로 사라져 열리지 않는다
 const name = f => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `photobooth_${today().replace(/\./g, '')}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${f.type.includes('mp4') ? 'mp4' : f.type.includes('webm') ? 'webm' : 'jpg'}`; };
-// 카카오톡·인스타그램 등 앱 속 브라우저는 파일 저장이 막혀 있어, 길게 눌러 저장하게 한다
-const UA = navigator.userAgent, inApp = /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|Line\/|; wv\)/i.test(UA), touch = matchMedia('(pointer:coarse)').matches;
-const outside = /KAKAOTALK/i.test(UA) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) : /Android/i.test(UA) ? `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end` : '';
-if (inApp && !inClaude) { $('inapp').hidden = false; $('openOut').hidden = !outside; $('openOut').onclick = () => location.href = outside; }
+// 카카오톡·인스타그램 등 앱 속 브라우저는 파일 저장과 카메라를 막는다. 다 만든 뒤에 막히지 않도록 처음부터 밖으로 내보낸다
+const UA = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), kakao = /KAKAOTALK/i.test(UA), touch = matchMedia('(pointer:coarse)').matches;
+const inApp = !inClaude && !navigator.standalone && (/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|Line\/|; wv\)/i.test(UA) || (iOS && /iPhone|iPad/.test(UA) && !/Safari\//.test(UA)));
+const page = location.origin + location.pathname, outside = kakao ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(page) : /Android/i.test(UA) ? `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end` : 'x-safari-' + page;
+if (inApp) {
+  const app = kakao ? '카카오톡' : /Instagram/i.test(UA) ? '인스타그램' : '이 앱', go = () => { location.href = outside; };
+  $('gate').hidden = false; $('gateP').textContent = `${app} 안에서는 사진 저장이 막혀 있어요. 아래 버튼을 눌러 열면 카메라와 저장이 모두 돼요.`;
+  $('gateH').textContent = `안 열리면 링크를 복사해서 ${iOS ? '사파리' : '크롬'} 주소창에 붙여넣어 주세요.`;
+  $('openOut').onclick = go; $('stay').onclick = () => { $('gate').hidden = true; };
+  $('copyL').onclick = async () => { try { await navigator.clipboard.writeText(page); } catch (_) { const t = document.createElement('textarea'); t.value = page; $('gate').append(t); t.select(); document.execCommand('copy'); t.remove(); } toast('링크를 복사했어요.'); };
+  // 카카오톡은 버튼을 누르지 않아도 바깥 브라우저를 열 수 있다. 돌아왔을 때 되풀이되지 않게 한 번만 한다
+  if (kakao) { let done = false; try { done = sessionStorage.getItem('out'); sessionStorage.setItem('out', '1'); } catch (_) {} if (!done) { let sent = false; const once = () => { if (!sent) { sent = true; go(); } }; if (document.readyState === 'complete') once(); else { addEventListener('load', () => setTimeout(once, 200)); setTimeout(once, 3000); } } }
+}
+const canShare = f => { try { return !inClaude && !!navigator.canShare?.({ files: [new File([f], name(f), { type: f.type })] }); } catch (_) { return false; } };
 async function save(f) {
-  if (inApp && !inClaude) return toast(f.type.startsWith('image') ? '사진을 길게 눌러 저장해 주세요.' : '영상은 크롬이나 사파리로 열어야 저장할 수 있어요.');
+  // 아이폰은 내려받으면 '파일' 앱으로 가서 못 찾기 쉽다. 공유 창의 '이미지 저장'을 쓰면 사진 앱에 들어간다. 앱 속 브라우저도 이 길만 열려 있다
+  if ((iOS || inApp) && canShare(f)) { try { await navigator.share({ files: [new File([f], name(f), { type: f.type })] }); } catch (e) { if (e?.name !== 'AbortError') toast('아래 저장 버튼을 한 번 더 눌러 주세요.'); } return; }
+  if (inApp) return toast(f.type.startsWith('image') ? '여기서는 저장이 막혀 있어요. 사진을 길게 누르거나 화면을 캡처해 주세요.' : '영상은 크롬이나 사파리로 열어야 저장할 수 있어요.');
   if (inClaude) { if (!dl) return toast(f.type.startsWith('image') ? '여기서는 사진을 길게 눌러 저장해 주세요.' : '여기서는 영상을 저장할 수 없어요.'); try { await dl.save({ filename: name(f), data: f }); toast('저장했어요.'); } catch (_) { toast('저장하지 않았어요. 사진은 길게 눌러서도 저장할 수 있어요.'); } return; }
   const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = name(f); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('저장했어요. 사진첩이나 다운로드 폴더를 확인해 주세요.');
 }
 // 완성본을 크게 보여 주어, 저장이 막힌 곳에서도 길게 눌러 저장할 수 있게 한다
 let look = null;
-function openLook(node, f, key) { look = { f, key }; $('big').replaceChildren(node); $('lookD').hidden = key == null; $('lookS').disabled = !f; $('lookS').textContent = '저장'; $('lookN').hidden = !f?.type.startsWith('image'); if (!$('look').open) $('look').showModal(); }
+function openLook(node, f, key) { look = { f, key }; $('big').replaceChildren(node); $('lookD').hidden = key == null; $('lookS').disabled = !f; $('lookS').textContent = '저장'; $('lookN').hidden = !f?.type.startsWith('image'); $('lookN').textContent = iOS && canShare(f || new Blob([''], { type: 'image/jpeg' })) ? "공유 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요." : '저장이 안 되면 위 사진을 길게 눌러 저장해 주세요.'; if (!$('look').open) $('look').showModal(); }
 const imgOf = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const i = new Image(); i.alt = '완성된 네컷 사진'; i.src = r.result; ok(i); }; r.onerror = no; r.readAsDataURL(f); });
-$('save').onclick = async () => { try { const f = await blobOf(compose(E)); save(f); putAlbum(f); if (touch || inApp || (inClaude && !dl)) openLook(await imgOf(f), f); } catch (_) { toast('사진을 만들지 못했어요. 다시 눌러 주세요.'); } };
+$('save').onclick = async () => { try { const f = await blobOf(compose(E)); putAlbum(f); if (touch || inApp || (inClaude && !dl)) openLook(await imgOf(f), f); save(f); } catch (_) { toast('사진을 만들지 못했어요. 다시 눌러 주세요.'); } };
 try { $('share').hidden = inClaude || !navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] }); } catch (_) {}
 $('share').onclick = async () => { try { const f = await blobOf(compose(E)); putAlbum(f); await navigator.share({ files: [new File([f], name(f), { type: f.type })] }); } catch (e) { if (e?.name !== 'AbortError') toast('공유하지 못했어요. 저장한 뒤 보내 주세요.'); } };
 $('lookS').onclick = () => look?.f && save(look.f);
