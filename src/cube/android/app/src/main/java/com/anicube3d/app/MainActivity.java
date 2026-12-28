@@ -34,7 +34,8 @@ public class MainActivity extends Activity {
     static final String HOST = "hyunsung0303-ai.github.io", PATH = "/escape-collection/cube/", START = "https://" + HOST + PATH;
     FrameLayout root;
     WebView web;
-    long lastBack = 0;
+    long lastBack = 0, lastGone = 0;
+    int gone = 0;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -94,12 +95,22 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // 메모리가 모자라 화면이 꺼지면 다시 연다. 하던 판은 이어하기로 남아 있다
-                if (v == web) { root.removeAllViews(); v.destroy(); open(); }
+                if (v != web) return true;
+                long now = SystemClock.elapsedRealtime();
+                gone = now - lastGone < 60000 ? gone + 1 : 1;
+                lastGone = now;
+                root.removeAllViews();
+                v.destroy();
+                web = null;
+                if (gone < 3) open(); // 1분 안에 거듭 꺼지면 끝없이 다시 열지 않고 알린다
+                else { Toast.makeText(MainActivity.this, "화면을 열지 못했어요. 다른 앱을 닫고 다시 켜 주세요.", Toast.LENGTH_LONG).show(); finish(); }
                 return true;
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        web.loadUrl(START);
+        String u = BuildConfig.DEBUG ? getIntent().getStringExtra("u") : null; // 시험용 빌드에서만 다른 주소를 열 수 있다
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
+        web.loadUrl(u != null ? u : START);
     }
 
     static String mime(String p) {
@@ -112,19 +123,19 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
+    protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
     @Override
-    protected void onDestroy() { root.removeAllViews(); web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { root.removeAllViews(); if (web != null) web.destroy(); super.onDestroy(); }
 
     @Override
     public void onBackPressed() { back(); }
 
     void back() { // 게임이나 진열장에서는 첫 화면으로, 첫 화면에서는 두 번 눌러 종료
-        if (web.canGoBack()) { web.goBack(); return; }
+        if (web != null && web.canGoBack()) { web.goBack(); return; }
         long now = SystemClock.elapsedRealtime();
         if (now - lastBack < 2000) finish();
         else { lastBack = now; Toast.makeText(this, "한 번 더 누르면 종료돼요", Toast.LENGTH_SHORT).show(); }
