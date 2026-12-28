@@ -246,7 +246,7 @@ function check() {
 }
 function tick(dt, now) {
   if (!S || over || paused) return;
-  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .125; // 1배속은 한 칸씩 천천히
+  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .25; // 1배속은 한 칸씩 천천히
   while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
   if (shot) { drawGhost(); hud(); }
   if (fly.length) {
