@@ -32,6 +32,14 @@ export const moves = s => s.cols.map((_, i) => i).filter(i => { const g = group(
 export function play(s, i) { const t = clone(s); take(t, group(t, i)); return settle(t); }
 const one = (s, [i, at]) => { const [c, n] = s.cols[i][at], k = s.need[s.y][c] || 0; return k >= n ? 3 : k ? 2 : s.slots.length > 1 ? -1 : 0; };
 const score = (s, i) => { const v = group(s, i).map(p => one(s, p)); return v.reduce((a, b) => a + b, 0) / v.length; };
+// 상자 친구: 칸의 넷째 값이 1이면 맨 앞에 올 때까지 색과 숫자를 가린다. 규칙은 그대로라 풀리는 판은 그대로 풀린다
+// 배치 자체가 아니라 판을 시작할 때 씌운다(하던 판의 저장 기록이 버려지지 않게). 같은 판은 늘 같은 자리. 짝꿍은 줄 색으로 티가 나서 뺀다
+export function wrap(cols, rate, seed) {
+  let a = seed * 7919; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const out = cols.map(q => q.map((e, k) => k && !e[2] && r() < rate ? [e[0], e[1], 0, 1] : e));
+  if (!out.some(q => q[1]?.[3])) for (const k of [1, 2]) { const q = out.find(q => q[k] && !q[k][2]); if (q) { q[k] = [q[k][0], q[k][1], 0, 1]; break; } } // 처음부터 하나는 보이게
+  return out;
+}
 // 이길 수 있으면 둘 순서를, 없으면 null, 한도를 넘기면 undefined
 export function solve(s0, limit = 30000) {
   const seen = new Set(); let left = limit;
