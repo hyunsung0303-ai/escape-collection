@@ -1,6 +1,7 @@
 import * as T from './vendor/three.min.js';
 import { MODELS, PAL, LIST } from './models.js';
 import { LEVELS } from './levels.js';
+import { nth } from './endless.js';
 import { layers, start, settle, clone, moves, won, skip, solve, group, take } from './logic.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -78,6 +79,9 @@ function load(id) {
   for (const v of vox) { v.d = null; for (const j of [0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))) for (const g of [-Math.sign(v[j]) || 1, Math.sign(v[j]) || -1]) { if (v.d) break; const q = [v[0], v[1], v[2]]; q[j] += g; const o = vox[at.get(q.join())]; if (o && o[4] < v[4]) v.d = [j, g]; } }
 }
 const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || save.done[id], got = () => IDS.filter(id => save.done[id]).length;
+// 늘 지금보다 앞의 판이 남아 있게 채워 둔다. 그래서 끝이 없다
+function grow() { while (IDS.length < got() + 12) { const [id, name, bg, key] = nth(IDS.length - LIST.length); INFO[id] = { name, bg, key, no: IDS.length + 1 }; IDS.push(id); } }
+grow();
 const unlocked = id => INFO[id].no <= got() + 3 || !!save.done[id]; // 막혀도 두 판 앞까지는 먼저 해 볼 수 있다
 const theme = id => { document.documentElement.style.setProperty('--bg', INFO[id].bg); document.documentElement.style.setProperty('--key', INFO[id].key); };
 const paint = hide => { vox.forEach((v, i) => mesh.setColorAt(i, hide ? DIM : COL[v[3]])); mesh.instanceColor.needsUpdate = true; };
@@ -251,10 +255,9 @@ function tick(dt, now) {
 }
 function say(title, html, btns) { const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
-  const st = stars(), best = starOf(cur); over = true; $('last').hidden = true; save.done[cur] = 1; (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
+  const st = stars(), best = starOf(cur); over = true; $('last').hidden = true; save.done[cur] = 1; grow(); (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s !== session) return; const nx = IDS[IDS.indexOf(cur) + 1]; $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
-    const all = got() === LIST.length;
-    say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}${all ? '30개를 모두 모았어요. 진열장이 가득 찼어요!' : `진열장에 ${got()}번째 작품이 놓였어요.`}</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], nx ? ['다음 판', off(() => enter(nx))] : ['처음으로', off(up)]]); }, calm ? 500 : 2100);
+    say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}진열장에 ${got()}번째 작품이 놓였어요.</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], ['다음 판', off(() => enter(nx))]]); }, calm ? 500 : 2100);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
@@ -275,9 +278,9 @@ function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알�
   deeper(); if (kept(id)) return resume(id);
   begin(id); const t = id === IDS[0] && !save.done[id] ? ['이렇게 쌓아요', RULE, '쌓기 시작'] : LEVELS[id].cols.flat().some(e => e[2]) && !save.pair ? ['손잡은 짝꿍', PAIR, '알겠어요'] : 0; if (!t) return;
   over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (t[0] !== '이렇게 쌓아요') { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
-function choose(id) { cur = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no, k = LIST.length;
-  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n} / ${k}${!save.done[id] && n % 5 === 0 ? ' · 고비' : ''}`; $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
-  $('prev').disabled = n === 1; $('next').disabled = n === k || !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? `이어하기 ${run.pct}%` : save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()} / ${k}`; measure(); }
+function choose(id) { cur = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
+  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n}번째 판${!save.done[id] && n % 5 === 0 ? ' · 고비' : ''}`; $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
+  $('prev').disabled = n === 1; $('next').disabled = !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? `이어하기 ${run.pct}%` : save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()}개`; measure(); }
 function home() { stopAuto(); session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
 $('prev').onclick = () => choose(IDS[INFO[cur].no - 2]); $('next').onclick = () => choose(IDS[INFO[cur].no]);
 // 진열장: 완성작은 색으로, 열린 판은 실루엣으로. 그림은 실제 모형을 한 프레임에 하나씩 찍는다
@@ -285,12 +288,16 @@ const thumb = {}; let shooting = [];
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function shelf() {
   deeper();
-  const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').innerHTML = `${got()} / ${LIST.length} <svg viewBox="0 0 24 24" class="on"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>${IDS.reduce((a, id) => a + starOf(id), 0)}`;
-  $('rack').innerHTML = IDS.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${INFO[id].no}번 ${k ? INFO[id].name : o ? '아직 모르는 모형' : '잠긴 판'}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${save.done[id] ? starRow(starOf(id)) : ''}${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
-  shooting = IDS.filter(id => unlocked(id) && !thumb[key(id)]); const el = $('rack').querySelector(`[data-id="${cur}"]`); el?.scrollIntoView({ block: 'center' });
+  const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').innerHTML = `${got()}개 <svg viewBox="0 0 24 24" class="on"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>${IDS.reduce((a, id) => a + starOf(id), 0)}`;
+  const show = IDS.slice(0, Math.ceil((Math.max(got() + 3, ...IDS.map(id => save.done[id] ? INFO[id].no : 0)) + 3) / 3) * 3);
+  $('rack').innerHTML = show.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${INFO[id].no}번 ${k ? INFO[id].name : o ? '아직 모르는 모형' : '잠긴 판'}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${save.done[id] ? starRow(starOf(id)) : ''}${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
+  shooting = show.filter(id => unlocked(id) && !thumb[key(id)]); const el = $('rack').querySelector(`[data-id="${cur}"]`); el?.scrollIntoView({ block: 'center' });
 }
 function snap() { // 진열장이 화면을 덮고 있는 동안에만 쓴다
-  const id = shooting.shift(), k = known(id); R.setPixelRatio(1); R.setSize(200, 200, false); air.visible = floor.visible = bits.visible = false; load(id); showAll(); paint(!k); spin.rotation.y = .45; spin.position.y = 0; spin.scale.setScalar(1); cam.aspect = 1; cam.clearViewOffset();
+  // 보고 있는 칸부터 찍고, 멀리 있는 칸은 가까이 올 때까지 미룬다
+  const H = innerHeight, far = id => { const b = $('rack').querySelector(`[data-id="${id}"]`).getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - H / 2); };
+  let best = -1, d0 = H * 1.6; shooting.forEach((id, i) => { const d = far(id); if (d < d0) { d0 = d; best = i; } }); if (best < 0) return;
+  const id = shooting.splice(best, 1)[0], k = known(id); R.setPixelRatio(1); R.setSize(200, 200, false); air.visible = floor.visible = bits.visible = false; load(id); showAll(); paint(!k); spin.rotation.y = .45; spin.position.y = 0; spin.scale.setScalar(1); cam.aspect = 1; cam.clearViewOffset();
   const d = Math.max(vox.r * 1.08, vox.h * .62) / Math.tan(cam.fov * Math.PI / 360) + vox.r * .5; cam.position.set(0, Math.sin(.36) * d, Math.cos(.36) * d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); R.render(scene, cam);
   thumb[id + (k ? 1 : 0)] = gl.toDataURL(); const i = $('rack').querySelector(`[data-id="${id}"] img`); if (i) i.src = thumb[id + (k ? 1 : 0)]; air.visible = floor.visible = bits.visible = true;
 }

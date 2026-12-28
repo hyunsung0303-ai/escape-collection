@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>Anicube 3D</title>
-<meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 딸기, 고양이, 로켓, 성 등 30판이 있고 완성작은 나무 진열장에 모인다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
+<meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 딸기, 고양이, 로켓, 성, 용 등을 차례로 만들고 완성작은 나무 진열장에 모인다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#53358f">
-<meta name="description" content="동물 친구들이 뱉는 큐브로 3D 모형을 완성하는 퍼즐. 30판, 광고 없이 무료.">
-<meta property="og:title" content="Anicube 3D"><meta property="og:description" content="동물 친구들과 한 겹씩 키우는 3D 큐브 퍼즐. 30판, 광고 없이 무료.">
+<meta name="description" content="동물 친구들이 뱉는 큐브로 3D 모형을 완성하는 퍼즐. 광고 없이 무료.">
+<meta property="og:title" content="Anicube 3D"><meta property="og:description" content="동물 친구들과 한 겹씩 키우는 3D 큐브 퍼즐. 광고 없이 무료.">
 <meta property="og:image" content="https://hyunsung0303-ai.github.io/escape-collection/cube/og.png"><meta property="og:url" content="https://hyunsung0303-ai.github.io/escape-collection/cube/">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Anicube 3D">
@@ -33,8 +33,9 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #shelf header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:#6b3f2c;padding:max(10px,env(safe-area-inset-top)) 0 10px}
 #shelf h2{flex:1;margin:0;font-weight:400;font-size:24px}#sum{font-size:18px;padding-right:6px}
 #rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}
+#tail{text-align:center;font-size:15px;margin:22px 0 6px;opacity:.8}
 #rack button{display:block;align-self:start}
-#rack button>span{display:grid;place-items:center;aspect-ratio:1;background:linear-gradient(#4a2a1f,#5b3426);border-bottom:12px solid #c98a55;box-shadow:0 4px 0 #8d5836,inset 0 9px 12px #0004}
+#rack button>span{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;place-items:center;aspect-ratio:1;background:linear-gradient(#4a2a1f,#5b3426);border-bottom:12px solid #c98a55;box-shadow:0 4px 0 #8d5836,inset 0 9px 12px #0004}
 #rack button:nth-child(3n+1) span{border-radius:10px 0 0 4px}#rack button:nth-child(3n) span{border-radius:0 10px 4px 0}
 #rack img{width:94%;height:94%;object-fit:contain;align-self:end;filter:drop-shadow(0 3px 3px #0006)}#rack img:not([src]){visibility:hidden}
 #rack button>span svg{width:30px;height:30px;fill:none;stroke:#c98a55;stroke-width:2.200;opacity:.6}
@@ -133,7 +134,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <div id="cols"></div>
   <div id="items"><button id="undo"></button><button id="hint"></button><button id="pick"></button><button id="plus"></button></div>
 </main>
-<main id="shelf" hidden><header><button class="ic" id="unshelf" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>진열장</h2><span id="sum"></span></header><div id="rack"></div></main>
+<main id="shelf" hidden><header><button class="ic" id="unshelf" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>진열장</h2><span id="sum"></span></header><div id="rack"></div><p id="tail">판을 깨면 새로운 칸이 계속 열려요</p></main>
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="flash"></div>
 <div id="toast" role="status" hidden></div>

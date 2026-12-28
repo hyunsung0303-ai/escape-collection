@@ -1,12 +1,15 @@
 // 레벨 생성기: node src/cube/gen.mjs > /tmp/l.js  (CPU 수만큼 나눠서 돌린다)
+// 이미 있는 판은 그대로 두고 새 판만 만든다(유저가 하던 판이 바뀌지 않게). 모두 새로 만들려면 --all
 import { spawn } from 'node:child_process'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { MODELS, LIST } from '../../cube/models.js';
+import * as OLD from '../../cube/levels.js';
 import { layers, start, settle, moves, play, won, solve, score } from '../../cube/logic.js';
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // 난이도 곡선: 뒤로 갈수록 발사대와 짝꿍이 늘고, 5판마다 고비, 그다음 판은 쉬어 가기
 function spec(i, cubes) {
-  const k = i / (LIST.length - 1), avg = Math.max(14, Math.min(60, cubes / (12 + 32 * k ** .8)));
-  return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links: i < 5 ? 0 : Math.min(8, 1 + Math.floor((i - 5) / 3)), size: [Math.round(avg * .7), Math.round(avg * 1.3)], mix: 2 + 2 * k,
+  const k = i < 30 ? i / 29 : Math.min(1, .62 + .38 * (i - 30) / 29), // 31판부터는 살짝 쉬워졌다가 다시 어려워진다
+     avg = Math.max(14, Math.min(60, cubes / (12 + 32 * k ** .8)));
+  return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links: i < 5 ? 0 : i < 30 ? Math.min(8, 1 + Math.floor((i - 5) / 3)) : Math.min(9, 4 + Math.floor((i - 30) / 6)), size: [Math.round(avg * .7), Math.round(avg * 1.3)], mix: 2 + 2 * k,
     want: [Math.max(0, .85 - .09 * i), Math.min(1, 1.02 - .6 * k - (i % 5 === 4 ? .14 : 0) + (i % 5 === 0 ? .08 : 0))] }; // [아무렇게나 탭, 지금 필요한 색부터] 목표 승률
 }
 function make(i, cap) {
@@ -34,11 +37,12 @@ function make(i, cap) {
   const n = best.cols.flat().length;
   return { id, line: `  ${id}: ${JSON.stringify({ cap: sp.cap, cols: best.cols })},`, log: `${String(i + 1).padStart(2)} ${id.padEnd(11)} 큐브 ${vox.length} 겹 ${need.length} 칸 ${sp.cap} 발사대 ${n} 짝 ${new Set(best.cols.flat().map(e => e[2]).filter(Boolean)).size} 무작위 ${best.a.toFixed(2)} 생각 ${best.b.toFixed(2)} (목표 ${sp.want[1].toFixed(2)})` };
 }
-if (process.argv[2]) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
+if (/^\d/.test(process.argv[2] || '')) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
 else {
-  const n = Math.max(1, os.availableParallelism()), out = {}; let err = 0;
-  await Promise.all(Array.from({ length: n }, (_, k) => new Promise(ok => { const ids = LIST.map((_, i) => i).filter(i => i % n === k).join(); if (!ids) return ok(); let s = ''; const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ids], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', d => s += d); p.on('close', c => { err ||= c; for (const l of s.trim().split('\n').filter(Boolean)) { const o = JSON.parse(l); out[o.id] = o; } ok(); }); })));
+  const n = Math.max(1, os.availableParallelism()), out = {}; let err = 0; const keep = process.argv[2] === '--all' ? {} : OLD.LEVELS, todo = LIST.map((_, i) => i).filter(i => !keep[LIST[i][0]]);
+  for (const id in keep) out[id] = { log: '', line: `  ${id}: ${JSON.stringify(keep[id])},` };
+  await Promise.all(Array.from({ length: n }, (_, k) => new Promise(ok => { const ids = todo.filter((_, j) => j % n === k).join(); if (!ids) return ok(); let s = ''; const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ids], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', d => s += d); p.on('close', c => { err ||= c; for (const l of s.trim().split('\n').filter(Boolean)) { const o = JSON.parse(l); out[o.id] = o; } ok(); }); })));
   if (err) process.exit(1);
-  for (const [id] of LIST) console.error(out[id].log);
+  for (const [id] of LIST) if (out[id].log) console.error(out[id].log);
   console.log('// src/cube/gen.mjs가 만든 파일. 모두 풀 수 있는지 확인된 배치다.\nexport const LEVELS = {\n' + LIST.map(([id]) => out[id].line).join('\n') + '\n};');
 }
