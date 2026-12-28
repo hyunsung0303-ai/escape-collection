@@ -163,7 +163,7 @@ const ICON = { undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 
 const tool = (id, name, n, off, on = false) => { const b = $(id), k = name + n; b.disabled = off; b.setAttribute('aria-pressed', on); if (b.dataset.n === k) return; b.dataset.n = k; b.setAttribute('aria-label', _(`${name} ${n}번 남음`, `${name}, ${n} left`)); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg>${name}<i>${n}</i>`; };
 const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; const k = p + '%' + stars(); if ($('pct').dataset.k !== k) { $('pct').dataset.k = k; $('pct').innerHTML = p + '%' + starRow(stars()); } };
 function hud() {
-  $('need').innerHTML = (won(S) ? '' : _('필요 ', 'Need ')) + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
+  $('need').innerHTML = (won(S) ? '' : _('필요 ', 'Need ')) + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span class="nd" aria-label="${cn(c)} ${n}">${pal(c, n)}</span>`).join('');
   [...$('slots').querySelectorAll('div:not(.gun)')].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
     if (d.dataset.k !== k) { if (!l && d.dataset.k && !over && !calm) d.animate([{ transform: 'scale(1.3)', background: '#fffaf4' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); d.dataset.k = k; d.innerHTML = l ? `<div class="gun">${pal(l.c, l.n)}</div>` : ''; d.dataset.n = l ? l.n : ''; }
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', _(`${cn(l.c)} ${l.n}개 대기 중`, `${cn(l.c)}, ${l.n} waiting`)); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
@@ -246,11 +246,11 @@ function check() {
 }
 function tick(dt, now) {
   if (!S || over || paused) return;
-  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .042; // 1배속은 한 칸씩 천천히
+  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .08; // 1배속은 한 칸씩 천천히
   while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
   if (shot) { drawGhost(); hud(); }
   if (fly.length) {
-    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .36, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
+    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .32, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
       const v = vox[f.i], e = k ** 1.25, u = 1 - e, g = 1 + 11 / (Math.hypot(v[0], v[1], v[2]) + 1), w = 2 * u * e, q = e * e; return [0, 1, 2].map(j => u * u * f.a.getComponent(j) + w * v[j] * g + q * v[j]); };
     fly = fly.filter(f => { const k = Math.min(1, (now - f.t) / D), v = vox[f.i], p = at(f, k);
       put(mesh, f.i, ...p, .6 + .4 * k, (1 - k) * 9);
