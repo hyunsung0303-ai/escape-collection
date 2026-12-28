@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="again">한 번 더 누르면 종료돼요</string>
+    <string name="failed">화면을 열지 못했어요. 다른 앱을 닫고 다시 켜 주세요.</string>
+</resources>

@@ -1,8 +1,8 @@
 {
  "name": "Anicube 3D",
  "short_name": "Anicube 3D",
- "description": "동물 친구들과 한 겹씩 키우는 3D 큐브 퍼즐",
- "lang": "ko",
+ "description": "A 3D cube puzzle with animal friends",
+ "lang": "en",
  "id": "./",
  "start_url": "./",
  "scope": "./",

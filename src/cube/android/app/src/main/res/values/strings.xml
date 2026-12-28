@@ -1,2 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Anicube 3D</string></resources>
+<resources><string name="app_name">Anicube 3D</string>    <string name="again">Press back again to exit</string>
+    <string name="failed">Could not open the game. Close other apps and try again.</string>
+</resources>

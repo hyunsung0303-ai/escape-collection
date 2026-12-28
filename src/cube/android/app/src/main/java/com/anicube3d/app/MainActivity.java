@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
                 v.destroy();
                 web = null;
                 if (gone < 3) open(); // 1분 안에 거듭 꺼지면 끝없이 다시 열지 않고 알린다
-                else { Toast.makeText(MainActivity.this, "화면을 열지 못했어요. 다른 앱을 닫고 다시 켜 주세요.", Toast.LENGTH_LONG).show(); finish(); }
+                else { Toast.makeText(MainActivity.this, R.string.failed, Toast.LENGTH_LONG).show(); finish(); }
                 return true;
             }
         });
@@ -158,6 +158,6 @@ public class MainActivity extends Activity {
         if (web != null && web.canGoBack()) { web.goBack(); return; }
         long now = SystemClock.elapsedRealtime();
         if (now - lastBack < 2000) finish();
-        else { lastBack = now; Toast.makeText(this, "한 번 더 누르면 종료돼요", Toast.LENGTH_SHORT).show(); }
+        else { lastBack = now; Toast.makeText(this, R.string.again, Toast.LENGTH_SHORT).show(); }
     }
 }
