@@ -1,32 +1,44 @@
-// 레벨 생성기: node src/cube/gen.mjs > cube/levels.js
-import { MODELS } from '../../cube/models.js';
+// 레벨 생성기: node src/cube/gen.mjs > /tmp/l.js  (CPU 수만큼 나눠서 돌린다)
+import { spawn } from 'node:child_process'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
+import { MODELS, LIST } from '../../cube/models.js';
 import { layers, start, settle, moves, play, won, solve, score } from '../../cube/logic.js';
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-// smart=[탭만 아무렇게나, 지금 필요한 색부터 고르기] 두 흉내 플레이어의 목표 승률
-const SPEC = { cup: { links: 0, nc: 3, cap: 5, size: [18, 34], mix: 3, want: [.35, .93] }, penguin: { links: 5, nc: 4, cap: 5, size: [28, 52], mix: 3, want: [.08, .65] }, whale: { links: 7, nc: 4, cap: 5, size: [28, 54], mix: 3, want: [.02, .38] } };
-const out = {};
-for (const [id, sp] of Object.entries(SPEC)) {
-  const need = layers(MODELS[id]()); let best = null;
-  for (let seed = 1; seed <= 500; seed++) {
-    const r = rng(seed * 977), pool = {}, seq = [];
-    const tot = {}; need.forEach(o => { for (const c in o) tot[c] = (tot[c] || 0) + o[c]; });
-    const cum = {};
-    need.forEach((o, y) => { for (const c in o) { cum[c] = (cum[c] || 0) + o[c]; pool[c] ??= 0;
-      while (pool[c] < cum[c]) { let n = sp.size[0] + Math.floor(r() * (sp.size[1] - sp.size[0] + 1)); const rest = tot[c] - pool[c]; if (rest - n < 6) n = rest; seq.push([y + r() * .9, c, n]); pool[c] += n; } } });
-    seq.sort((a, b) => a[0] - b[0]);
-    const order = seq.map((e, i) => [i + r() * sp.mix, e[1], e[2]]).sort((a, b) => a[0] - b[0]);
-    const cols = Array.from({ length: sp.nc }, () => []);
-    order.forEach(([, c, n], i) => cols[i % sp.nc].push([c, n]));
-    // 옆줄의 비슷한 높이끼리 손을 잡게 한다. 서로 엇갈려 영영 못 나오는 조합은 뺀다
-    for (let id = 1, t = 0; id <= sp.links && t < 200; t++) { const i = Math.floor(r() * (sp.nc - 1)), a = 1 + Math.floor(r() * (cols[i].length - 1)), b = a + Math.floor(r() * 3) - 1, A = cols[i][a], B = cols[i + 1][b]; if (!A || !B || b < 0 || A[2] || B[2]) continue;
-      A[2] = B[2] = id; const p = cols.map(() => 0); for (let go = true; go;) { go = false; for (let c = 0; c < sp.nc; c++) { const e = cols[c][p[c]]; if (!e) continue; if (!e[2]) { p[c]++; go = true; } else { const d = cols.findIndex((q, j) => j !== c && q[p[j]]?.[2] === e[2]); if (d >= 0) { p[c]++; p[d]++; go = true; } } } }
-      if (cols.every((q, c) => p[c] === q.length)) id++; else { A.length = 2; B.length = 2; } }
-    const s0 = settle(start(need, cols, sp.cap)); if (!solve(s0, 4000)) continue;
-    const rate = smart => { let w = 0; for (let k = 0; k < 150; k++) { let s = s0; for (;;) { if (won(s)) { w++; break; } let m = moves(s); if (!m.length) break; if (smart) { const b = Math.max(...m.map(i => score(s, i))); m = m.filter(i => score(s, i) === b); } s = play(s, m[Math.floor(r() * m.length)]); } } return w / 150; };
-    const a = rate(0), b = rate(1), d = Math.abs(a - sp.want[0]) + Math.abs(b - sp.want[1]);
-    if (!best || d < best.d) best = { d, a, b, seed, cols, n: order.length };
-  }
-  console.error(id, '큐브', MODELS[id]().length, '겹', need.length, '발사대', best?.n, '무작위', best?.a, '생각', best?.b, 'seed', best?.seed);
-  out[id] = { cap: sp.cap, cols: best.cols };
+// 난이도 곡선: 뒤로 갈수록 발사대와 짝꿍이 늘고, 5판마다 고비, 그다음 판은 쉬어 가기
+function spec(i, cubes) {
+  const k = i / (LIST.length - 1), avg = Math.max(14, Math.min(60, cubes / (12 + 32 * k ** .8)));
+  return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links: i < 5 ? 0 : Math.min(8, 1 + Math.floor((i - 5) / 3)), size: [Math.round(avg * .7), Math.round(avg * 1.3)], mix: 2 + 2 * k,
+    want: [Math.max(0, .85 - .09 * i), Math.min(1, 1.02 - .6 * k - (i % 5 === 4 ? .14 : 0) + (i % 5 === 0 ? .08 : 0))] }; // [아무렇게나 탭, 지금 필요한 색부터] 목표 승률
 }
-console.log('// src/cube/gen.mjs가 만든 파일. 모두 풀 수 있는지 확인된 배치다.\nexport const LEVELS = {\n' + Object.entries(out).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n};');
+function make(i, cap) {
+  const id = LIST[i][0], vox = MODELS[id](), need = layers(vox), sp = spec(i, vox.length); if (cap) sp.cap = cap; let best = null;
+  // 못 찾으면 짝꿍을 둘씩 줄여 다시 찾는다
+  for (let seed = 1; seed <= 480 || !best && seed <= 1920; seed++) { if (seed > 480 && seed % 480 === 1) sp.links = Math.max(0, sp.links - 2); const z = [1, .85, .7, .58, .48][seed % 5], lo = Math.max(6, Math.round(sp.size[0] * z)), hi = Math.round(sp.size[1] * z); // 발사대 크기도 여러 가지로 시도
+    const r = rng(seed * 977 + i * 131), pool = {}, seq = [], tot = {}, cum = {};
+    need.forEach(o => { for (const c in o) tot[c] = (tot[c] || 0) + o[c]; });
+    need.forEach((o, y) => { for (const c in o) { cum[c] = (cum[c] || 0) + o[c]; pool[c] ??= 0;
+      while (pool[c] < cum[c]) { let n = lo + Math.floor(r() * (hi - lo + 1)); const rest = tot[c] - pool[c]; if (rest - n < 6) n = rest; seq.push([y + r() * .9, c, n]); pool[c] += n; } } });
+    seq.sort((a, b) => a[0] - b[0]);
+    const order = seq.map((e, j) => [j + r() * (seed % 2 ? sp.mix : 1.5), e[1], e[2]]).sort((a, b) => a[0] - b[0]), cols = Array.from({ length: sp.nc }, () => []);
+    order.forEach(([, c, n], j) => cols[j % sp.nc].push([c, n]));
+    // 옆줄의 비슷한 높이끼리 손을 잡게 한다. 서로 엇갈려 영영 못 나오는 조합은 뺀다
+    for (let k = 1, t = 0; k <= sp.links && t < 200; t++) { const c = Math.floor(r() * (sp.nc - 1)), a = 1 + Math.floor(r() * (cols[c].length - 1)), b = a + Math.floor(r() * 3) - 1, A = cols[c][a], C = cols[c + 1][b]; if (!A || !C || A[2] || C[2]) continue;
+      A[2] = C[2] = k; const p = cols.map(() => 0); for (let go = true; go;) { go = false; for (let x = 0; x < sp.nc; x++) { const e = cols[x][p[x]]; if (!e) continue; if (!e[2]) { p[x]++; go = true; } else { const d = cols.findIndex((q, j) => j !== x && q[p[j]]?.[2] === e[2]); if (d >= 0) { p[x]++; p[d]++; go = true; } } } }
+      if (cols.every((q, x) => p[x] === q.length)) k++; else { A.length = 2; C.length = 2; } }
+    const s0 = settle(start(need, cols, sp.cap)); if (!solve(s0, 3000)) continue;
+    const rate = (smart, N) => { let w = 0; for (let k = 0; k < N; k++) { let s = s0; for (;;) { if (won(s)) { w++; break; } let m = moves(s); if (!m.length) break; if (smart) { const v = m.map(j => score(s, j)), b = Math.max(...v); m = m.filter((_, j) => v[j] === b); } s = play(s, m[Math.floor(r() * m.length)]); } } return w / N; };
+    const a = rate(0, 60), b = rate(1, 100), d = Math.abs(a - sp.want[0]) * .5 + Math.abs(b - sp.want[1]) + Math.max(0, order.length - 58) * .012; // 너무 긴 판은 피한다
+    if (!best || d < best.d) best = { d, a, b, cols }; if (best.d < .02) break;
+  }
+  if (sp.cap < 6 && (!best || best.b < sp.want[1] - .15 || best.cols.flat().length > 70)) return make(i, 6); // 색이 많은 모형은 대기칸 6개로
+  if (!best) throw Error(id + ': 풀 수 있는 배치를 못 찾았다');
+  const n = best.cols.flat().length;
+  return { id, line: `  ${id}: ${JSON.stringify({ cap: sp.cap, cols: best.cols })},`, log: `${String(i + 1).padStart(2)} ${id.padEnd(11)} 큐브 ${vox.length} 겹 ${need.length} 칸 ${sp.cap} 발사대 ${n} 짝 ${new Set(best.cols.flat().map(e => e[2]).filter(Boolean)).size} 무작위 ${best.a.toFixed(2)} 생각 ${best.b.toFixed(2)} (목표 ${sp.want[1].toFixed(2)})` };
+}
+if (process.argv[2]) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
+else {
+  const n = Math.max(1, os.availableParallelism()), out = {}; let err = 0;
+  await Promise.all(Array.from({ length: n }, (_, k) => new Promise(ok => { const ids = LIST.map((_, i) => i).filter(i => i % n === k).join(); if (!ids) return ok(); let s = ''; const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ids], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', d => s += d); p.on('close', c => { err ||= c; for (const l of s.trim().split('\n').filter(Boolean)) { const o = JSON.parse(l); out[o.id] = o; } ok(); }); })));
+  if (err) process.exit(1);
+  for (const [id] of LIST) console.error(out[id].log);
+  console.log('// src/cube/gen.mjs가 만든 파일. 모두 풀 수 있는지 확인된 배치다.\nexport const LEVELS = {\n' + LIST.map(([id]) => out[id].line).join('\n') + '\n};');
+}

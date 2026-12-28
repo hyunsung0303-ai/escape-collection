@@ -1,12 +1,12 @@
 import * as T from './vendor/three.min.js';
-import { MODELS, PAL } from './models.js';
+import { MODELS, PAL, LIST } from './models.js';
 import { LEVELS } from './levels.js';
 import { layers, start, settle, clone, moves, won, skip, solve, group, take } from './logic.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const INFO = { cup: { name: '하트 라테', lv: '쉬움' }, penguin: { name: '겨울 펭귄', lv: '보통' }, whale: { name: '고래와 병아리', lv: '어려움' } };
+const INFO = Object.fromEntries(LIST.map(([id, name, bg, key], i) => [id, { name, bg, key, no: i + 1 }]));
 const PAIR = '<p>손을 잡은 친구 둘은 <u>함께</u> 나가요. 둘 다 맨 앞에 와야 하고 대기칸도 두 개가 필요해요.</p><p>막힐 것 같으면 <u>꺼내기</u>로 뒤에 있는 친구를 먼저 데려오거나, 대기칸 끝의 <u>+</u>로 한 칸을 늘리세요.</p>';
-const RULE = '<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>떠 있는 작은 큐브가 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>';
+const RULE = '<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 붙은 네모 자석이 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>';
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
 const EARS = {
   rabbit: '<ellipse cx="21" cy="13" rx="6.500" ry="13"/><ellipse cx="43" cy="13" rx="6.500" ry="13"/><g class="in"><ellipse cx="21" cy="13" rx="2.800" ry="8"/><ellipse cx="43" cy="13" rx="2.800" ry="8"/></g>',
@@ -15,10 +15,16 @@ const EARS = {
   mouse: '<circle cx="12" cy="15" r="12"/><circle cx="52" cy="15" r="12"/><g class="in"><circle cx="12" cy="15" r="7"/><circle cx="52" cy="15" r="7"/></g>',
   dog: '<path d="M17 12Q3 9 2 26Q1 41 9 42Q15 42 18 26zM47 12Q61 9 62 26Q63 41 55 42Q49 42 46 26z"/>',
   fox: '<path d="M5 34L4 5Q4 2 7 4L28 17zM59 34L60 5Q60 2 57 4L36 17z"/><path class="in" d="M9 20L8 10l9 7zM55 20l1-10-9 7z"/>',
+  bird: '<path d="M30 18Q16 10 20 1Q30 3 32 12Q34 3 44 1Q48 10 34 18z"/>',
+  sheep: '<circle cx="18" cy="17" r="8"/><circle cx="27" cy="12" r="8"/><circle cx="37" cy="12" r="8"/><circle cx="46" cy="17" r="8"/><path d="M8 26q-8 2-6 11q8 1 11-7zM56 26q8 2 6 11q-8 1-11-7z"/>',
+  dragon: '<path d="M12 22L15 6L25 16L32 1L39 16L49 6L52 22z"/>',
+  frog: '<circle cx="18" cy="16" r="10"/><circle cx="46" cy="16" r="10"/><g fill="#fff"><circle cx="18" cy="15" r="5.500"/><circle cx="46" cy="15" r="5.500"/></g><g fill="#2a1626"><circle cx="18" cy="15" r="2.800"/><circle cx="46" cy="15" r="2.800"/></g>',
+  unicorn: '<path d="M10 26L12 9Q22 12 24 20zM54 26L52 9Q42 12 40 20z"/><path fill="#ffe08a" d="M26 19L32-4L38 19z"/><path stroke="#d9a53a" stroke-width="2" d="M28.500 11l6-3M27 17l9-4"/>',
+  koala: '<circle cx="9" cy="22" r="11"/><circle cx="55" cy="22" r="11"/><g class="in"><circle cx="9" cy="22" r="6.500"/><circle cx="55" cy="22" r="6.500"/></g>',
   chick: '<path d="M32 17Q22 8 27 4Q31 4 32 9Q34 1 39 3Q42 8 32 17z"/>',
 };
 const pal = (c, n) => `<svg class="pal" viewBox="0 0 64 66" style="${css(c)}" aria-hidden="true"><g class="ear">${EARS[PAL[c][2]]}</g><ellipse class="lo" cx="32" cy="41" rx="29" ry="24"/><ellipse class="bd" cx="32" cy="38" rx="29" ry="23.500"/><ellipse class="hi" cx="32" cy="23" rx="17" ry="5"/><g class="aw"><circle cx="19" cy="31" r="3.600"/><circle cx="45" cy="31" r="3.600"/><g fill="#fff"><circle cx="20.200" cy="29.800" r="1.200"/><circle cx="46.200" cy="29.800" r="1.200"/></g></g><path class="zz" d="M15 31q4 3.500 8 0M41 31q4 3.500 8 0"/>${PAL[c][2] === 'chick' ? '<path class="bk" d="M27 30h10l-5 6z"/>' : '<path class="mo" d="M28 32q2 2.500 4 0q2 2.500 4 0"/>'}<ellipse class="op" cx="32" cy="32" rx="6" ry="5"/><text x="32" y="56">${n}</text></svg>`;
-const IDS = Object.keys(INFO), dark = new Set(['brown', 'navy', 'blue']);
+const IDS = Object.keys(INFO), dark = new Set(['brown', 'navy', 'blue', 'purple', 'red']);
 const css = c => `--c:${PAL[c][0]};--k:${dark.has(c) ? '#fff' : '#33201c'}`;
 let save = { done: {}, mute: false, fast: false }; try { save = { ...save, ...JSON.parse(localStorage.getItem('memcube') || '{}') }; } catch { }
 const keep = () => { try { localStorage.setItem('memcube', JSON.stringify(save)); } catch { } };
@@ -29,12 +35,12 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 1, 400), spin 
 scene.add(new T.HemisphereLight('#ffffff', '#8a6a86', 1.75)); const sun = new T.DirectionalLight('#fff1d8', 3); sun.position.set(-20, 34, 22); scene.add(sun);
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = .06; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 5, far: 90 });
-const MAX = 2200, geo = new T.RoundedBoxGeometry(.98, .98, .98, 1, .12);
+const MAX = 2600, geo = new T.RoundedBoxGeometry(.98, .98, .98, 1, .12);
 const mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ roughness: .42 }), MAX); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; spin.add(mesh);
 const floor = new T.Mesh(new T.PlaneGeometry(90, 90), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; spin.add(floor);
-const ghost = new T.InstancedMesh(new T.BoxGeometry(.34, .34, .34), new T.MeshBasicMaterial(), 700); ghost.frustumCulled = false; spin.add(ghost);
+const ghost = new T.InstancedMesh(new T.BoxGeometry(.34, .34, .34), new T.MeshBasicMaterial(), 1000); ghost.frustumCulled = false; spin.add(ghost);
 const O = new T.Object3D(), COL = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, new T.Color(v[0])]));
-let low = 0, vox = [], mid = 0, yaw = .6, tilt = .42, idle = 0, dist = 60, area = [0, 1];
+let low = 0, vox = [], mid = 0, yaw = .6, tilt = .42, dist = 60, area = [0, 1];
 const put = (m, i, x, y, z, s, a = 0) => { O.position.set(x, y - mid, z); O.scale.setScalar(s); O.rotation.set(a, a * .7, 0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); };
 const NT = 90, tails = new T.InstancedMesh(new T.BoxGeometry(.42, .42, 1), new T.MeshBasicMaterial({ transparent: true, opacity: .62, depthWrite: false }), NT); tails.frustumCulled = false; spin.add(tails);
 { O.scale.setScalar(0); O.updateMatrix(); for (let i = 0; i < NT; i++) { tails.setMatrixAt(i, O.matrix); tails.setColorAt(i, new T.Color('#fff')); } tails.count = 0; }
@@ -46,7 +52,6 @@ parts.forEach((_, i) => { O.scale.setScalar(0); O.updateMatrix(); bits.setMatrix
 const rings = Array.from({ length: 5 }, () => { const m = new T.Mesh(new T.RingGeometry(.86, 1, 72), new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.k = 1; spin.add(m); return m; }); let ri = 0;
 const air = new T.InstancedMesh(new T.BoxGeometry(.3, .3, .3), new T.MeshBasicMaterial({ transparent: true, opacity: .7 }), 36); air.frustumCulled = false; scene.add(air);
 const motes = Array.from({ length: 36 }, (_, i) => [Math.sin(i * 12.99) * 24, (i * 7.31) % 44, -9 - (i * 5.7) % 16, .5 + (i % 5) * .22]);
-const AIR = { cup: '#ffc4d6', penguin: '#eafcff', whale: '#ffe0a8' };
 const body = { y: 0, v: 0, x: 0 };
 function spark(x, y, z, c, n, pow) { if (calm) return; for (; n-- > 0;) { const q = parts[pi], a = Math.random() * 6.28, h = Math.random(); q.p.set(x, y, z); q.v.set(Math.cos(a) * pow * (.4 + h), pow * (.7 + Math.random()), Math.sin(a) * pow * (.4 + h)); q.life = q.max = .5 + Math.random() * .5 + pow * .025; q.s = .5 + Math.random() * .8; bits.setColorAt(pi, c); pi = (pi + 1) % NP; } bits.instanceColor.needsUpdate = true; }
 function ring(y, size, c = WHITE) { if (calm) return; const m = rings[ri++ % 5]; m.position.y = y - mid; m.k = 0; m.size = size; m.material.color.copy(c); m.visible = true; }
@@ -67,9 +72,14 @@ function load(id) {
   vox = MODELS[id]().sort((a, b) => a[4] - b[4] || Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
   mid = 0; fx.clear(); let r = 0, h = 0; vox.ext = []; // ext[겹] = 그 겹까지의 반지름과 높이
   for (const v of vox) { r = Math.max(r, Math.hypot(v[0], v[2])); h = Math.max(h, Math.abs(v[1]) * 2 + 1); vox.ext[v[4]] = [r, h]; } vox.r = r; vox.h = h; floor.position.y = -h / 2 - .1;
-  vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; mesh.count = vox.length; air.material.color.set(AIR[id]);
+  vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; mesh.count = vox.length;
+  // 자석판이 붙을 면: 먼저 놓이는 안쪽 이웃 쪽을 고른다
+  const at = new Map(vox.map((v, i) => [v[0] + ',' + v[1] + ',' + v[2], i]));
+  for (const v of vox) { v.d = null; for (const j of [0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))) for (const g of [-Math.sign(v[j]) || 1, Math.sign(v[j]) || -1]) { if (v.d) break; const q = [v[0], v[1], v[2]]; q[j] += g; const o = vox[at.get(q.join())]; if (o && o[4] < v[4]) v.d = [j, g]; } }
 }
-const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || save.done[id];
+const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || save.done[id], got = () => IDS.filter(id => save.done[id]).length;
+const unlocked = id => INFO[id].no <= got() + 3 || !!save.done[id]; // 막혀도 두 판 앞까지는 먼저 해 볼 수 있다
+const theme = id => { document.documentElement.style.setProperty('--bg', INFO[id].bg); document.documentElement.style.setProperty('--key', INFO[id].key); };
 const paint = hide => { vox.forEach((v, i) => mesh.setColorAt(i, hide ? DIM : COL[v[3]])); mesh.instanceColor.needsUpdate = true; };
 const showAll = () => { tails.count = 0; vox.forEach((v, i) => put(mesh, i, v[0], v[1], v[2], 1)); mesh.instanceMatrix.needsUpdate = true; ghost.count = 0; };
 let view = [10, 20]; // 카메라가 담는 크기. 모형이 자랄수록 뒤로 물러난다
@@ -85,10 +95,10 @@ function measure() { const p = !$('play').hidden, end = !$('say').hidden;
   const t = (p ? $('bar') : $('home').querySelector('p')).getBoundingClientRect().bottom + 12;
   const b = (end ? $('say').firstElementChild.offsetTop : (p ? $('need') : $('now')).getBoundingClientRect().top) - 12; // offsetTop은 등장 움직임의 영향을 받지 않는다
   area = [t, b]; aim(); }
-addEventListener('resize', () => { fit(); if (S && !$('play').hidden) rope(); });
+addEventListener('resize', () => { if (!$('shelf').hidden) return; fit(); if (S && !$('play').hidden) rope(); });
 let drag = null;
-gl.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; gl.setPointerCapture(e.pointerId); });
-gl.addEventListener('pointermove', e => { if (!drag) return; yaw += (e.clientX - drag[0]) * .009; tilt = Math.min(1.25, Math.max(.08, tilt + (e.clientY - drag[1]) * .006)); drag = [e.clientX, e.clientY]; idle = 0; aim(); });
+gl.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; spinV = 0; gl.setPointerCapture(e.pointerId); });
+gl.addEventListener('pointermove', e => { if (!drag) return; const dx = (e.clientX - drag[0]) * .009; yaw += dx; spinV = Math.max(-5, Math.min(5, spinV * .6 + dx * 24)); tilt = Math.min(1.25, Math.max(.08, tilt + (e.clientY - drag[1]) * .006)); drag = [e.clientX, e.clientY]; aim(); });
 for (const n of ['pointerup', 'pointercancel']) gl.addEventListener(n, () => drag = null);
 
 // ── 소리 ──
@@ -101,14 +111,16 @@ const icon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 
 
 // ── 게임 ──
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
-let cur = 'cup', S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
+let cur = IDS[0], S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); drawGhost(); }
-function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 700) break; put(ghost, n, v[0], v[1], v[2], 1); ghost.setColorAt(n++, COL[c]); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
+// 다음 자리의 면에 붙은 네모난 자석판. 닿는 면이 없으면 작은 큐브로 떠 있다
+function magnet(n, v) { O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0, 0, 0); O.scale.setScalar(1); if (v.d) { const [j, g] = v.d; O.position.setComponent(j, O.position.getComponent(j) + g * .44); O.scale.setScalar(1.7).setComponent(j, .8); } O.updateMatrix(); ghost.setMatrixAt(n, O.matrix); }
+function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 1000) break; magnet(n, v); ghost.setColorAt(n++, TMP.copy(COL[c]).lerp(WHITE, .1)); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
 function begin(id) {
-  cur = id; session++; document.body.dataset.t = id; load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; picking = false; over = false; left = total(); acc = 0;
-  $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').firstChild.data = (known(id) ? INFO[id].name : '무엇일까요?') + ' '; tilt = .38; yaw = .5; tails.count = 0;
+  cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
+  cheer = 0; S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; picking = false; over = false; left = total(); acc = 0;
+  $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = `${INFO[id].no}. ${known(id) ? INFO[id].name : '무엇일까요?'}`; tilt = .38; yaw = .5; tails.count = 0;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap) + '<button id="plus" aria-label="대기칸 한 칸 늘리기, 1번">+</button>'; $('plus').onclick = plus; openLayer(); hud(); cols(); measure();
 }
 const ICON = { undo: '<path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.5h6M10 21h4M8.7 14.5a6.5 6.5 0 1 1 6.6 0c-.4.3-.6.7-.6 1.2v1.8H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>' };
@@ -148,7 +160,7 @@ function send(i, k = 0) {
   const h = settle(clone(S)); h.pick = pick; hist.push(h); if (picking) { picking = false; pick--; }
   const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
   const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
-  slide(260, 620, .13, .13, 'triangle'); if (g.length > 1) slide(330, 780, .16, .1, 'triangle'); buzz(g.length > 1 ? 24 : 14); idle = 0; cols(); hud();
+  slide(260, 620, .13, .13, 'triangle'); if (g.length > 1) slide(330, 780, .16, .1, 'triangle'); buzz(g.length > 1 ? 24 : 14); cols(); hud();
   if (calm) return; seated.forEach((l, j) => { const e = $('slots').children[l.box].firstElementChild, to = e.getBoundingClientRect(), f = from[j]; // 줄에서 대기칸으로 뛰어오른다
     e.animate([{ transform: `translate(${f.left + f.width / 2 - to.left - to.width / 2}px,${f.top - to.top}px) scale(1.35)` }, { transform: 'translate(0,-12px) scale(1.16)', offset: .7 }, { transform: 'scale(1.12,.85)', offset: .86 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     [...colBtn(g[j][0]).children].forEach((e, k) => { if (k >= row[j]) e.animate([{ transform: `translateY(${k ? 20 : 50}px) scale(${k ? .7 : .55})` }, { transform: 'translateY(-5px) scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); }); });
@@ -200,7 +212,7 @@ function tick(dt, now) {
       if (k === 1) { pop++; left--; if (!calm) { fx.set(f.i, { t: now, d: .26, amp: .3, hop: 0, glow: .75 }); if (f.i % 4 === 0) { const p = world(v); spark(p.x, p.y + .5, p.z, COL[v[3]], 2, 5); } } } return k < 1; });
     mesh.instanceMatrix.needsUpdate = true; tails.count = nt; tails.instanceMatrix.needsUpdate = true; tails.instanceColor.needsUpdate = true;
     if (pop) thud(Math.min(2.4, pop * .9));
-    if (pop && now - lastPop > .05) { combo = now - lastPop > .6 ? 0 : combo + 1; lastPop = now; const s = combo % 15; tone(SC[s % 5] + 12 * (s / 5 | 0), .1, .055); slide(210, 90, .06, .07); if (combo % 4 === 0) buzz(5); }
+    if (pop && now - lastPop > .05) { combo = now - lastPop > .6 ? 0 : combo + 1; lastPop = now; const s = combo % 15; tone(SC[s % 5] + 12 * (s / 5 | 0), .1, .055); slide(210, 90, .06, .07); slide(2100, 1300, .022, .035, 'square'); if (combo % 4 === 0) buzz(5); }
     if (pop) gauge();
   }
   while (done.length && now >= done[0].t) { // 한 겹 완성: 가운데서 번지는 물결과 충격파. 큰 겹일수록 세다
@@ -213,9 +225,10 @@ function tick(dt, now) {
 }
 function say(title, html, btns) { const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
-  over = true; save.done[cur] = 1; keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; idle = 9; sway = 0; const s = session;
+  over = true; save.done[cur] = 1; keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s !== session) return; const nx = IDS[IDS.indexOf(cur) + 1]; $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
-    say(`${INFO[cur].name} 완성!`, `<p>큐브 ${total().toLocaleString()}개를 모두 쌓았어요.</p>`, nx ? [['처음으로', off(home), 'alt'], ['다음 판', off(() => enter(nx))]] : [['한 번 더', off(() => begin(cur)), 'alt'], ['처음으로', off(home)]]); }, calm ? 500 : 2100);
+    const all = got() === LIST.length;
+    say(`${INFO[cur].name} 완성!`, `<p>${all ? '30개를 모두 모았어요. 진열장이 가득 찼어요!' : `진열장에 ${got()}번째 작품이 놓였어요.`}</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], nx ? ['다음 판', off(() => enter(nx))] : ['처음으로', off(home)]]); }, calm ? 500 : 2100);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
@@ -233,29 +246,42 @@ function fail() {
   say(full ? '대기칸이 꽉 찼어요' : '짝꿍이 앉을 자리가 없어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 필요 없는 색은 아껴 두세요.</p>`, b);
 }
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
-  begin(id); const t = id === IDS[0] && !save.done[id] ? ['이렇게 쌓아요', RULE, '쌓기 시작'] : id !== IDS[0] && !save.pair ? ['손잡은 짝꿍', PAIR, '알겠어요'] : 0; if (!t) return;
-  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (id !== IDS[0]) { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
-function choose(id) { cur = id; document.body.dataset.t = id; load(id); showAll(); paint(!known(id)); for (const b of $('lv').children) b.setAttribute('aria-pressed', b.dataset.id === id); $('now').innerHTML = `${known(id) ? INFO[id].name : '무엇일까요?'}<small>${INFO[id].lv}</small>`; measure(); }
-function home() { session++; S = null; over = true; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; idle = 9; cards(); choose(cur); }
-const thumb = {};
-function cards() { $('lv').innerHTML = IDS.map(id => `<button data-id="${id}" aria-label="${known(id) ? INFO[id].name : '아직 모르는 모형'}, ${INFO[id].lv}${save.done[id] ? ', 완성' : ''}"><img alt="" src="${thumb[id][known(id) ? 0 : 1]}">${save.done[id] ? '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 7"/></svg>' : ''}</button>`).join(''); }
-$('lv').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); };
+  begin(id); const t = id === IDS[0] && !save.done[id] ? ['이렇게 쌓아요', RULE, '쌓기 시작'] : LEVELS[id].cols.flat().some(e => e[2]) && !save.pair ? ['손잡은 짝꿍', PAIR, '알겠어요'] : 0; if (!t) return;
+  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (t[0] !== '이렇게 쌓아요') { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
+function choose(id) { cur = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no, k = LIST.length;
+  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n} / ${k}${save.done[id] ? ' · 완성' : n % 5 === 0 ? ' · 고비' : ''}`;
+  $('prev').disabled = n === 1; $('next').disabled = n === k || !unlocked(IDS[n]); $('go').textContent = save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()} / ${k}`; measure(); }
+function home() { session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
+$('prev').onclick = () => choose(IDS[INFO[cur].no - 2]); $('next').onclick = () => choose(IDS[INFO[cur].no]);
+// 진열장: 완성작은 색으로, 열린 판은 실루엣으로. 그림은 실제 모형을 한 프레임에 하나씩 찍는다
+const thumb = {}; let shooting = [];
+const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function shelf() {
+  const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').textContent = `${got()} / ${LIST.length}`;
+  $('rack').innerHTML = IDS.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${INFO[id].no}번 ${k ? INFO[id].name : o ? '아직 모르는 모형' : '잠긴 판'}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
+  shooting = IDS.filter(id => unlocked(id) && !thumb[key(id)]); const el = $('rack').querySelector(`[data-id="${cur}"]`); el?.scrollIntoView({ block: 'center' });
+}
+function snap() { // 진열장이 화면을 덮고 있는 동안에만 쓴다
+  const id = shooting.shift(), k = known(id); R.setPixelRatio(1); R.setSize(200, 200, false); air.visible = floor.visible = bits.visible = false; load(id); showAll(); paint(!k); spin.rotation.y = .45; spin.position.y = 0; spin.scale.setScalar(1); cam.aspect = 1; cam.clearViewOffset();
+  const d = Math.max(vox.r * 1.08, vox.h * .62) / Math.tan(cam.fov * Math.PI / 360) + vox.r * .5; cam.position.set(0, Math.sin(.36) * d, Math.cos(.36) * d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); R.render(scene, cam);
+  thumb[id + (k ? 1 : 0)] = gl.toDataURL(); const i = $('rack').querySelector(`[data-id="${id}"] img`); if (i) i.src = thumb[id + (k ? 1 : 0)]; air.visible = floor.visible = bits.visible = true;
+}
+function leave(id) { shooting = []; $('shelf').hidden = true; cur = id; home(); fit(); }
+$('shelfgo').onclick = shelf; $('unshelf').onclick = () => leave(cur); $('rack').onclick = e => { const b = e.target.closest('button'); if (b) leave(b.dataset.id); };
 $('go').onclick = () => enter(cur); $('back').onclick = home;
 const quick = () => $('fast').setAttribute('aria-pressed', !!save.fast); $('fast').onclick = () => { save.fast = !save.fast; keep(); quick(); }; quick();
 $('snd').onclick = () => { save.mute = !save.mute; keep(); icon(); };
 
-let cheer = 0, prev = 0, sway = 0;
+let front = 0, cheer = 0, prev = 0, spinV = .5;
 // 느린 기기에서는 그림자 정밀도와 해상도를 스스로 낮춘다
 let slow = 0; function pace(dt) { slow = Math.max(0, slow + (dt > .03 ? dt : -dt * 2)); if (slow > 2 && low < 2) { slow = 0; low++; if (low === 1) R.setPixelRatio(Math.min(devicePixelRatio, 1.25)); else { R.shadowMap.enabled = false; sun.castShadow = false; } } }
 function frame(ms) {
-  const now = ms / 1000, dt = Math.min(.05, now - prev); prev = now; idle += dt;
-  tick(dt, now); if (over || !fly.length) tails.count = 0; zoom(dt); effects(dt, now); if (!drag && !calm) { if (over && idle > 2.5) { sway += dt; const w = .42 + Math.sin(sway * .6) * .55; yaw = Math.atan2(Math.sin(yaw - w), Math.cos(yaw - w)) * Math.exp(-dt * 3) + w; } else if (!over && idle > .8) yaw += dt * .32; else if (!over) yaw += dt * .16; }
-  cheer = Math.max(0, cheer - dt / 1.6); const turn = calm ? 0 : (1 - (1 - cheer) ** 3) * -6.283;
+  const now = ms / 1000, dt = Math.min(.05, now - prev); prev = now;
+  if (!$('shelf').hidden) { if (shooting.length) snap(); return requestAnimationFrame(frame); }
+  tick(dt, now); if (over || !fly.length) tails.count = 0; ghost.material.color.setScalar(calm ? 1.1 : 1.12 + .3 * Math.sin(now * 5)); zoom(dt); effects(dt, now); if (!drag) { spinV += ((S && !over ? .3 : .5) * (calm ? .5 : 1) - spinV) * Math.min(1, dt * 1.6); yaw += spinV * dt; } // 가만히 둬도 천천히 한 바퀴씩 돈다. 손으로 밀면 그 힘이 남았다가 잦아든다
+  cheer = Math.max(0, cheer - dt / 1.6); const turn = calm ? 0 : (1 - (1 - cheer) ** 3) * -6.283 + (cheer > 0 ? front * cheer ** 2 : 0);
   spin.position.y = body.y * .8; spin.scale.set(1 - body.y * .035, 1 + body.y * .07, 1 - body.y * .035);
   spin.rotation.y = yaw + turn; pace(dt); spin.updateMatrixWorld(); R.render(scene, cam); requestAnimationFrame(frame);
 }
-// 목록 그림은 실제 모형을 찍어서 쓴다
-R.setPixelRatio(1); R.setSize(220, 220, false); air.visible = floor.visible = false;
-for (const id of IDS) { load(id); showAll(); spin.rotation.y = .6; cam.aspect = 1; cam.clearViewOffset(); const d = Math.max(vox.r * 1.1, vox.h * .6) / Math.tan(cam.fov * Math.PI / 360) + vox.r * .5; cam.position.set(0, Math.sin(.42) * d, Math.cos(.42) * d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); thumb[id] = [false, true].map(h => { paint(h); R.render(scene, cam); return gl.toDataURL(); }); }
-air.visible = floor.visible = true; icon(); home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
-window.__cube = { get S() { return S; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, moves, send, solve, begin };
+cur = IDS.find(id => !save.done[id] && unlocked(id)) || IDS[0]; icon(); home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
+window.__cube = { get S() { return S; }, enter, get cur() { return cur; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, moves, send, solve, begin };

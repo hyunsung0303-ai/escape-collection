@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>추억 큐브</title>
-<meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 라테, 펭귄, 고래 세 판이 있고 완성하면 축포가 터진다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
+<meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 딸기, 고양이, 로켓, 성 등 30판이 있고 완성작은 나무 진열장에 모인다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#53358f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -10,8 +10,6 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{word-break:keep-all;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--bg),#fff 34%),var(--bg) 62%,color-mix(in srgb,var(--bg),#000 9%));color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;}
-body[data-t=penguin]{--bg:#0e7480;--key:#e5662a}
-body[data-t=whale]{--bg:#c4513b;--key:#2468c4}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -21,13 +19,20 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .gap{flex:1;pointer-events:none!important}
 h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weight:400;text-align:center}
 #home>p{margin:0;text-align:center;font-size:16px}
-#now{text-align:center;font-size:22px;line-height:1.3;margin-bottom:14px}
-#now small{display:block;font-size:15px}
-#lv{display:flex;justify-content:center;gap:12px}
-#lv button{width:76px;height:76px;border-radius:20px;position:relative;border:2px solid var(--line)}
-#lv button[aria-pressed=true]{background:var(--paper);border-color:var(--paper)}
-#lv img{display:block;width:100%;height:100%;object-fit:contain;padding:5px}
-#lv svg{position:absolute;right:-6px;top:-6px;width:24px;height:24px;padding:5px;border-radius:50%;background:var(--key);fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#now{display:flex;align-items:center;gap:8px}
+#now>div{flex:1;text-align:center;line-height:1.3}#now b{display:block;font-weight:400;font-size:24px}#now small{font-size:16px}
+#now .ic{background:color-mix(in srgb,var(--bg),#000 16%)}
+#shelfgo{min-height:48px;margin-top:10px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--line);font-size:17px}
+#shelf{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;background:#6b3f2c;padding:0 max(14px,calc(50vw - 300px)) max(24px,env(safe-area-inset-bottom))}
+#shelf header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:#6b3f2c;padding:max(10px,env(safe-area-inset-top)) 0 10px}
+#shelf h2{flex:1;margin:0;font-weight:400;font-size:24px}#sum{font-size:18px;padding-right:6px}
+#rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}
+#rack button{display:block}
+#rack span{display:grid;place-items:center;aspect-ratio:1;background:linear-gradient(#4a2a1f,#5b3426);border-bottom:12px solid #c98a55;box-shadow:0 4px 0 #8d5836,inset 0 9px 12px #0004}
+#rack button:nth-child(3n+1) span{border-radius:10px 0 0 4px}#rack button:nth-child(3n) span{border-radius:0 10px 4px 0}
+#rack img{width:94%;height:94%;object-fit:contain;align-self:end;filter:drop-shadow(0 3px 3px #0006)}#rack img:not([src]){visibility:hidden}
+#rack span svg{width:30px;height:30px;fill:none;stroke:#c98a55;stroke-width:2.200;opacity:.6}
+#rack small{display:block;margin-top:9px;font-size:14px;line-height:1.25;min-height:2.500em;text-align:center}
 .go{background:var(--key);color:#fff;border-radius:16px;min-height:56px;font-size:20px;margin-top:20px;padding:0 24px}
 .go:active{filter:brightness(.92)}
 #top{display:flex;align-items:center;margin:0 -10px}
@@ -90,8 +95,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #bar{height:8px;box-shadow:inset 0 1px 3px #0003}
 #say>div{box-shadow:0 7px 0 #d9c3ae,0 16px 34px #0004;animation:up .34s cubic-bezier(.2,1.5,.5,1)}
 @keyframes up{from{transform:translateY(70px) scale(.94);opacity:0}}
-#lv button[aria-pressed=true]{box-shadow:0 5px 0 #d9c3ae,0 9px 14px #0003;transform:translateY(-4px)}
-@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div,#plus{height:48px}#lv button{width:64px;height:64px}.go{margin-top:14px}}
+@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div,#plus{height:48px}.go{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
@@ -99,9 +103,9 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 <main id="home">
   <h1>추억 큐브</h1><p>동물 친구들과 한 겹씩 키워요</p>
   <div class="gap"></div>
-  <div id="now"></div>
-  <div id="lv"></div>
+  <div id="now"><button class="ic" id="prev" aria-label="이전 판"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b></b><small></small></div><button class="ic" id="next" aria-label="다음 판"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <button class="go" id="go">시작하기</button>
+  <button id="shelfgo"></button>
 </main>
 <main id="play" hidden>
   <div id="top"><button class="ic" id="back" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="name"> </b><button class="ic" id="undo"></button><button class="ic" id="hint"></button><button class="ic" id="retry" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2M20 4.5v4.7h-4.7"/></svg></button><button class="ic" id="snd" aria-label="소리 켜고 끄기"></button></div>
@@ -112,6 +116,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <div id="slots" aria-label="대기칸"></div>
   <div id="cols"></div>
 </main>
+<main id="shelf" hidden><header><button class="ic" id="unshelf" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>진열장</h2><span id="sum"></span></header><div id="rack"></div></main>
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="flash"></div>
 <div id="toast" role="status" hidden></div>
