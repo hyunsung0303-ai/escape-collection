@@ -134,6 +134,7 @@ function resume(id) {
 const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => save.done[id] ? save.star?.[id] || 1 : 0;
 const starRow = n => `<span class="star" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
 function begin(id) {
+  stopAuto();
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
   cheer = 0; S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = `${INFO[id].no}. ${known(id) ? INFO[id].name : '무엇일까요?'}`; tilt = .38; yaw = .5; tails.count = 0;
@@ -149,7 +150,7 @@ function hud() {
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', `${PAL[l.c][1]} ${l.n}개 대기 중`); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
   $('slots').classList.toggle('warn', S.slots.length >= S.cap - 1 && !S.slots.some(can));
   gauge();
-  tool('undo', '되돌리기', undo, !undo || !hist.length || over); tool('hint', '힌트', hint, !hint || over); tool('pick', picking ? '취소' : '꺼내기', pick, over || !picking && !pick, picking); tool('plus', '칸 +1', more, !more || over);
+  const lock = over || auto; tool('undo', '되돌리기', undo, !undo || !hist.length || lock); tool('hint', '힌트', hint, !hint || lock); tool('pick', picking ? '취소' : '꺼내기', pick, lock || !picking && !pick, picking); tool('plus', '칸 +1', more, !more || lock);
   $('cols').classList.toggle('picking', picking);
 }
 function cols() {
@@ -167,8 +168,8 @@ const can = l => (S.need[S.y]?.[l.c] || 0) > 0;
 const calmNow = () => won(S) || !S.slots.some(can);
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 1700); }
 const shiver = e => { if (!calm && e) e.animate([0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
-function send(i, k = 0) {
-  if (over || S.ptr[i] + k >= S.cols[i].length) return;
+function send(i, k = 0, bot = false) {
+  if (over || auto && !bot || S.ptr[i] + k >= S.cols[i].length) return;
   const g = group(S, i, S.ptr[i] + k, picking), el = colBtn(i).children[k];
   if (!g) { shiver(el); tone(-9, .12, .08, 'square'); return toast('짝도 맨 앞에 와야 함께 나갈 수 있어요.'); }
   if (S.slots.length + g.length > S.cap) { shiver($('slots')); return toast(g.length > 1 && S.slots.length < S.cap ? '짝꿍은 대기칸이 두 개 필요해요.' : '대기칸이 꽉 찼어요. 잠깐만요!'); }
@@ -211,7 +212,14 @@ function shoot(now) { // 색마다 먼저 온 발사대가 한 개씩 쏜다
   const seen = new Set(); let any = false;
   for (const l of S.slots) { if (seen.has(l.c) || !can(l)) continue; seen.add(l.c); const i = open[l.c].pop(); l.n--; S.need[S.y][l.c]--; vox.on[i] = 1; const a = muzzle(l.box); fly.push({ i, a, t: now }); any = true; }
   if (!any) return false;
-  S.slots = S.slots.filter(l => l.n); const y = S.y; skip(S); if (S.y !== y) { for (let k = y; k < S.y; k++) done.push({ y: k, t: now + (calm ? 0 : save.fast ? .3 : .44) }); openLayer(); } return true;
+  S.slots = S.slots.filter(l => l.n); const y = S.y; skip(S); if (S.y !== y) { for (let k = y; k < S.y; k++) done.push({ y: k, t: now + (calm ? 0 : auto || save.fast ? .3 : .44) }); openLayer(); } return true;
+}
+// 자동 마무리: 남은 친구가 모두 빈 대기칸에 앉을 수 있으면 질 수 없다. 풀이 순서대로 보내고 빠르게 쌓는다
+let auto = null; const stopAuto = () => { auto = null; $('last').hidden = true; };
+function autopilot(now) {
+  if (over || !S || won(S)) return; const rest = S.cols.reduce((a, q, i) => a + q.length - S.ptr[i], 0);
+  if (!auto) { if (rest > S.cap - S.slots.length) return; const plan = solve(S); if (!plan) return; auto = { plan, t: now + .45, k: 0 }; picking = false; if (rest) { const e = $('last'); $('toast').hidden = true; e.hidden = false; slide(420, 1250, .32, .12, 'triangle'); buzz(30); if (!calm) e.animate([{ transform: 'translateX(-50%) scale(.3)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.18)', opacity: 1, offset: .6 }, { transform: 'translateX(-50%)' }], { duration: 340, easing: 'ease-out' }); } hud(); }
+  if (auto.plan.length && now >= auto.t) { auto.t = now + .16; auto.k++; send(auto.plan.shift(), 0, true); }
 }
 function check() {
   if (won(S)) { if (!fly.length && !done.length) finish(); return; }
@@ -219,10 +227,10 @@ function check() {
 }
 function tick(dt, now) {
   if (!S || over) return;
-  acc += dt; let shot = false; const step = save.fast ? .012 : .024; while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
+  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .024; while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
   if (shot) { drawGhost(); hud(); }
   if (fly.length) {
-    let pop = 0, nt = 0; const D = calm ? .01 : save.fast ? .3 : .44, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
+    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .44, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
       const v = vox[f.i], e = k ** 1.25, u = 1 - e, g = 1 + 11 / (Math.hypot(v[0], v[1], v[2]) + 1), w = 2 * u * e, q = e * e; return [0, 1, 2].map(j => u * u * f.a.getComponent(j) + w * v[j] * g + q * v[j]); };
     fly = fly.filter(f => { const k = Math.min(1, (now - f.t) / D), v = vox[f.i], p = at(f, k);
       put(mesh, f.i, ...p, .6 + .4 * k, (1 - k) * 9);
@@ -230,7 +238,7 @@ function tick(dt, now) {
       if (k === 1) { pop++; left--; if (!calm) { fx.set(f.i, { t: now, d: .26, amp: .3, hop: 0, glow: .75 }); if (f.i % 4 === 0) { const p = world(v); spark(p.x, p.y + .5, p.z, COL[v[3]], 2, 5); } } } return k < 1; });
     mesh.instanceMatrix.needsUpdate = true; tails.count = nt; tails.instanceMatrix.needsUpdate = true; tails.instanceColor.needsUpdate = true;
     if (pop) thud(Math.min(2.4, pop * .9));
-    if (pop && now - lastPop > .05) { combo = now - lastPop > .6 ? 0 : combo + 1; lastPop = now; const s = combo % 15; tone(SC[s % 5] + 12 * (s / 5 | 0), .1, .055); slide(210, 90, .06, .07); slide(2100, 1300, .022, .035, 'square'); if (combo % 4 === 0) buzz(5); }
+    if (pop && now - lastPop > .05) { combo = now - lastPop > .6 ? 0 : combo + 1; lastPop = now; const s = combo % 15; tone(SC[s % 5] + 12 * (s / 5 | 0) + (auto ? Math.min(7, auto.k * 2) : 0), .1, .055); slide(210, 90, .06, .07); slide(2100, 1300, .022, .035, 'square'); if (combo % 4 === 0) buzz(5); }
     if (pop) gauge();
   }
   while (done.length && now >= done[0].t) { // 한 겹 완성: 가운데서 번지는 물결과 충격파. 큰 겹일수록 세다
@@ -239,11 +247,11 @@ function tick(dt, now) {
     [0, 4, 7].forEach((t, i) => tone(t + Math.min(12, y), .28, .05, 'triangle', i * .035));
     if (!calm) vox.forEach((v, i) => { if (v[4] === y && i % 9 === 0) { const p = world(v); spark(p.x, p.y, p.z, COL[v[3]], 1, 6 + 4 * big); } });
   }
-  check();
+  autopilot(now); check();
 }
 function say(title, html, btns) { const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
-  const st = stars(), best = starOf(cur); over = true; save.done[cur] = 1; (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
+  const st = stars(), best = starOf(cur); over = true; $('last').hidden = true; save.done[cur] = 1; (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s !== session) return; const nx = IDS[IDS.indexOf(cur) + 1]; $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
     const all = got() === LIST.length;
     say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}${all ? '30개를 모두 모았어요. 진열장이 가득 찼어요!' : `진열장에 ${got()}번째 작품이 놓였어요.`}</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], nx ? ['다음 판', off(() => enter(nx))] : ['처음으로', off(up)]]); }, calm ? 500 : 2100);
@@ -270,7 +278,7 @@ function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알�
 function choose(id) { cur = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no, k = LIST.length;
   $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n} / ${k}${!save.done[id] && n % 5 === 0 ? ' · 고비' : ''}`; $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
   $('prev').disabled = n === 1; $('next').disabled = n === k || !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? `이어하기 ${run.pct}%` : save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()} / ${k}`; measure(); }
-function home() { session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
+function home() { stopAuto(); session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
 $('prev').onclick = () => choose(IDS[INFO[cur].no - 2]); $('next').onclick = () => choose(IDS[INFO[cur].no]);
 // 진열장: 완성작은 색으로, 열린 판은 실루엣으로. 그림은 실제 모형을 한 프레임에 하나씩 찍는다
 const thumb = {}; let shooting = [];

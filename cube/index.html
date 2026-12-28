@@ -95,6 +95,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #say p{margin:0 0 8px;user-select:text;line-height:1.45}
 #say .row{display:flex;flex-wrap:wrap;gap:0 10px}#say .row .go{flex:1 1 40%;font-size:18px;margin-top:12px;padding:0 10px}
 #say .alt{background:#f0e4d8;color:#452522}
+#last{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 100px);transform:translateX(-50%);font:44px/1.2 Jua,sans-serif;color:#ffd23f;-webkit-text-stroke:8px #452522;paint-order:stroke fill;white-space:nowrap;pointer-events:none}
 #toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 172px);transform:translateX(-50%);background:#452522;color:#fff;border-radius:12px;padding:8px 14px;font-size:15px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 /* 두께가 있는 버튼 */
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -136,5 +137,6 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="flash"></div>
 <div id="toast" role="status" hidden></div>
+<div id="last" role="status" hidden>마무리!</div>
 <script type="module" src="./game.js"></script>
 </body></html>
