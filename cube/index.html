@@ -4,6 +4,10 @@
 <meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 딸기, 고양이, 로켓, 성 등 30판이 있고 완성작은 나무 진열장에 모인다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#53358f">
+<meta name="description" content="동물 친구들이 뱉는 큐브로 3D 모형을 완성하는 퍼즐. 30판, 광고 없이 무료.">
+<meta property="og:title" content="추억 큐브"><meta property="og:description" content="동물 친구들과 한 겹씩 키우는 3D 큐브 퍼즐. 30판, 광고 없이 무료.">
+<meta property="og:image" content="https://hyunsung0303-ai.github.io/escape-collection/cube/og.png"><meta property="og:url" content="https://hyunsung0303-ai.github.io/escape-collection/cube/">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#53358f;--ink:#fff4e2;--paper:#fffaf4;--key:#e8456b;--line:#fff4e238}
@@ -48,7 +52,11 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #need span{display:inline-flex;align-items:center;gap:6px}
 #need span i{width:16px;height:16px;border-radius:5px;background:var(--c);box-shadow:0 0 0 1.5px var(--line)}
 #slots{display:flex;justify-content:center;gap:7px;margin-bottom:12px}
-#plus{flex:0 1 54px;height:54px;border-radius:13px;border:2px dashed var(--ink);opacity:.75;font-size:26px;line-height:1}
+#items{display:flex;justify-content:center;gap:8px;margin-top:8px}
+#items button{flex:0 1 82px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--bg),#000 18%);display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.15;position:relative}
+#items button:active{transform:translateY(2px)}#items button:disabled{opacity:.4}
+#items svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#items i{position:absolute;right:-3px;top:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:#452522;font:13px/18px Jua,sans-serif;text-align:center}
 #slots>div{flex:0 1 54px;height:54px;border-radius:13px;border:2px dashed var(--line);display:grid}
 #slots>div:has(.gun){border:0}
 #slots.warn>div:not(:has(.gun)){border:2px solid #d3203f;background:#d3203f38}
@@ -70,8 +78,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #cols button:active .gun:first-child{transform:scale(1.08,.88)}
 #cols .tip .gun:first-child{animation:tip .4s infinite alternate;filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #fff)}
 @keyframes tip{to{transform:translateY(-9px)}}
-#fast,#pick{position:absolute;right:20px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:44px;padding:0 13px;border-radius:14px;font-size:15px;box-shadow:inset 0 0 0 2px var(--line)}
-#pick{margin-top:52px}#pick:disabled{opacity:.4}#pick i{font-style:normal;margin-left:3px}
+#fast{position:absolute;right:20px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:44px;padding:0 13px;border-radius:14px;font-size:15px;box-shadow:inset 0 0 0 2px var(--line)}
 #fast[aria-pressed=true],#pick[aria-pressed=true]{background:var(--paper);color:#452522}
 #pct{position:absolute;left:20px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);font-size:24px;line-height:1.4}
 #say{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
@@ -95,7 +102,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #bar{height:8px;box-shadow:inset 0 1px 3px #0003}
 #say>div{box-shadow:0 7px 0 #d9c3ae,0 16px 34px #0004;animation:up .34s cubic-bezier(.2,1.5,.5,1)}
 @keyframes up{from{transform:translateY(70px) scale(.94);opacity:0}}
-@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div,#plus{height:48px}.go{margin-top:14px}}
+@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div{height:48px}#items{margin-top:4px}#items button{height:44px}.go{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
@@ -108,13 +115,14 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <button id="shelfgo"></button>
 </main>
 <main id="play" hidden>
-  <div id="top"><button class="ic" id="back" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="name"> </b><button class="ic" id="undo"></button><button class="ic" id="hint"></button><button class="ic" id="retry" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2M20 4.5v4.7h-4.7"/></svg></button><button class="ic" id="snd" aria-label="소리 켜고 끄기"></button></div>
+  <div id="top"><button class="ic" id="back" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="name"> </b><button class="ic" id="retry" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2M20 4.5v4.7h-4.7"/></svg></button><button class="ic" id="snd" aria-label="소리 켜고 끄기"></button></div>
   <div id="bar"><i></i></div>
   <div class="gap"></div>
   <div id="need"></div>
-  <span id="pct"></span><button id="fast">2배속</button><button id="pick" aria-label="뒤에 있는 친구 꺼내기"></button>
+  <span id="pct"></span><button id="fast">2배속</button>
   <div id="slots" aria-label="대기칸"></div>
   <div id="cols"></div>
+  <div id="items"><button id="undo"></button><button id="hint"></button><button id="pick"></button><button id="plus"></button></div>
 </main>
 <main id="shelf" hidden><header><button class="ic" id="unshelf" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>진열장</h2><span id="sum"></span></header><div id="rack"></div></main>
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>

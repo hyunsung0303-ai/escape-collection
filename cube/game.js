@@ -5,7 +5,7 @@ import { layers, start, settle, clone, moves, won, skip, solve, group, take } fr
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INFO = Object.fromEntries(LIST.map(([id, name, bg, key], i) => [id, { name, bg, key, no: i + 1 }]));
-const PAIR = '<p>손을 잡은 친구 둘은 <u>함께</u> 나가요. 둘 다 맨 앞에 와야 하고 대기칸도 두 개가 필요해요.</p><p>막힐 것 같으면 <u>꺼내기</u>로 뒤에 있는 친구를 먼저 데려오거나, 대기칸 끝의 <u>+</u>로 한 칸을 늘리세요.</p>';
+const PAIR = '<p>손을 잡은 친구 둘은 <u>함께</u> 나가요. 둘 다 맨 앞에 와야 하고 대기칸도 두 개가 필요해요.</p><p>막힐 것 같으면 <u>꺼내기</u>로 뒤에 있는 친구를 먼저 데려오거나, <u>칸 +1</u>로 대기칸을 늘리세요.</p>';
 const RULE = '<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 붙은 네모 자석이 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>';
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
 const EARS = {
@@ -111,7 +111,7 @@ const icon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 
 
 // ── 게임 ──
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
-let cur = IDS[0], S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
+let cur = IDS[0], S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); drawGhost(); }
 // 다음 자리의 면에 붙은 네모난 자석판. 닿는 면이 없으면 작은 큐브로 떠 있다
@@ -119,12 +119,12 @@ function magnet(n, v) { O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0
 function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 1000) break; magnet(n, v); ghost.setColorAt(n++, TMP.copy(COL[c]).lerp(WHITE, .1)); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
 function begin(id) {
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  cheer = 0; S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; picking = false; over = false; left = total(); acc = 0;
+  cheer = 0; S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = `${INFO[id].no}. ${known(id) ? INFO[id].name : '무엇일까요?'}`; tilt = .38; yaw = .5; tails.count = 0;
-  $('slots').innerHTML = '<div></div>'.repeat(S.cap) + '<button id="plus" aria-label="대기칸 한 칸 늘리기, 1번">+</button>'; $('plus').onclick = plus; openLayer(); hud(); cols(); measure();
+  $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }
-const ICON = { undo: '<path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.5h6M10 21h4M8.7 14.5a6.5 6.5 0 1 1 6.6 0c-.4.3-.6.7-.6 1.2v1.8H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>' };
-const tool = (id, name, n) => { const b = $(id); if (b.dataset.n === '' + n) return; b.dataset.n = n; b.setAttribute('aria-label', `${name} ${n}번 남음`); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg><i>${n}</i>`; };
+const ICON = { undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.500h6M10 21h4M8.700 14.500a6.500 6.500 0 1 1 6.600 0c-.4.3-.6.7-.6 1.200v1.800H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>', pick: '<path d="M12 20V8M7 12.500L12 7.500l5 5M5 3.500h14"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>' };
+const tool = (id, name, n, off, on = false) => { const b = $(id), k = name + n; b.disabled = off; b.setAttribute('aria-pressed', on); if (b.dataset.n === k) return; b.dataset.n = k; b.setAttribute('aria-label', `${name} ${n}번 남음`); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg>${name}<i>${n}</i>`; };
 const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; $('pct').textContent = p + '%'; };
 function hud() {
   $('need').innerHTML = (won(S) ? '' : '필요 ') + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
@@ -133,8 +133,8 @@ function hud() {
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', `${PAL[l.c][1]} ${l.n}개 대기 중`); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
   $('slots').classList.toggle('warn', S.slots.length >= S.cap - 1 && !S.slots.some(can));
   gauge();
-  tool('undo', '되돌리기', undo); $('undo').disabled = !undo || !hist.length || over; tool('hint', '힌트', hint); $('hint').disabled = !hint || over;
-  $('pick').innerHTML = picking ? '취소' : `꺼내기 <i>${pick}</i>`; $('pick').disabled = !picking && (!pick || over); $('pick').setAttribute('aria-pressed', picking); $('cols').classList.toggle('picking', picking);
+  tool('undo', '되돌리기', undo, !undo || !hist.length || over); tool('hint', '힌트', hint, !hint || over); tool('pick', picking ? '취소' : '꺼내기', pick, over || !picking && !pick, picking); tool('plus', '칸 +1', more, !more || over);
+  $('cols').classList.toggle('picking', picking);
 }
 function cols() {
   $('cols').innerHTML = '<svg id="rope" aria-hidden="true"></svg>' + S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3), g = r.length && group(S, i), w = r.length && r[0][2]; return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? `${i + 1}번 줄 ${PAL[r[0][0]][1]} ${r[0][1]}개 보내기${w ? g ? ', 짝과 함께' : ', 짝을 기다리는 중' : ''}` : '빈 줄'}">${r.map(([c, n], k) => `<span class="gun ${!k && !g ? 'nap' : ''}" data-k="${k}">${pal(c, n)}</span>`).join('')}</button>`; }).join('');
@@ -167,9 +167,10 @@ function send(i, k = 0) {
   if (!calm) $('rope').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 340 });
 }
 function plus() { // 대기칸 +1, 한 판에 한 번
-  if (over || $('plus').hidden) return; $('plus').hidden = true; const d = document.createElement('div'); $('plus').before(d); S.cap++; hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
+  if (over || !more) return; more--; const d = document.createElement('div'); $('slots').append(d); S.cap++; hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
   if (!calm) d.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }], { duration: 320 });
 }
+$('plus').onclick = plus;
 $('pick').onclick = () => { if (over || !picking && !pick) return; picking = !picking; hud(); if (picking) toast('데려올 친구를 누르세요. 뒤에 있어도 돼요.'); };
 $('cols').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) send(+b.dataset.i, picking ? +(e.target.closest('.gun')?.dataset.k || 0) : 0); });
 $('cols').addEventListener('click', e => { if (e.detail === 0) { const b = e.target.closest('button'); if (b) send(+b.dataset.i); } }); // 키보드
@@ -241,7 +242,7 @@ function fail() {
   over = true; $('toast').hidden = true; slide(220, 55, .5, .2, 'sawtooth'); buzz([60, 40, 120]); hud(); if (!calm) $('play').animate([0, -11, 10, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); thud(16);
   const full = S.slots.length >= S.cap, b = [['다시 하기', () => begin(cur), 'alt']], go = f => () => { over = false; hud(); f(); };
   if (hist.length && undo) b.push(['한 수 되돌리기', () => { undo--; restore(hist.pop()); }]);
-  if (!full && pick) b.push(['뒤에서 꺼내기', go(() => $('pick').click())]); else if (!$('plus').hidden) b.push(['대기칸 늘리기', go(plus)]);
+  if (!full && pick) b.push(['뒤에서 꺼내기', go(() => $('pick').click())]); else if (more) b.push(['대기칸 늘리기', go(plus)]);
   if (b.length === 1) b[0][2] = '';
   say(full ? '대기칸이 꽉 찼어요' : '짝꿍이 앉을 자리가 없어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 필요 없는 색은 아껴 두세요.</p>`, b);
 }
