@@ -1,4 +1,4 @@
-# 추억 큐브 (시제품)
+# Anicube 3D (옛 이름: 추억 큐브)
 게임 파일은 `/cube/`에 있다. 빌드 없이 그대로 열린다.
 - `models.js` 모형, `logic.js` 규칙과 풀이, `levels.js` 발사대 배치(자동 생성), `game.js` 화면
 - 모형을 바꾸면 꼭 다시 생성: `node src/cube/gen.mjs > /tmp/l.js && cp /tmp/l.js cube/levels.js && node src/cube/test.mjs`
@@ -10,3 +10,5 @@
 - `cube/`의 파일을 고치면 반드시 `node src/cube/pwa.mjs`로 `cube/sw.js`를 다시 만든다(안 하면 이미 설치한 사람에게 새 버전이 가지 않는다). 확인은 `--check`
 - 저장: `memcube`(완성, 별, 설정), `memcube-run-<판>`(하던 판). 레벨이 바뀐 판의 하던 기록은 자동으로 버린다
 - 글꼴 `cube/jua.woff2`는 Jua(OFL)에서 만들었다. 표시는 `cube/vendor/jua.LICENSE`
+- 저장소 이름 `memcube`는 옛 이름이지만 바꾸지 않는다(바꾸면 유저의 기록이 사라진다)
+- 안드로이드 앱: `src/cube/android/`. 서명 키는 저장소에 넣지 않는다. 게임만 고쳤다면 앱을 다시 만들 필요 없이 사이트에 반영하면 된다

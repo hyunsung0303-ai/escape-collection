@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+// 서명 키 폴더: gradle -Pkeys=/경로 (anicube.jks, password.txt). 저장소에는 절대 넣지 않는다
+def keys = file(findProperty('keys') ?: '/nonexistent')
+def pw = new File(keys, 'password.txt')
+def cube = rootProject.file('../../../cube')
+def ver = (new File(cube, 'sw.js').text =~ /memcube-\w{10}/)[0]
+android {
+    namespace 'com.anicube3d.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.anicube3d.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'GAME', "\"${ver}\""
+    }
+    signingConfigs { upload { storeFile new File(keys, 'anicube.jks'); keyAlias 'anicube'; storePassword pw.exists() ? pw.text.trim() : ''; keyPassword pw.exists() ? pw.text.trim() : '' } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// 공개 사이트에 올리는 게임 파일을 그대로 앱에 담는다
+tasks.register('packGame', Sync) { from(cube) { exclude 'og.png', 'package.json' }; into 'src/main/assets/cube' }
+preBuild.dependsOn 'packGame'

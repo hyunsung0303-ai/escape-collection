@@ -316,7 +316,8 @@ window.__cube = { get S() { return S; }, enter, get cur() { return cur; }, get o
 if (/github\.io$|^localhost$/.test(location.hostname) && 'serviceWorker' in navigator) {
   // 열 때와 앱으로 돌아올 때 새 버전을 직접 확인한다(브라우저에 맡기면 확인이 늦거나 빠진다). 받은 버전은 첫 화면에서만 적용해 놀던 판을 끊지 않는다
   const W = navigator.serviceWorker; let had = !!W.controller, fresh = false; const swap = () => { if (fresh && !$('home').hidden) { fresh = false; location.reload(); } };
-  W.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } had = true; });
+  const packed = navigator.userAgent.match(/memcube-\w+/)?.[0]; // 안드로이드 앱에 담긴 버전. 첫 실행에서 더 새 버전을 받았으면 바로 바꾼다
+  W.addEventListener('controllerchange', async () => { const go = had || packed && !(await caches.has(packed)); had = true; if (go) { fresh = true; swap(); } });
   W.register('sw.js').then(r => { const look = () => r.update().catch(() => { }); look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }).catch(() => { });
   new MutationObserver(swap).observe($('home'), { attributes: true, attributeFilter: ['hidden'] });
   let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; measure(); });
