@@ -5,7 +5,7 @@ import { layers, start, settle, clone, moves, won, skip, solve } from './logic.j
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INFO = {
-  cup: { name: '첫 만남의 커피', lv: '쉬움', intro: ['7시 30분, 소개팅 날', [['', '지금 층에 필요한 색을 골라 보내세요. 아래층부터 차곡차곡 쌓여요.'], ['', '아직 필요 없는 색은 대기칸에서 기다려요. 대기칸이 꽉 차서 막히면 실패!']]],
+  cup: { name: '첫 만남의 커피', lv: '쉬움', intro: ['7시 30분, 소개팅 날', [['', '지금 층에 필요한 색을 골라 보내세요. 아래층부터 쌓여요.'], ['', '아직 필요 없는 색은 대기칸에서 기다려요. 대기칸이 꽉 차서 막히면 실패!']]],
     end: ['커피가 식는 줄도 몰랐던 날', [['소연', '하트가 예뻐서 못 마시겠어요.'], ['현성', '식으면 아까운데… 그럼 한 잔 더 시킬까요?'], ['소연', '좋아요. 조금 더 있고 싶었거든요.']]] },
   tent: { name: '영월의 별밤', lv: '보통', intro: ['영월, 별이 쏟아지는 밤', [['소연', '자기야, 텐트는 내가 칠게. 자기는 불 좀 피워 줘!'], ['현성', '호텔이었으면 지금쯤 누워 있을 텐데….']]],
     end: ['호텔보다 좋은 밤', [['소연', '봐, 천장이 전부 별이잖아.'], ['현성', '인정. 별 다섯 개짜리 호텔은 가 봤어도 이건 못 세겠다.'], ['소연', '그럼 다음에도 캠핑이다, 자기야?']]] },
@@ -42,7 +42,7 @@ function aim() { // 모형을 화면의 빈 영역 가운데에 맞춘다
 function fit() { R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); measure(); }
 function measure() { const p = !$('play').hidden, end = !$('say').hidden;
   const t = (p ? $('bar') : $('home').querySelector('p')).getBoundingClientRect().bottom + 12;
-  const b = (end ? $('say').firstElementChild : p ? $('need') : $('lv')).getBoundingClientRect().top - 12; area = [t, b]; aim(); }
+  const b = (end ? $('say').firstElementChild : p ? $('need') : $('now')).getBoundingClientRect().top - 12; area = [t, b]; aim(); }
 addEventListener('resize', fit);
 let drag = null;
 gl.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; gl.setPointerCapture(e.pointerId); });
@@ -68,12 +68,14 @@ function begin(id) {
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = INFO[id].name; tilt = .5; yaw = .5;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }
+const ICON = { undo: '<path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.5h6M10 21h4M8.7 14.5a6.5 6.5 0 1 1 6.6 0c-.4.3-.6.7-.6 1.2v1.8H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>' };
+const tool = (id, name, n) => { const b = $(id); if (b.dataset.n === '' + n) return; b.dataset.n = n; b.setAttribute('aria-label', `${name} ${n}번 남음`); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg><i>${n}</i>`; };
 function hud() {
-  $('need').innerHTML = '지금 층 ' + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
+  $('need').innerHTML = (won(S) ? '' : '필요 ') + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
   [...$('slots').children].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? l.c + l.n : ''; if (d.dataset.k !== k) { d.dataset.k = k; d.innerHTML = l ? `<div class="gun" style="${css(l.c)}" aria-label="${PAL[l.c][1]} ${l.n}개 대기 중">${l.n}</div>` : ''; } });
   $('slots').classList.toggle('warn', S.slots.length >= S.cap - 1 && !S.slots.some(can));
   $('bar').firstElementChild.style.width = 100 * (1 - left / total()) + '%';
-  $('undo').textContent = `되돌리기 ${undo}`; $('undo').disabled = !undo || !hist.length || over; $('hint').textContent = `힌트 ${hint}`; $('hint').disabled = !hint || over;
+  tool('undo', '되돌리기', undo); $('undo').disabled = !undo || !hist.length || over; tool('hint', '힌트', hint); $('hint').disabled = !hint || over;
 }
 function cols() {
   $('cols').innerHTML = S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3); return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? `${i + 1}번 줄 ${PAL[r[0][0]][1]} ${r[0][1]}개 보내기` : '빈 줄'}">${r.map(([c, n]) => `<span class="gun" style="${css(c)}">${n}</span>`).join('')}</button>`; }).join('');
@@ -144,10 +146,10 @@ function fail() {
   say('대기칸이 꽉 찼어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 층에 없는 색은 아껴 두세요.</p>`, b);
 }
 function enter(id) { begin(id); const [t, l] = INFO[id].intro; over = true; $('play').style.visibility = 'hidden'; say(t, talk(l), [['쌓기 시작', () => { $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
-function pick(id) { cur = id; document.body.dataset.t = id; load(id); showAll(); for (const b of $('lv').children) b.setAttribute('aria-pressed', b.dataset.id === id); measure(); }
+function pick(id) { cur = id; document.body.dataset.t = id; load(id); showAll(); for (const b of $('lv').children) b.setAttribute('aria-pressed', b.dataset.id === id); $('now').innerHTML = `${INFO[id].name}<small>${INFO[id].lv}</small>`; measure(); }
 function home() { session++; S = null; over = true; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; idle = 9; cards(); pick(cur); }
 const thumb = {};
-function cards() { $('lv').innerHTML = IDS.map(id => `<button data-id="${id}"><img alt="" src="${thumb[id]}">${INFO[id].name}<small>${save.done[id] ? '완성했어요' : INFO[id].lv}</small></button>`).join(''); }
+function cards() { $('lv').innerHTML = IDS.map(id => `<button data-id="${id}" aria-label="${INFO[id].name}, ${INFO[id].lv}${save.done[id] ? ', 완성' : ''}"><img alt="" src="${thumb[id]}">${save.done[id] ? '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 7"/></svg>' : ''}</button>`).join(''); }
 $('lv').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
 $('go').onclick = () => enter(cur); $('back').onclick = home;
 $('snd').onclick = () => { save.mute = !save.mute; keep(); icon(); };
