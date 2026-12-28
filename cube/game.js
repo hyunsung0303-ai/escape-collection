@@ -279,8 +279,8 @@ function result(id, st, best) {
   const day = INFO[id].day, n = day && streak(); $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
   const word = st > best && best ? _('내 최고 기록이에요!', 'New personal best!') : best ? '' : !day ? _(`진열장에 ${got()}번째 작품이 놓였어요.`, `Cube no. ${got()} joined your collection.`) : n > 1 ? _(`${n}일 연속 도전 중이에요!`, `You are on a ${n}-day streak!`) : _('내일 또 새로운 큐브가 와요.', 'A new cube arrives tomorrow.');
   const retry = st < 3 ? [[_('다시 하기', 'Try again'), off(() => begin(id)), 'alt']] : [], share = [_('자랑하기', 'Share'), () => boast(id, st, () => result(id, st, best)), 'alt'];
-  const btns = day ? [share, ...retry, [_('처음으로', 'Home'), off(up)]]
-    : [[_('처음으로', 'Home'), off(up), 'alt'], [_(st < 3 ? '진열장' : '진열장 보기', 'Collection'), off(() => { home(); shelf(); }), 'alt'], share, ...retry, [_('다음 판', 'Next level'), off(() => enter(IDS[IDS.indexOf(id) + 1]))]];
+  const next = IDS[IDS.indexOf(id) + 1]; if (!day && next && unlocked(next)) base = next; // 홈으로 가면 다음 판이 기다린다
+  const btns = [...day ? [] : [[_(st < 3 ? '진열장' : '진열장 보기', 'Collection'), off(() => { home(); shelf(); }), 'alt']], share, ...retry, [_('홈으로', 'Home'), off(up)]];
   say(_(`${INFO[id].name} 완성!`, `${INFO[id].name} complete!`), `<div class="win">${starRow(st)}</div><p>${st < 3 ? _('아이템을 안 쓰면 별 3개예요. ', 'Use no items for 3 stars. ') : _('아이템 없이 완성했어요! ', 'Finished with no items! ')}${word}</p>`, btns);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
