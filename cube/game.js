@@ -348,11 +348,22 @@ async function boast(id, st, back) { // 보내기 전에 그림을 먼저 만들
   const open = () => say('자랑하기', `<img class="card" alt="${name} 자랑 카드" src="${data}">${can ? '' : '<p>이 화면을 캡처해서 링크와 함께 보내 주세요.</p>'}`, [['닫기', back, 'alt'], can ? ['그림 보내기', () => { open(); go(blob)(); }] : ['링크 복사', () => { open(); go(null)(); }]], true); open();
 }
 $('boast').onclick = () => { deeper(); boast(cur, starOf(cur), shut); };
+// 아이폰·아이패드: 설치 창을 띄울 수 없어 '홈 화면에 추가' 방법을 그림으로 알려준다. 첫 방문에 한 번, 그 뒤로는 환경설정에서
+const UA = navigator.userAgent, IOS = (/iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1) && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches && /github\.io$|^localhost$/.test(location.hostname);
+const KAKAO = /KAKAOTALK/i.test(UA), INAPP = KAKAO || /Instagram|FBAN|FBAV|NAVER|DaumApps|\bLine\//i.test(UA); // 다른 앱 안의 브라우저
+function guide(back) {
+  const step = (pic, text) => `<li><span>${pic}</span><p>${text}</p></li>`, svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`, dots = svg('<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>');
+  save.a2h = 1; keep();
+  if (INAPP) return say('사파리에서 열어 주세요', `<p>지금은 다른 앱 안에서 열려 있어요. 사파리로 열면 홈 화면에 추가할 수 있어요.</p><ol class="ios">${KAKAO ? step(svg('<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>'), '아래 <u>사파리로 열기</u>를 눌러요. 안 열리면 링크를 복사해 사파리에 붙여 넣어요.') : step(dots, '화면의 메뉴에서 <u>사파리로 열기</u>를 눌러요.') + step(svg('<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V5.500A1.500 1.500 0 0 0 14.500 4h-9A1.500 1.500 0 0 0 4 5.500v9A1.500 1.500 0 0 0 5.500 16H8"/>'), '메뉴가 없으면 링크를 복사해 사파리에 붙여 넣어요.')}</ol>`,
+    [['나중에', back, 'alt'], ...KAKAO ? [['링크 복사', () => { guide(back); link(); }, 'alt'], ['사파리로 열기', () => { guide(back); location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(Share.URL_); }]] : [['링크 복사', () => { guide(back); link(); }]]], true);
+  say('홈 화면에 추가하기', `<p>앱처럼 아이콘을 눌러 바로 열 수 있어요.</p><ol class="ios">${step(svg('<path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M8 10.500H5.500v10h13v-10H16"/>'), '<u>공유 버튼</u>을 눌러요. 안 보이면 점 세 개 버튼 안에 있어요.')}${step(svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'), '목록을 내려 <u>홈 화면에 추가</u>를 누르고, <u>추가</u>를 눌러요.')}${step('<img alt="" src="icon-192.png">', '홈 화면에 생긴 <u>Anicube 3D</u>로 시작해요.')}</ol><p class="tiny">${got() ? '지금까지의 기록은 여기에만 남고, 홈 화면 앱으로 옮겨지지 않을 수 있어요.' : '기록이 따로 저장될 수 있으니 추가한 아이콘으로 시작하는 게 좋아요.'}</p>`, [['알겠어요', back]], true);
+}
+const link = async () => toast(await Share.copy(Share.URL_) ? '링크를 복사했어요.' : '복사하지 못했어요. 다시 눌러 주세요.');
 const SW = [['bgm', '배경 음악'], ['sfx', '효과음'], ...navigator.vibrate ? [['vib', '진동']] : []], VER = '1.1';
 function settings() {
   const play = !$('play').hidden; if (play && over) return; if (play) paused = true; else deeper();
   const line = (act, name, cls = '') => `<button class="ln ${cls}" data-act="${act}">${name}</button>`;
-  say(play ? '잠깐 멈춤' : '환경설정', `<div class="set">${SW.map(([k, n]) => `<button class="ln sw" role="switch" aria-checked="${!!save[k]}" data-act="flip" data-k="${k}">${n}<i></i></button>`).join('')}${line('help', '게임 방법')}${play ? '' : line('invite', '친구에게 알리기') + (ask ? line('install', '앱으로 설치') : '') + line('policy', '개인정보처리방침') + line('wipe', '기록 초기화', 'red')}</div>${play ? '' : `<p class="ver">Anicube 3D ${VER}</p>`}`,
+  say(play ? '잠깐 멈춤' : '환경설정', `<div class="set">${SW.map(([k, n]) => `<button class="ln sw" role="switch" aria-checked="${!!save[k]}" data-act="flip" data-k="${k}">${n}<i></i></button>`).join('')}${line('help', '게임 방법')}${play ? '' : line('invite', '친구에게 알리기') + (ask ? line('install', '앱으로 설치') : '') + (IOS ? line('home', '홈 화면에 추가') : '') + line('policy', '개인정보처리방침') + line('wipe', '기록 초기화', 'red')}</div>${play ? '' : `<p class="ver">Anicube 3D ${VER}</p>`}`,
     play ? [['그만하기', up, 'alt'], ['계속하기', () => { paused = false; }]] : [['닫기', shut]], true);
 }
 const ACT = {
@@ -360,6 +371,7 @@ const ACT = {
   help() { say('게임 방법', RULE + PAIR + '<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', [['알겠어요', settings]], true); },
   async invite() { const r = await Share.send('동물 친구들과 한 겹씩 쌓는 3D 큐브 퍼즐, 같이 해요!'); if (r === 'copied') toast('링크를 복사했어요. 붙여 넣어 보내세요.'); if (r === 'failed') toast('보내지 못했어요. 다시 눌러 주세요.'); },
   install() { ask?.prompt(); ask = null; settings(); },
+  home() { guide(settings); },
   policy() { location.href = 'privacy.html'; },
   wipe() { say('기록을 모두 지울까요?', '<p>모은 작품, 별, 오늘의 큐브 기록, 하던 판이 모두 사라지고 되돌릴 수 없어요. 소리 설정은 그대로 둬요.</p>', [['지우기', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-')) localStorage.removeItem(k); } catch { } for (const k of ['done', 'star', 'days', 'pair', 'last']) delete save[k]; save.done = {}; keep(); base = IDS[0]; shut(); choose(base); toast('처음부터 새로 시작해요.'); }, 'alt'], ['그대로 두기', settings]], true); },
 };
@@ -378,6 +390,7 @@ function frame(ms) {
 }
 cur = save.last && INFO[save.last] && kept(save.last) ? save.last : IDS.find(id => !save.done[id] && unlocked(id)) || IDS[0]; base = cur; home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-day-') && k !== 'memcube-run-day-' + dayOf()) localStorage.removeItem(k); } catch { } // 지난 날의 하던 판
+if (IOS && !save.a2h) { deeper(); guide(shut); }
 window.__cube = { get S() { return S; }, enter, get cur() { return cur; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, moves, send, solve, begin };
 
 // ── 설치와 오프라인 ── claude.ai 미리보기 안에서는 쓸 수 없어 조용히 넘어간다

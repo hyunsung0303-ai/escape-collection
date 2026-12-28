@@ -16,7 +16,7 @@ export async function card({ shot, bg, name, stars, tag, line }) { // shot: 배�
   const n = QR.length, u = Math.floor(236 / n), q = u * n, x = 1000 - q - 20, y = 1022; g.fillStyle = '#000'; QR.forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') g.fillRect(x + i * u, y + j * u, u, u); }));
   text('찍고 같이 해요', x + q / 2, 1280, 28, 240, '#452522', 'center'); return c;
 }
-async function copy(s) { try { await navigator.clipboard.writeText(s); return true; } catch { } const t = document.createElement('textarea'); t.value = s; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } t.remove(); return ok; }
+export async function copy(s) { try { await navigator.clipboard.writeText(s); return true; } catch { } const t = document.createElement('textarea'); t.value = s; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } t.remove(); return ok; }
 const app = () => window.AnicubeApp;
 export const canPicture = blob => { if (app()) return true; try { return !!blob && !!navigator.canShare?.({ files: [new File([blob], 'anicube3d.png', { type: 'image/png' })] }); } catch { return false; } };
 // 돌려주는 값: 'sent' 보냄(또는 공유 창을 닫음), 'copied' 링크를 복사함, 'failed'
