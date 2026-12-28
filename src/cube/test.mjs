@@ -1,0 +1,5 @@
+// 모든 레벨: 큐브 수와 발사대 합계가 맞고, 풀 수 있는지 확인
+import { MODELS } from '../../cube/models.js'; import { LEVELS } from '../../cube/levels.js'; import { layers, start, settle, play, solve, won } from '../../cube/logic.js';
+for (const id in LEVELS) { const v = MODELS[id](), t = {}; for (const [, , , c] of v) t[c] = (t[c] || 0) + 1; for (const q of LEVELS[id].cols) for (const [c, n] of q) t[c] -= n;
+  let s = settle(start(layers(v), LEVELS[id].cols, LEVELS[id].cap)); const r = solve(s); for (const i of r || []) s = play(s, i);
+  const ok = Object.values(t).every(n => !n) && r && won(s) && !s.slots.length; console.log(id, ok ? '통과' : '실패'); if (!ok) process.exitCode = 1; }
