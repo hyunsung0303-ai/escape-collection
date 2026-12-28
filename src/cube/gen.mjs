@@ -5,12 +5,16 @@ import { MODELS, LIST } from '../../cube/models.js';
 import * as OLD from '../../cube/levels.js';
 import { layers, start, settle, moves, play, won, solve, score } from '../../cube/logic.js';
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-// 난이도 곡선: 뒤로 갈수록 발사대와 짝꿍이 늘고, 5판마다 고비, 그다음 판은 쉬어 가기
+// 난이도: 평평한 보통을 기본으로, 5판째(5,10,15…)는 어려움, 그 다음 판은 쉬어 가기. 1~2판은 쉬움(튜토리얼)
+// tier 0쉬움 1보통 2어려움. want[1]=똑똑하게 둘 때 목표 승률(낮을수록 어렵다). 생성기가 이 승률에 맞게 배치를 고른다
+export const tierOf = i => { const L = i + 1; return L <= 2 ? 0 : i % 5 === 4 ? 2 : i % 5 === 0 ? 0 : 1; };
 function spec(i, cubes) {
-  const k = i < 30 ? i / 29 : Math.min(1, .62 + .38 * (i - 30) / 29), // 31판부터는 살짝 쉬워졌다가 다시 어려워진다
-     avg = Math.max(14, Math.min(60, cubes / (12 + 32 * k ** .8)));
-  return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links: i < 5 ? 0 : i < 30 ? Math.min(8, 1 + Math.floor((i - 5) / 3)) : Math.min(9, 4 + Math.floor((i - 30) / 6)), size: [Math.round(avg * .7), Math.round(avg * 1.3)], mix: 2 + 2 * k,
-    want: [Math.max(0, .85 - .09 * i), Math.min(1, 1.02 - .6 * k - (i % 5 === 4 ? .14 : 0) + (i % 5 === 0 ? .08 : 0))] }; // [아무렇게나 탭, 지금 필요한 색부터] 목표 승률
+  const tier = tierOf(i), big = Math.min(1, cubes / 1700), // 큰 모형일수록 짝꿍을 더 넣을 수 있다
+     avg = Math.max(14, Math.min(60, cubes / 20));
+  // 짝꿍 수: 보통은 평평하게(2~3), 어려움은 많게(5~9, 모형이 클수록 더), 쉬움은 거의 없음
+  const links = tier === 0 ? (i < 2 ? 0 : 1) : tier === 1 ? 2 + Math.round(big) : Math.min(9, 5 + Math.round(4 * big));
+  return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links, size: [Math.round(avg * .7), Math.round(avg * 1.3)], mix: 2 + tier, tier,
+    want: [[.5, .25, .08][tier], [.82, .6, .4][tier]] }; // [아무렇게나 탭, 지금 필요한 색부터] 목표 승률
 }
 function make(i, cap) {
   const id = LIST[i][0], vox = MODELS[id](), need = layers(vox), sp = spec(i, vox.length); if (cap) sp.cap = cap; let best = null;
@@ -34,8 +38,8 @@ function make(i, cap) {
   }
   if (sp.cap < 6 && (!best || best.b < sp.want[1] - .15 || best.cols.flat().length > 70)) return make(i, 6); // 색이 많은 모형은 대기칸 6개로
   if (!best) throw Error(id + ': 풀 수 있는 배치를 못 찾았다');
-  const n = best.cols.flat().length;
-  return { id, line: `  ${id}: ${JSON.stringify({ cap: sp.cap, cols: best.cols })},`, log: `${String(i + 1).padStart(2)} ${id.padEnd(11)} 큐브 ${vox.length} 겹 ${need.length} 칸 ${sp.cap} 발사대 ${n} 짝 ${new Set(best.cols.flat().map(e => e[2]).filter(Boolean)).size} 무작위 ${best.a.toFixed(2)} 생각 ${best.b.toFixed(2)} (목표 ${sp.want[1].toFixed(2)})` };
+  const n = best.cols.flat().length, dif = best.b >= .70 ? 0 : best.b >= .48 ? 1 : 2; // 실제 승률로 쉬움/보통/어려움
+  return { id, dif, line: `  ${id}: ${JSON.stringify({ cap: sp.cap, cols: best.cols, d: dif })},`, log: `${String(i + 1).padStart(2)} ${id.padEnd(11)} 큐브 ${vox.length} 겹 ${need.length} 칸 ${sp.cap} 발사대 ${n} 짝 ${new Set(best.cols.flat().map(e => e[2]).filter(Boolean)).size} 무작위 ${best.a.toFixed(2)} 생각 ${best.b.toFixed(2)} (목표 ${sp.want[1].toFixed(2)}) 모드 ${'쉬보어'[sp.tier]}→${'쉬보어'[dif]}` };
 }
 if (/^\d/.test(process.argv[2] || '')) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
 else {

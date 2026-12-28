@@ -6,7 +6,7 @@ export function nth(n) { // n번째(0부터) 색다른 판
   const r = 2 + Math.floor(n / POOL.length), i = n % POOL.length, [base, name] = POOL[i], [, , bg, key] = POOL[(i * 7 + r * 3) % POOL.length], id = base + '~' + r;
   const by = ((r - 2) % 9 + 1) * 3 % 10, swap = c => { const k = HUE.indexOf(c); return k < 0 ? c : HUE[(k + by) % 10]; };
   MODELS[id] ??= () => { const v = MODELS[base](); for (const q of v) q[3] = swap(q[3]); return v; };
-  LEVELS[id] ??= { cap: LEVELS[base].cap, cols: (r % 2 ? [...LEVELS[base].cols] : [...LEVELS[base].cols].reverse()).map(q => q.map(([c, ...e]) => [swap(c), ...e])) };
+  LEVELS[id] ??= { cap: LEVELS[base].cap, d: LEVELS[base].d, cols: (r % 2 ? [...LEVELS[base].cols] : [...LEVELS[base].cols].reverse()).map(q => q.map(([c, ...e]) => [swap(c), ...e])) };
   return [id, [`색다른 ${name}`, `${NAME[base]} Remix`].map(s => s + (r > 2 ? ' ' + (r - 1) : '')), bg, key];
 }
 // 오늘의 큐브: 날짜(20261228)만으로 정해져 그날은 누구에게나 같은 판이 나온다. 약 1년 4개월(495일) 동안 같은 판이 없다
@@ -15,6 +15,6 @@ export function daily(day) {
   const n = Math.round(Date.UTC(Math.floor(day / 1e4), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5), [base, name] = DAYS[n * 21 % DAYS.length], [, , bg, key] = DAYS[n * 13 % DAYS.length], id = 'day-' + day;
   const by = (n % 9 + 1) * 3 % 10, swap = c => { const k = HUE.indexOf(c); return k < 0 ? c : HUE[(k + by) % 10]; };
   MODELS[id] ??= () => { const v = MODELS[base](); for (const q of v) q[3] = swap(q[3]); return v; };
-  LEVELS[id] ??= { cap: LEVELS[base].cap, cols: (n % 2 ? [...LEVELS[base].cols] : [...LEVELS[base].cols].reverse()).map(q => q.map(([c, ...e]) => [swap(c), ...e])) };
+  LEVELS[id] ??= { cap: LEVELS[base].cap, d: LEVELS[base].d, cols: (n % 2 ? [...LEVELS[base].cols] : [...LEVELS[base].cols].reverse()).map(q => q.map(([c, ...e]) => [swap(c), ...e])) };
   return [id, [name, NAME[base]], bg, key];
 }

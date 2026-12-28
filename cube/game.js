@@ -87,6 +87,7 @@ function load(id) {
   const at = new Map(vox.map((v, i) => [v[0] + ',' + v[1] + ',' + v[2], i]));
   for (const v of vox) { v.d = null; for (const j of [0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))) for (const g of [-Math.sign(v[j]) || 1, Math.sign(v[j]) || -1]) { if (v.d) break; const q = [v[0], v[1], v[2]]; q[j] += g; const o = vox[at.get(q.join())]; if (o && o[4] < v[4]) v.d = [j, g]; } }
 }
+const TIERN = [['쉬움', 'Easy'], ['보통', 'Normal'], ['어려움', 'Hard']], difOf = id => LEVELS[id]?.d ?? 1, tierTag = id => `<b class="tier t${difOf(id)}">${_(...TIERN[difOf(id)])}</b>`;
 const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || starOf(id) > 0, got = () => IDS.filter(id => save.done[id]).length;
 // 늘 지금보다 앞의 판이 남아 있게 채워 둔다. 그래서 끝이 없다
 function grow() { while (IDS.length < got() + 12) { const [id, name, bg, key] = nth(IDS.length - LIST.length); INFO[id] = info(name, { bg, key, no: IDS.length + 1 }); IDS.push(id); } }
@@ -228,7 +229,7 @@ const P = new T.Vector3(), Q = new T.Vector3();
 function muzzle(box) { const r = $('slots').children[box].getBoundingClientRect(); P.set((r.left + r.width / 2) / innerWidth * 2 - 1, 1 - (r.top + 8) / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(dist * .72).add(cam.position); return spin.worldToLocal(P.clone()); }
 function shoot(now) { // 색마다 먼저 온 발사대가 한 개씩 쏜다
   const seen = new Set(); let any = false;
-  for (const l of S.slots) { if (seen.has(l.c) || !can(l)) continue; seen.add(l.c); const i = open[l.c].pop(); l.n--; S.need[S.y][l.c]--; vox.on[i] = 1; const a = muzzle(l.box); fly.push({ i, a, t: now }); any = true; }
+  for (const l of S.slots) { if (seen.has(l.c) || !can(l)) continue; seen.add(l.c); const i = open[l.c].pop(); l.n--; S.need[S.y][l.c]--; vox.on[i] = 1; const a = muzzle(l.box); fly.push({ i, a, t: now }); any = true; if (!save.fast && !auto) break; } // 1배속에서는 한 번에 한 칸만. 2배속은 색마다 한꺼번에
   if (!any) return false;
   S.slots = S.slots.filter(l => l.n); const y = S.y; skip(S); if (S.y !== y) { for (let k = y; k < S.y; k++) done.push({ y: k, t: now + (calm ? 0 : auto || save.fast ? .3 : .44) }); openLayer(); } return true;
 }
@@ -245,10 +246,11 @@ function check() {
 }
 function tick(dt, now) {
   if (!S || over || paused) return;
-  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .024; while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
+  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .042; // 1배속은 한 칸씩 천천히
+  while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
   if (shot) { drawGhost(); hud(); }
   if (fly.length) {
-    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .44, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
+    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .36, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
       const v = vox[f.i], e = k ** 1.25, u = 1 - e, g = 1 + 11 / (Math.hypot(v[0], v[1], v[2]) + 1), w = 2 * u * e, q = e * e; return [0, 1, 2].map(j => u * u * f.a.getComponent(j) + w * v[j] * g + q * v[j]); };
     fly = fly.filter(f => { const k = Math.min(1, (now - f.t) / D), v = vox[f.i], p = at(f, k);
       put(mesh, f.i, ...p, .6 + .4 * k, (1 - k) * 9);
@@ -267,7 +269,7 @@ function tick(dt, now) {
   }
   autopilot(now); check();
 }
-function say(title, html, btns, mid = false) { $('say').classList.toggle('mid', mid); const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row${btns.length === 4 ? ' four' : ''}">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.scrollTop = 0; d.onclick = e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
+function say(title, html, btns, mid = false) { $('say').classList.toggle('mid', mid); const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row${btns.length >= 4 ? ' four' : ''}">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.scrollTop = 0; d.onclick = e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
   const id = cur, day = INFO[id].day, st = stars(), best = starOf(id); over = true; $('last').hidden = true; if (day) (save.days ??= {})[day] = Math.max(st, best); else { save.done[id] = 1; grow(); (save.star ??= {})[id] = Math.max(st, best); }
   drop(id); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
@@ -276,9 +278,10 @@ function finish() {
 function result(id, st, best) {
   const day = INFO[id].day, n = day && streak(); $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
   const word = st > best && best ? _('내 최고 기록이에요!', 'New personal best!') : best ? '' : !day ? _(`진열장에 ${got()}번째 작품이 놓였어요.`, `Cube no. ${got()} joined your collection.`) : n > 1 ? _(`${n}일 연속 도전 중이에요!`, `You are on a ${n}-day streak!`) : _('내일 또 새로운 큐브가 와요.', 'A new cube arrives tomorrow.');
-  say(_(`${INFO[id].name} 완성!`, `${INFO[id].name} complete!`), `<div class="win">${starRow(st)}</div><p>${st < 3 ? _('아이템을 안 쓰면 별 3개예요. ', 'Use no items for 3 stars. ') : _('아이템 없이 완성했어요! ', 'Finished with no items! ')}${word}</p>`, [
-    ...day ? [] : [[_(st < 3 ? '진열장' : '진열장 보기', 'Collection'), off(() => { home(); shelf(); }), 'alt']], ...st < 3 ? [[_('다시 하기', 'Try again'), off(() => begin(id)), 'alt']] : [], [_('자랑하기', 'Share'), () => boast(id, st, () => result(id, st, best)), 'alt'],
-    day ? [_('처음으로', 'Home'), off(up)] : [_('다음 판', 'Next level'), off(() => enter(IDS[IDS.indexOf(id) + 1]))]]);
+  const retry = st < 3 ? [[_('다시 하기', 'Try again'), off(() => begin(id)), 'alt']] : [], share = [_('자랑하기', 'Share'), () => boast(id, st, () => result(id, st, best)), 'alt'];
+  const btns = day ? [share, ...retry, [_('처음으로', 'Home'), off(up)]]
+    : [[_('처음으로', 'Home'), off(up), 'alt'], [_(st < 3 ? '진열장' : '진열장 보기', 'Collection'), off(() => { home(); shelf(); }), 'alt'], share, ...retry, [_('다음 판', 'Next level'), off(() => enter(IDS[IDS.indexOf(id) + 1]))]];
+  say(_(`${INFO[id].name} 완성!`, `${INFO[id].name} complete!`), `<div class="win">${starRow(st)}</div><p>${st < 3 ? _('아이템을 안 쓰면 별 3개예요. ', 'Use no items for 3 stars. ') : _('아이템 없이 완성했어요! ', 'Finished with no items! ')}${word}</p>`, btns);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
@@ -300,7 +303,7 @@ function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알�
   begin(id); const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : LEVELS[id].cols.flat().some(e => e[2]) && !save.pair ? [_('손잡은 짝꿍', 'Partners'), PAIR(), _('알겠어요', 'Got it'), true] : 0; if (!t) return;
   over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (t[3]) { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
 function choose(id) { cur = base = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
-  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').textContent = _(`${n}번째 판`, `Level ${n}`) + (!save.done[id] && n % 5 === 0 ? _(' · 고비', ' · Hard') : ''); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
+  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
   $('prev').disabled = n === 1; $('next').disabled = !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? _(`이어하기 ${run.pct}%`, `Continue ${run.pct}%`) : save.done[id] ? _('다시 쌓기', 'Build again') : _('시작하기', 'Play'); $('shelfgo').textContent = _(`진열장 ${got()}개`, `Collection ${got()}`); $('boast').hidden = !save.done[id]; today(); measure(); }
 function today() { $('daygo').innerHTML = `${_('오늘의 큐브', 'Daily Cube')}${got() >= 3 ? save.days?.[dayOf()] ? '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>' : '<i></i>' : ''}`; $('daygo').setAttribute('aria-label', _('오늘의 큐브', 'Daily Cube') + (save.days?.[dayOf()] ? _(' 완성함', ', done') : '')); }
 function home() { stopAuto(); paused = false; cur = base; session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
@@ -312,7 +315,7 @@ function shelf() {
   deeper();
   const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').innerHTML = `${_(got() + '개', got())} <svg viewBox="0 0 24 24" class="on"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>${IDS.reduce((a, id) => a + starOf(id), 0)}`;
   const show = IDS.slice(0, Math.ceil((Math.max(got() + 3, ...IDS.map(id => save.done[id] ? INFO[id].no : 0)) + 3) / 3) * 3);
-  $('rack').innerHTML = show.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${_(INFO[id].no + '번', 'Level ' + INFO[id].no)} ${k ? INFO[id].name : o ? _('아직 모르는 모형', 'not discovered yet') : _('잠긴 판', 'locked')}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${save.done[id] ? starRow(starOf(id)) : ''}${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
+  $('rack').innerHTML = show.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${_(INFO[id].no + '번', 'Level ' + INFO[id].no)} ${k ? INFO[id].name : o ? _('아직 모르는 모형', 'not discovered yet') : _('잠긴 판', 'locked')}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${save.done[id] ? starRow(starOf(id)) : ''}${o ? `<i class="dot t${difOf(id)}"></i>` : ''}${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
   shooting = show.filter(id => unlocked(id) && !thumb[key(id)]); const el = $('rack').querySelector(`[data-id="${cur}"]`); el?.scrollIntoView({ block: 'center' });
 }
 function snap() { // 진열장이 화면을 덮고 있는 동안에만 쓴다
