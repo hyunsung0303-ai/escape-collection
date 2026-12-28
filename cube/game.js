@@ -117,6 +117,22 @@ function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === 
 // 다음 자리의 면에 붙은 네모난 자석판. 닿는 면이 없으면 작은 큐브로 떠 있다
 function magnet(n, v) { O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0, 0, 0); O.scale.setScalar(1); if (v.d) { const [j, g] = v.d; O.position.setComponent(j, O.position.getComponent(j) + g * .44); O.scale.setScalar(1.7).setComponent(j, .8); } O.updateMatrix(); ghost.setMatrixAt(n, O.matrix); }
 function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 1000) break; magnet(n, v); ghost.setColorAt(n++, TMP.copy(COL[c]).lerp(WHITE, .1)); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
+// 하던 판 저장: 탭할 때마다 '다 쌓인 뒤의 상태'를 판별로 남긴다. ver는 레벨이 바뀌면 달라져서 옛 기록을 버리게 한다
+const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
+const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
+function stash() {
+  if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
+  const thin = o => ({ need: o.need, y: o.y, cols: o.cols, ptr: o.ptr, slots: o.slots, pick: o.pick });
+  try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); save.last = cur; keep(); } catch { }
+}
+function kept(id) { try { const o = JSON.parse(localStorage.getItem(slot(id))); if (!o) return null; if (o.v === ver(id)) return o; drop(id); } catch { } return null; }
+function resume(id) {
+  const o = kept(id); begin(id); if (!o) return; ({ undo, hint, more } = o); hist = o.hist; S.touched = true;
+  $('slots').innerHTML = '<div></div>'.repeat(o.cap); S.cap = o.cap; for (const h of [o.s, ...hist]) for (const l of h.slots) uid = Math.max(uid, l.id); restore({ ...o.s, pick: o.pick }); view = [...vox.ext[Math.min(S.y, vox.ext.length - 1)]]; measure();
+}
+// 별: 아이템을 안 쓰면 3개, 두 번까지 2개, 그보다 많으면 1개. 별이 생기기 전에 깬 판은 1개로 친다
+const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => save.done[id] ? save.star?.[id] || 1 : 0;
+const starRow = n => `<span class="star" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
 function begin(id) {
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
   cheer = 0; S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
@@ -125,7 +141,7 @@ function begin(id) {
 }
 const ICON = { undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.500h6M10 21h4M8.700 14.500a6.500 6.500 0 1 1 6.600 0c-.4.3-.6.7-.6 1.200v1.800H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>', pick: '<path d="M12 20V8M7 12.500L12 7.500l5 5M5 3.500h14"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>' };
 const tool = (id, name, n, off, on = false) => { const b = $(id), k = name + n; b.disabled = off; b.setAttribute('aria-pressed', on); if (b.dataset.n === k) return; b.dataset.n = k; b.setAttribute('aria-label', `${name} ${n}번 남음`); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg>${name}<i>${n}</i>`; };
-const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; $('pct').textContent = p + '%'; };
+const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; const k = p + '%' + stars(); if ($('pct').dataset.k !== k) { $('pct').dataset.k = k; $('pct').innerHTML = p + '%' + starRow(stars()); } };
 function hud() {
   $('need').innerHTML = (won(S) ? '' : '필요 ') + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
   [...$('slots').querySelectorAll('div:not(.gun)')].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
@@ -160,6 +176,7 @@ function send(i, k = 0) {
   const h = settle(clone(S)); h.pick = pick; hist.push(h); if (picking) { picking = false; pick--; }
   const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
   const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
+  stash();
   slide(260, 620, .13, .13, 'triangle'); if (g.length > 1) slide(330, 780, .16, .1, 'triangle'); buzz(g.length > 1 ? 24 : 14); cols(); hud();
   if (calm) return; seated.forEach((l, j) => { const e = $('slots').children[l.box].firstElementChild, to = e.getBoundingClientRect(), f = from[j]; // 줄에서 대기칸으로 뛰어오른다
     e.animate([{ transform: `translate(${f.left + f.width / 2 - to.left - to.width / 2}px,${f.top - to.top}px) scale(1.35)` }, { transform: 'translate(0,-12px) scale(1.16)', offset: .7 }, { transform: 'scale(1.12,.85)', offset: .86 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
@@ -167,7 +184,7 @@ function send(i, k = 0) {
   if (!calm) $('rope').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 340 });
 }
 function plus() { // 대기칸 +1, 한 판에 한 번
-  if (over || !more) return; more--; const d = document.createElement('div'); $('slots').append(d); S.cap++; hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
+  if (over || !more) return; more--; const d = document.createElement('div'); $('slots').append(d); S.cap++; S.touched = true; stash(); hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
   if (!calm) d.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }], { duration: 320 });
 }
 $('plus').onclick = plus;
@@ -179,14 +196,14 @@ function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산. 늘�
   for (let i = total() - 1; i >= 0; i--) { const v = vox[i]; let on = v[4] < S.y; if (v[4] === S.y) { on = !(n[v[3]] > 0); if (!on) n[v[3]]--; } vox.on[i] = on; if (!on) left++; put(mesh, i, v[0], v[1], v[2], on ? 1 : 0); }
   mesh.instanceMatrix.needsUpdate = true; openLayer(); hud(); cols();
 }
-$('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; restore(hist.pop()); tone(-3, .15); };
-$('retry').onclick = () => begin(cur);
+$('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; restore(hist.pop()); S.touched = true; stash(); tone(-3, .15); };
+$('retry').onclick = () => { drop(cur); begin(cur); };
 $('hint').onclick = () => {
   if (!hint || over) return; const r = solve(S, 20000);
   if (r === null) return toast('이대로는 막혀요. 되돌리기나 도구를 써 보세요.');
   if (!r) return toast('지금은 길이 잘 안 보여요. 한 수 더 두고 눌러 보세요.');
   if (!r.length) return toast('이제 기다리면 완성돼요!');
-  hint--; picking = false; hud(); for (const [c] of group(S, r[0])) colBtn(c).classList.add('tip'); toast('반짝이는 발사대를 보내 보세요.');
+  hint--; picking = false; S.touched = true; stash(); hud(); for (const [c] of group(S, r[0])) colBtn(c).classList.add('tip'); toast('반짝이는 발사대를 보내 보세요.');
 };
 const P = new T.Vector3(), Q = new T.Vector3();
 function muzzle(box) { const r = $('slots').children[box].getBoundingClientRect(); P.set((r.left + r.width / 2) / innerWidth * 2 - 1, 1 - (r.top + 8) / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(dist * .72).add(cam.position); return spin.worldToLocal(P.clone()); }
@@ -226,10 +243,10 @@ function tick(dt, now) {
 }
 function say(title, html, btns) { const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
-  over = true; save.done[cur] = 1; keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
+  const st = stars(), best = starOf(cur); over = true; save.done[cur] = 1; (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s !== session) return; const nx = IDS[IDS.indexOf(cur) + 1]; $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
     const all = got() === LIST.length;
-    say(`${INFO[cur].name} 완성!`, `<p>${all ? '30개를 모두 모았어요. 진열장이 가득 찼어요!' : `진열장에 ${got()}번째 작품이 놓였어요.`}</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], nx ? ['다음 판', off(() => enter(nx))] : ['처음으로', off(home)]]); }, calm ? 500 : 2100);
+    say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}${all ? '30개를 모두 모았어요. 진열장이 가득 찼어요!' : `진열장에 ${got()}번째 작품이 놓였어요.`}</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], nx ? ['다음 판', off(() => enter(nx))] : ['처음으로', off(up)]]); }, calm ? 500 : 2100);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
@@ -240,26 +257,28 @@ function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축�
 }
 function fail() {
   over = true; $('toast').hidden = true; slide(220, 55, .5, .2, 'sawtooth'); buzz([60, 40, 120]); hud(); if (!calm) $('play').animate([0, -11, 10, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); thud(16);
-  const full = S.slots.length >= S.cap, b = [['다시 하기', () => begin(cur), 'alt']], go = f => () => { over = false; hud(); f(); };
-  if (hist.length && undo) b.push(['한 수 되돌리기', () => { undo--; restore(hist.pop()); }]);
+  const full = S.slots.length >= S.cap, b = [['다시 하기', () => { drop(cur); begin(cur); }, 'alt']], go = f => () => { over = false; hud(); f(); };
+  if (hist.length && undo) b.push(['한 수 되돌리기', () => { undo--; restore(hist.pop()); S.touched = true; stash(); }]);
   if (!full && pick) b.push(['뒤에서 꺼내기', go(() => $('pick').click())]); else if (more) b.push(['대기칸 늘리기', go(plus)]);
   if (b.length === 1) b[0][2] = '';
   say(full ? '대기칸이 꽉 찼어요' : '짝꿍이 앉을 자리가 없어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 필요 없는 색은 아껴 두세요.</p>`, b);
 }
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
+  deeper(); if (kept(id)) return resume(id);
   begin(id); const t = id === IDS[0] && !save.done[id] ? ['이렇게 쌓아요', RULE, '쌓기 시작'] : LEVELS[id].cols.flat().some(e => e[2]) && !save.pair ? ['손잡은 짝꿍', PAIR, '알겠어요'] : 0; if (!t) return;
   over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (t[0] !== '이렇게 쌓아요') { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
 function choose(id) { cur = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no, k = LIST.length;
-  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n} / ${k}${save.done[id] ? ' · 완성' : n % 5 === 0 ? ' · 고비' : ''}`;
-  $('prev').disabled = n === 1; $('next').disabled = n === k || !unlocked(IDS[n]); $('go').textContent = save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()} / ${k}`; measure(); }
+  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : '무엇일까요?'; $('now').querySelector('small').textContent = `${n} / ${k}${!save.done[id] && n % 5 === 0 ? ' · 고비' : ''}`; $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
+  $('prev').disabled = n === 1; $('next').disabled = n === k || !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? `이어하기 ${run.pct}%` : save.done[id] ? '다시 쌓기' : '시작하기'; $('shelfgo').textContent = `진열장 ${got()} / ${k}`; measure(); }
 function home() { session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
 $('prev').onclick = () => choose(IDS[INFO[cur].no - 2]); $('next').onclick = () => choose(IDS[INFO[cur].no]);
 // 진열장: 완성작은 색으로, 열린 판은 실루엣으로. 그림은 실제 모형을 한 프레임에 하나씩 찍는다
 const thumb = {}; let shooting = [];
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function shelf() {
-  const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').textContent = `${got()} / ${LIST.length}`;
-  $('rack').innerHTML = IDS.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${INFO[id].no}번 ${k ? INFO[id].name : o ? '아직 모르는 모형' : '잠긴 판'}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
+  deeper();
+  const key = id => id + (known(id) ? 1 : 0); $('shelf').hidden = false; $('home').hidden = true; $('sum').innerHTML = `${got()} / ${LIST.length} <svg viewBox="0 0 24 24" class="on"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>${IDS.reduce((a, id) => a + starOf(id), 0)}`;
+  $('rack').innerHTML = IDS.map(id => { const o = unlocked(id), k = known(id); return `<button data-id="${id}" ${o ? '' : 'disabled'} aria-label="${INFO[id].no}번 ${k ? INFO[id].name : o ? '아직 모르는 모형' : '잠긴 판'}"><span>${o ? `<img alt="" ${thumb[key(id)] ? `src="${thumb[key(id)]}"` : ''}>` : LOCK}</span><small>${save.done[id] ? starRow(starOf(id)) : ''}${k ? INFO[id].name : INFO[id].no}</small></button>`; }).join('');
   shooting = IDS.filter(id => unlocked(id) && !thumb[key(id)]); const el = $('rack').querySelector(`[data-id="${cur}"]`); el?.scrollIntoView({ block: 'center' });
 }
 function snap() { // 진열장이 화면을 덮고 있는 동안에만 쓴다
@@ -267,9 +286,15 @@ function snap() { // 진열장이 화면을 덮고 있는 동안에만 쓴다
   const d = Math.max(vox.r * 1.08, vox.h * .62) / Math.tan(cam.fov * Math.PI / 360) + vox.r * .5; cam.position.set(0, Math.sin(.36) * d, Math.cos(.36) * d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); R.render(scene, cam);
   thumb[id + (k ? 1 : 0)] = gl.toDataURL(); const i = $('rack').querySelector(`[data-id="${id}"] img`); if (i) i.src = thumb[id + (k ? 1 : 0)]; air.visible = floor.visible = bits.visible = true;
 }
-function leave(id) { shooting = []; $('shelf').hidden = true; cur = id; home(); fit(); }
+// ── 뒤로 가기 ── 게임이나 진열장에 들어갈 때 방문 기록을 한 칸 쌓아, 휴대폰의 뒤로 가기가 첫 화면으로 데려가게 한다
+let deep = false; try { deep = !!history.state?.cube; } catch { }
+function deeper() { if (deep) return; try { history.pushState({ cube: 1 }, ''); deep = true; } catch { } }
+function toHome() { shooting = []; $('shelf').hidden = true; home(); fit(); }
+function up() { if (!deep) return toHome(); try { history.back(); } catch { deep = false; toHome(); } }
+addEventListener('popstate', e => { deep = !!e.state?.cube; if (!deep && $('home').hidden) toHome(); });
+function leave(id) { cur = id; up(); }
 $('shelfgo').onclick = shelf; $('unshelf').onclick = () => leave(cur); $('rack').onclick = e => { const b = e.target.closest('button'); if (b) leave(b.dataset.id); };
-$('go').onclick = () => enter(cur); $('back').onclick = home;
+$('go').onclick = () => enter(cur); $('back').onclick = up;
 const quick = () => $('fast').setAttribute('aria-pressed', !!save.fast); $('fast').onclick = () => { save.fast = !save.fast; keep(); quick(); }; quick();
 $('snd').onclick = () => { save.mute = !save.mute; keep(); icon(); };
 
@@ -284,5 +309,16 @@ function frame(ms) {
   spin.position.y = body.y * .8; spin.scale.set(1 - body.y * .035, 1 + body.y * .07, 1 - body.y * .035);
   spin.rotation.y = yaw + turn; pace(dt); spin.updateMatrixWorld(); R.render(scene, cam); requestAnimationFrame(frame);
 }
-cur = IDS.find(id => !save.done[id] && unlocked(id)) || IDS[0]; icon(); home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
+cur = save.last && INFO[save.last] && kept(save.last) ? save.last : IDS.find(id => !save.done[id] && unlocked(id)) || IDS[0]; icon(); home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
 window.__cube = { get S() { return S; }, enter, get cur() { return cur; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, moves, send, solve, begin };
+
+// ── 설치와 오프라인 ── claude.ai 미리보기 안에서는 쓸 수 없어 조용히 넘어간다
+if (/github\.io$|^localhost$/.test(location.hostname) && 'serviceWorker' in navigator) {
+  // 열 때와 앱으로 돌아올 때 새 버전을 직접 확인한다(브라우저에 맡기면 확인이 늦거나 빠진다). 받은 버전은 첫 화면에서만 적용해 놀던 판을 끊지 않는다
+  const W = navigator.serviceWorker; let had = !!W.controller, fresh = false; const swap = () => { if (fresh && !$('home').hidden) { fresh = false; location.reload(); } };
+  W.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } had = true; });
+  W.register('sw.js').then(r => { const look = () => r.update().catch(() => { }); look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }).catch(() => { });
+  new MutationObserver(swap).observe($('home'), { attributes: true, attributeFilter: ['hidden'] });
+  let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; measure(); });
+  $('install').onclick = () => { ask?.prompt(); ask = null; $('install').hidden = true; measure(); }; addEventListener('appinstalled', () => { $('install').hidden = true; measure(); });
+}
