@@ -18,7 +18,7 @@ export function deal(id, no, day) {
   return { cap: t.cap, d: t.d, cols };
 }
 // 오늘의 큐브: 날짜(20261228)만으로 정해져 그날은 누구에게나 같은 판이 나온다. 약 1년 4개월(495일) 동안 같은 판이 없다
-const DAYS = LIST.slice(5);
+const DAYS = LIST.slice(5, 60);
 export function daily(day) {
   const n = Math.round(Date.UTC(Math.floor(day / 1e4), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5), [base, name] = DAYS[n * 21 % DAYS.length], [, , bg, key] = DAYS[n * 13 % DAYS.length], id = 'day-' + day;
   const by = (n % 9 + 1) * 3 % 10, swap = c => { const k = HUE.indexOf(c); return k < 0 ? c : HUE[(k + by) % 10]; };

@@ -8,6 +8,8 @@ export const NAME = { // 모형의 영어 이름. 한국어 이름은 models.js�
   apple: 'Crunchy Apple', chick: 'Newborn Chick', car: 'Surf Trip Car', tiger: 'Jingle Tiger', pineapple: 'Smiley Pineapple', snowman: 'Scarf Snowman', gift: 'Surprise Gift', koala: 'Treetop Koala', sailboat: 'Sailboat', lion: 'Fluffy Lion',
   avocado: 'Soft Avocado', cow: 'Spotty Cow', ufo: 'Waving Alien', monkey: 'Banana Monkey', train: 'Choo-Choo Train', crab: 'Snappy Crab', teapot: 'Flower Teapot', elephant: 'Circus Elephant', tree: 'Sparkly Tree', dino: 'Long-Neck Dino',
   sunflower: 'Sunny Sunflower', sheep: 'Fluffy Sheep', clock: 'Alarm Clock', balloon: 'Hot Air Balloon', unicorn: 'Rainbow Unicorn', snail: 'Sleepy Snail', chest: 'Treasure Chest', lighthouse: 'Seaside Lighthouse', submarine: 'Yellow Submarine', dragon: 'Baby Dragon',
+  pumpkin: 'Wizard Pumpkin', hedgehog: 'Apple Hedgehog', helicopter: 'Red Helicopter', parrot: 'Rainbow Parrot', triceratops: 'Baby Triceratops', cheese: 'Cheese and Mouse', excavator: 'Busy Digger', squirrel: 'Acorn Squirrel', camera: 'Snappy Camera', pirateship: 'Pirate Ship',
+  popcorn: 'Happy Popcorn', deer: 'Flower Deer', firetruck: 'Fire Truck', flamingo: 'Pond Flamingo', carousel: 'Merry-Go-Round', jellyfish: 'Floaty Jellyfish', crocodile: 'Snappy Crocodile', raccoon: 'Cookie Raccoon', windmill: 'Flower Windmill', moonrabbit: 'Moon Bunny',
 };
 // 화면에 늘 있는 글: [선택자, 속성(빈칸이면 글자), 한국어, 영어]
 const PAGE = [['#gl', 'aria-label', '큐브 모형. 끌어서 돌려 볼 수 있어요.', 'Cube model. Drag to spin it.'], ['#boast', 'aria-label', '완성작 자랑하기', 'Share this cube'], ['#gear', 'aria-label', '환경설정', 'Settings'], ['#home>p', '', '동물 친구들과 한 겹씩 키워요', 'Build it up with animal friends'], ['#prev', 'aria-label', '이전 판', 'Previous level'], ['#next', 'aria-label', '다음 판', 'Next level'],

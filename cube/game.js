@@ -103,7 +103,9 @@ function load(id) {
 const TIERN = [['쉬움', 'Easy'], ['보통', 'Normal'], ['어려움', 'Hard']], dealt = id => deal(id, INFO[id].no, INFO[id].day), difOf = id => LEVELS[id] && INFO[id] ? dealt(id).d ?? 1 : 1, tierTag = id => `<b class="tier t${difOf(id)}">${_(...TIERN[difOf(id)])}</b>`;
 const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || starOf(id) > 0, got = () => IDS.filter(id => save.done[id]).length;
 // 늘 지금보다 앞의 판이 남아 있게 채워 둔다. 그래서 끝이 없다
-function grow() { while (IDS.length < got() + 12) { const [id, name, bg, key] = nth(IDS.length - LIST.length); INFO[id] = info(name, { bg, key, no: IDS.length + 1 }); IDS.push(id); } }
+// 새 모형이 늘면 색다른 판의 번호가 뒤로 밀린다. 이미 깬 판은 진열장에서 사라지지 않게 그 자리까지 늘린다
+const lost = () => IDS.length < 900 && Object.keys(save.done).some(id => save.done[id] && id.includes('~') && !INFO[id]);
+function grow() { while (IDS.length < got() + 12 || lost()) { const [id, name, bg, key] = nth(IDS.length - LIST.length); INFO[id] = info(name, { bg, key, no: IDS.length + 1 }); IDS.push(id); } }
 grow();
 // 오늘의 큐브: 판 이름은 day-20261228, 별은 save.days에 날짜별로 남는다
 const dayOf = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };

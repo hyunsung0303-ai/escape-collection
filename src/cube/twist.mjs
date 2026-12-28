@@ -1,5 +1,5 @@
 // 특별한 친구 배치기: node src/cube/twist.mjs > /tmp/t.js  (levels.js의 배치는 그대로 두고 그 위에 상자·얼음·열쇠를 얹는다)
-// 21판~ 얼음, 31판~ 열쇠, 41판~ 섞어서. MIX는 61판부터 이어지는 색다른 판용. 여러 배치를 만들어 목표 승률에 가장 가까운 것을 고른다
+// 21판~ 얼음, 31판~ 열쇠, 41판~ 섞어서. MIX는 81판부터 이어지는 색다른 판용. 여러 배치를 만들어 목표 승률에 가장 가까운 것을 고른다
 import { spawn } from 'node:child_process'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { MODELS, LIST } from '../../cube/models.js'; import { LEVELS } from '../../cube/levels.js';
 import { layers, start, settle, moves, play, won, solve, score, free } from '../../cube/logic.js'; import { tierOf as base } from './gen.mjs';

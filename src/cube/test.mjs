@@ -8,7 +8,7 @@ for (const id in LEVELS) { const v = MODELS[id](), t = {}; for (const [, , , c] 
 // 상자 친구: 색·숫자·짝은 그대로이고, 맨 앞이나 짝꿍은 상자가 아니며, 시작 화면에 하나는 보인다
 { let seed = 11; for (const id in LEVELS) for (const rate of [.15, .4]) { const a = LEVELS[id].cols, b = wrap(a, rate, seed++), same = a.every((q, i) => q.every((e, k) => e[0] === b[i][k][0] && e[1] === b[i][k][1] && (e[2] || 0) === (b[i][k][2] || 0))), good = b.every(q => q.every((e, k) => !e[3] || k && !e[2]));
   if (!same || !good || !b.some(q => q[1]?.[3] || q[2]?.[3])) { console.log('실패: 상자', id); process.exitCode = 1; } } }
-// 실제로 시작하는 판(1~60판과 색다른 판 500개): 특별한 친구를 얹어도 색·숫자·짝이 그대로이고, 풀리며, 얼음이나 자물쇠만으로 막히는 일이 없다
+// 실제로 시작하는 판(직접 만든 80판과 색다른 판 500개): 특별한 친구를 얹어도 색·숫자·짝이 그대로이고, 풀리며, 얼음이나 자물쇠만으로 막히는 일이 없다
 const all = [...LIST.map(e => e[0]), ...Array.from({ length: 500 }, (_, n) => nth(n)[0])];
 all.forEach((id, i) => { const D = deal(id, i + 1), L = LEVELS[id], s0 = settle(start(layers(MODELS[id]()), D.cols, D.cap)), sol = solve(s0); let s = s0; for (const i of sol || []) s = play(s, i);
   const same = L.cols.every((q, i) => q.length === D.cols[i].length && q.every((e, k) => { const x = D.cols[i][k]; return x[0] === e[0] && x[1] === e[1] && (x[2] || 0) === (e[2] || 0) && !(x[2] && x[3]); }));
