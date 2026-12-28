@@ -1,8 +1,9 @@
 // 규칙(화면과 무관). 게임, 힌트, 레벨 생성기가 함께 쓴다.
-// need[y][색]=그 층에 남은 개수, cols=발사대 줄, ptr=줄마다 다음 차례, slots=[{c,n}] 들어온 순서
+// 모형은 가운데 알맹이에서 바깥으로 한 겹씩 자란다. 큐브=[x,y,z,색,겹]
+// need[y][색]=y번째 겹에 남은 개수, cols=발사대 줄, ptr=줄마다 다음 차례, slots=[{c,n}] 들어온 순서
 export function layers(vox) {
   const need = [];
-  for (const [, y, , c] of vox) { while (need.length <= y) need.push({}); need[y][c] = (need[y][c] || 0) + 1; }
+  for (const [, , , c, y] of vox) { while (need.length <= y) need.push({}); need[y][c] = (need[y][c] || 0) + 1; }
   return need;
 }
 export const start = (need, cols, cap) => ({ need: need.map(o => ({ ...o })), y: 0, cols, ptr: cols.map(() => 0), slots: [], cap });

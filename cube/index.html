@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>추억 큐브</title>
-<meta name="claude:search" content="색깔 큐브 발사대를 골라 3D 복셀 모형을 아래층부터 쌓아 완성하는 한국어 모바일 퍼즐 게임. 커피잔, 별밤 텐트, 한강 다리 세 판이 있고 완성하면 축포가 터진다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
+<meta name="claude:search" content="큐브를 뱉는 동물 친구를 골라 3D 복셀 모형을 가운데부터 한 겹씩 키워 완성하는 한국어 모바일 퍼즐 게임. 라테, 펭귄, 고래 세 판이 있고 완성하면 축포가 터진다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6cdbd">
+<meta name="theme-color" content="#53358f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-:root{color-scheme:light;--bg:#f6cdbd;--ink:#452522;--paper:#fffaf4;--key:#cf3d59;--line:#4525222e}
+:root{color-scheme:dark;--bg:#53358f;--ink:#fff4e2;--paper:#fffaf4;--key:#e8456b;--line:#fff4e238}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{word-break:keep-all;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--bg),#fff 34%),var(--bg) 62%,color-mix(in srgb,var(--bg),#000 9%));color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;}
-body[data-t=tent]{--bg:#24476c;--ink:#fff6df;--key:#d8551c;--line:#fff6df40}
-body[data-t=bridge]{--bg:#f9c49b;--ink:#46203f;--key:#7b3a92;--line:#46203f2e}
+body[data-t=penguin]{--bg:#0e7480;--key:#e5662a}
+body[data-t=whale]{--bg:#c4513b;--key:#2468c4}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -31,7 +31,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 .go{background:var(--key);color:#fff;border-radius:16px;min-height:56px;font-size:20px;margin-top:20px;padding:0 24px}
 .go:active{filter:brightness(.92)}
 #top{display:flex;align-items:center;margin:0 -10px}
-#top b{flex:1;font-weight:400;font-size:18px;line-height:1.2}
+#top b{flex:1;white-space:nowrap;font-weight:400;font-size:18px;line-height:1.2}
 .ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;position:relative}
 .ic:active{background:var(--line)}
 .ic:disabled{opacity:.35}
@@ -42,35 +42,41 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #need{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;min-height:28px;margin-bottom:12px;font-size:17px}
 #need span{display:inline-flex;align-items:center;gap:6px}
 #need span i{width:16px;height:16px;border-radius:5px;background:var(--c);box-shadow:0 0 0 1.5px var(--line)}
-#slots{display:flex;justify-content:center;gap:8px;margin-bottom:20px}
-#slots>div{width:48px;height:48px;border-radius:13px;border:2px dashed var(--line);display:grid}
+#slots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+#slots>div{width:54px;height:54px;border-radius:13px;border:2px dashed var(--line);display:grid}
 #slots>div:has(.gun){border:0}
 #slots.warn>div:not(:has(.gun)){border:2px solid #d3203f;background:#d3203f38}
-.gun{display:grid;place-items:center;border-radius:13px;background:var(--c);color:var(--k);font-size:20px;line-height:1;width:100%;height:100%}
-#cols{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-#cols button{display:flex;flex-direction:column;align-items:center;gap:6px;height:112px;border-radius:16px}
-#cols .gun{flex:none;height:64px;border-radius:16px;font-size:26px}
-#cols .gun:nth-child(2){height:26px;width:62%;border-radius:9px;font-size:16px}
-#cols .gun:nth-child(3){height:8px;width:34%;border-radius:4px;font-size:0}
-#cols button:active .gun:first-child{transform:scale(.95)}
-#cols .tip .gun:first-child{outline:4px solid var(--paper);outline-offset:2px;animation:tip .5s infinite alternate}
-@keyframes tip{to{transform:translateY(-6px)}}
+.gun{display:block;width:100%;height:100%}
+.pal{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 3px #0005)}
+.pal .ear{fill:color-mix(in srgb,var(--c),#000 10%)}.pal .in{fill:color-mix(in srgb,var(--c),#ff5b86 38%)}
+.pal .lo{fill:color-mix(in srgb,var(--c),#1b0a30 42%)}.pal .bd{fill:var(--c)}.pal .hi{fill:#fff;opacity:.32}
+.pal .aw{fill:#2a1626}.pal .zz,.pal .mo{fill:none;stroke:#2a1626;stroke-width:2;stroke-linecap:round}.pal .zz,.pal .op{display:none}.pal .op{fill:#4a1428}.pal .bk{fill:#ff8f3a}
+.pal text{font:24px Jua,sans-serif;text-anchor:middle;fill:#fff;stroke:#2a1626;stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.nap .aw{display:none}.nap .zz{display:block}.fire .op{display:block}.fire .mo,.fire .bk{display:none}
+#cols{display:flex;justify-content:center;gap:4px 12px}
+#cols button{display:flex;flex-direction:column;align-items:center;width:84px;height:172px;border-radius:16px}
+#cols .gun{flex:none;width:74px;height:76px}
+#cols .gun:nth-child(2){width:52px;height:53px;margin-top:-2px;opacity:.8}
+#cols .gun:nth-child(3){width:42px;height:43px;margin-top:-1px;opacity:.55}
+#cols button:active .gun:first-child{transform:scale(1.08,.88)}
+#cols .tip .gun:first-child{animation:tip .4s infinite alternate;filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #fff)}
+@keyframes tip{to{transform:translateY(-9px)}}
+#fast{position:absolute;right:20px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:44px;padding:0 13px;border-radius:14px;font-size:15px;box-shadow:inset 0 0 0 2px var(--line)}
+#fast[aria-pressed=true]{background:var(--paper);color:#452522}
+#pct{position:absolute;left:20px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);font-size:24px;line-height:1.4}
 #say{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
 #say>div{width:100%;max-width:488px;background:var(--paper);color:#452522;border-radius:24px;padding:22px 20px 20px}
 #say h2{font-weight:400;font-size:24px;line-height:1.2;margin:0 0 12px}
 #say p{margin:0 0 8px;user-select:text;line-height:1.45}
 #say .row{display:flex;gap:10px}#say .row .go{flex:1;font-size:18px;margin-top:12px;padding:0 10px}
 #say .alt{background:#f0e4d8;color:#452522}
-#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#452522;color:#fff;border-radius:12px;padding:8px 14px;font-size:15px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
+#toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 122px);transform:translateX(-50%);background:#452522;color:#fff;border-radius:12px;padding:8px 14px;font-size:15px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 /* 두께가 있는 버튼 */
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-.gun,.go{--e:color-mix(in srgb,var(--c),#1b0a20 34%);background:linear-gradient(color-mix(in srgb,var(--c),#fff 26%),var(--c) 46%);box-shadow:inset 0 2px 0 #ffffff80,0 var(--d) 0 var(--e),0 calc(var(--d) + 4px) 9px #0000003a}
-.gun{--d:5px}.go{--c:var(--key);--d:6px;margin-bottom:6px}
+.go{--e:color-mix(in srgb,var(--c),#1b0a20 34%);background:linear-gradient(color-mix(in srgb,var(--c),#fff 26%),var(--c) 46%);box-shadow:inset 0 2px 0 #ffffff80,0 var(--d) 0 var(--e),0 calc(var(--d) + 4px) 9px #0000003a}
+.go{--c:var(--key);--d:6px;margin-bottom:6px}
 #say .alt{--c:#eadccf}
 .go:active{filter:none;transform:translateY(5px);--d:1px}
-#cols .gun:first-child{--d:8px}#cols .gun:nth-child(2){--d:3px;margin-top:6px}#cols .gun:nth-child(3){--d:2px}
-#cols button:active .gun:first-child{transform:translateY(6px);--d:2px}
-#cols button{height:120px}
 #slots>div{border:0;background:color-mix(in srgb,var(--bg),#000 13%);box-shadow:inset 0 3px 5px #00000038,0 1px 0 #ffffff40}
 #slots.warn>div:not(:has(.gun)){animation:warn .45s infinite alternate}
 @keyframes warn{to{background:#e0304d}}
@@ -80,23 +86,24 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #say>div{box-shadow:0 7px 0 #d9c3ae,0 16px 34px #0004;animation:up .34s cubic-bezier(.2,1.5,.5,1)}
 @keyframes up{from{transform:translateY(70px) scale(.94);opacity:0}}
 #lv button[aria-pressed=true]{box-shadow:0 5px 0 #d9c3ae,0 9px 14px #0003;transform:translateY(-4px)}
-@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:98px}#cols .gun{height:54px}#cols .gun:nth-child(3){display:none}#slots>div{width:44px;height:44px}#lv button{width:64px;height:64px}.go{margin-top:14px}}
+@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div{width:48px;height:48px}#lv button{width:64px;height:64px}.go{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <canvas id="gl" aria-label="큐브 모형. 끌어서 돌려 볼 수 있어요."></canvas>
 <main id="home">
-  <h1>추억 큐브</h1><p>색을 골라 한 층씩 쌓아요</p>
+  <h1>추억 큐브</h1><p>동물 친구들과 한 겹씩 키워요</p>
   <div class="gap"></div>
   <div id="now"></div>
   <div id="lv"></div>
   <button class="go" id="go">시작하기</button>
 </main>
 <main id="play" hidden>
-  <div id="top"><button class="ic" id="back" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="name"></b><button class="ic" id="undo"></button><button class="ic" id="hint"></button><button class="ic" id="retry" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2M20 4.5v4.7h-4.7"/></svg></button><button class="ic" id="snd" aria-label="소리 켜고 끄기"></button></div>
+  <div id="top"><button class="ic" id="back" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="name"> </b><button class="ic" id="undo"></button><button class="ic" id="hint"></button><button class="ic" id="retry" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2M20 4.5v4.7h-4.7"/></svg></button><button class="ic" id="snd" aria-label="소리 켜고 끄기"></button></div>
   <div id="bar"><i></i></div>
   <div class="gap"></div>
-  <div id="need" aria-live="off"></div>
+  <div id="need"></div>
+  <span id="pct"></span><button id="fast" aria-label="2배속">2배속</button>
   <div id="slots" aria-label="대기칸"></div>
   <div id="cols"></div>
 </main>
