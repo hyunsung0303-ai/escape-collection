@@ -257,7 +257,7 @@ function say(title, html, btns) { const d = $('say').firstElementChild; d.innerH
 function finish() {
   const st = stars(), best = starOf(cur); over = true; $('last').hidden = true; save.done[cur] = 1; grow(); (save.star ??= {})[cur] = Math.max(st, best); drop(cur); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s !== session) return; const nx = IDS[IDS.indexOf(cur) + 1]; $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
-    say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}진열장에 ${got()}번째 작품이 놓였어요.</p>`, [['진열장 보기', off(() => { home(); shelf(); }), 'alt'], ['다음 판', off(() => enter(nx))]]); }, calm ? 500 : 2100);
+    say(`${INFO[cur].name} 완성!`, `<div class="win">${starRow(st)}</div><p>${st < 3 ? '아이템을 안 쓰면 별 3개예요. ' : '아이템 없이 완성했어요! '}${!best ? `진열장에 ${got()}번째 작품이 놓였어요.` : st > best ? '내 최고 기록이에요!' : ''}</p>`, [[st < 3 ? '진열장' : '진열장 보기', off(() => { home(); shelf(); }), 'alt'], ...st < 3 ? [['다시 하기', off(() => begin(cur)), 'alt']] : [], ['다음 판', off(() => enter(nx))]]); }, calm ? 500 : 2100);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
