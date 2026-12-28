@@ -227,11 +227,12 @@ $('hint').onclick = () => {
 };
 const P = new T.Vector3(), Q = new T.Vector3();
 function muzzle(box) { const r = $('slots').children[box].getBoundingClientRect(); P.set((r.left + r.width / 2) / innerWidth * 2 - 1, 1 - (r.top + 8) / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(dist * .72).add(cam.position); return spin.worldToLocal(P.clone()); }
+const rush = () => save.fast === true; // save.fast: false 1배속, 2 2배속, true 빠르게(예전 '2배속' 기록이 그대로 이어진다)
 function shoot(now) { // 색마다 먼저 온 발사대가 한 개씩 쏜다
   const seen = new Set(); let any = false;
-  for (const l of S.slots) { if (seen.has(l.c) || !can(l)) continue; seen.add(l.c); const i = open[l.c].pop(); l.n--; S.need[S.y][l.c]--; vox.on[i] = 1; const a = muzzle(l.box); fly.push({ i, a, t: now }); any = true; if (!save.fast && !auto) break; } // 1배속에서는 한 번에 한 칸만. 2배속은 색마다 한꺼번에
+  for (const l of S.slots) { if (seen.has(l.c) || !can(l)) continue; seen.add(l.c); const i = open[l.c].pop(); l.n--; S.need[S.y][l.c]--; vox.on[i] = 1; const a = muzzle(l.box); fly.push({ i, a, t: now }); any = true; if (!rush() && !auto) break; } // 1·2배속에서는 한 번에 한 칸만. 빠르게는 색마다 한꺼번에
   if (!any) return false;
-  S.slots = S.slots.filter(l => l.n); const y = S.y; skip(S); if (S.y !== y) { for (let k = y; k < S.y; k++) done.push({ y: k, t: now + (calm ? 0 : auto || save.fast ? .3 : .44) }); openLayer(); } return true;
+  S.slots = S.slots.filter(l => l.n); const y = S.y; skip(S); if (S.y !== y) { for (let k = y; k < S.y; k++) done.push({ y: k, t: now + (calm ? 0 : auto || rush() ? .3 : .32) }); openLayer(); } return true;
 }
 // 자동 마무리: 남은 친구가 모두 빈 대기칸에 앉을 수 있으면 질 수 없다. 풀이 순서대로 보내고 빠르게 쌓는다
 let auto = null; const stopAuto = () => { auto = null; $('last').hidden = true; };
@@ -246,11 +247,11 @@ function check() {
 }
 function tick(dt, now) {
   if (!S || over || paused) return;
-  acc += dt; let shot = false; const step = auto ? .006 : save.fast ? .012 : .25; // 1배속은 한 칸씩 천천히
+  acc += dt; let shot = false; const step = auto ? .006 : rush() ? .012 : save.fast ? .125 : .25; // 1배속 초당 4칸, 2배속 8칸
   while (acc > step) { acc -= step; if (!won(S)) shot = shoot(now) || shot; else acc = 0; }
   if (shot) { drawGhost(); hud(); }
   if (fly.length) {
-    let pop = 0, nt = 0; const D = calm ? .01 : auto || save.fast ? .3 : .32, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
+    let pop = 0, nt = 0; const D = calm ? .01 : auto || rush() ? .3 : .32, at = (f, k) => { // 바깥쪽으로 돌아 들어와 겉면에 꽂힌다
       const v = vox[f.i], e = k ** 1.25, u = 1 - e, g = 1 + 11 / (Math.hypot(v[0], v[1], v[2]) + 1), w = 2 * u * e, q = e * e; return [0, 1, 2].map(j => u * u * f.a.getComponent(j) + w * v[j] * g + q * v[j]); };
     fly = fly.filter(f => { const k = Math.min(1, (now - f.t) / D), v = vox[f.i], p = at(f, k);
       put(mesh, f.i, ...p, .6 + .4 * k, (1 - k) * 9);
@@ -338,7 +339,8 @@ addEventListener('popstate', e => { deep = !!e.state?.cube; if (deep) return; bo
 function leave(id) { cur = base = id; up(); }
 $('shelfgo').onclick = shelf; $('unshelf').onclick = () => leave(base); $('rack').onclick = e => { const b = e.target.closest('button'); if (b) leave(b.dataset.id); };
 $('go').onclick = () => enter(cur); $('back').onclick = up;
-const quick = () => $('fast').setAttribute('aria-pressed', !!save.fast); $('fast').onclick = () => { save.fast = !save.fast; keep(); quick(); }; quick();
+function quick() { const t = rush() ? _('빠르게', 'Fast') : save.fast ? _('2배속', '2x speed') : _('1배속', '1x speed'); $('fast').textContent = t; $('fast').setAttribute('aria-label', _('채우는 속도: ', 'Fill speed: ') + t); $('fast').classList.toggle('on', !!save.fast); }
+$('fast').onclick = () => { save.fast = !save.fast ? 2 : save.fast === 2; keep(); quick(); }; quick();
 
 // ── 창: 오늘의 큐브, 자랑하기, 환경설정 ── 첫 화면에서 연 창은 휴대폰의 뒤로 가기로도 닫힌다
 const shut = () => up();
@@ -377,7 +379,7 @@ function settings() {
 }
 const ACT = {
   flip(b) { const k = b.dataset.k; save[k] = !save[k]; keep(); b.setAttribute('aria-checked', save[k]); if (k === 'bgm') tune(); if (k === 'sfx') tone(7, .2); if (k === 'vib') buzz(40); },
-  lang(b) { save.lang = b.dataset.k; keep(); speak(); choose(cur); settings(); $('say').querySelector('[data-k=' + save.lang + ']').focus({ preventScroll: true }); },
+  lang(b) { save.lang = b.dataset.k; keep(); speak(); quick(); choose(cur); settings(); $('say').querySelector('[data-k=' + save.lang + ']').focus({ preventScroll: true }); },
   help() { say(_('게임 방법', 'How to play'), RULE() + PAIR() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
   async invite() { const r = await Share.send(_('동물 친구들과 한 겹씩 쌓는 3D 큐브 퍼즐, 같이 해요!', 'Build 3D cube models with animal friends. Come play Anicube 3D!')); if (r === 'copied') toast(_('링크를 복사했어요. 붙여 넣어 보내세요.', 'Link copied. Paste it to send.')); if (r === 'failed') toast(_('보내지 못했어요. 다시 눌러 주세요.', 'Could not send. Please try again.')); },
   install() { ask?.prompt(); ask = null; settings(); },

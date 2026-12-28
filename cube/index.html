@@ -88,8 +88,8 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #cols button:active .gun:first-child{transform:scale(1.08,.88)}
 #cols .tip .gun:first-child{animation:tip .4s infinite alternate;filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #fff)}
 @keyframes tip{to{transform:translateY(-9px)}}
-#fast{position:absolute;right:20px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:44px;padding:0 13px;border-radius:14px;font-size:15px;box-shadow:inset 0 0 0 2px var(--line)}
-#fast[aria-pressed=true],#pick[aria-pressed=true]{background:var(--paper);color:#452522}
+#fast{position:absolute;right:20px;top:calc(max(12px,env(safe-area-inset-top)) + 66px);height:44px;min-width:66px;padding:0 13px;border-radius:14px;font-size:15px;box-shadow:inset 0 0 0 2px var(--line)}
+#fast.on,#pick[aria-pressed=true]{background:var(--paper);color:#452522}
 #pct{position:absolute;left:20px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);font-size:24px;line-height:1.4}
 #say{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
 #say>div{width:100%;max-width:488px;background:var(--paper);color:#452522;border-radius:24px;padding:22px 20px 20px}
@@ -145,7 +145,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <div id="bar"><i></i></div>
   <div class="gap"></div>
   <div id="need"></div>
-  <span id="pct"></span><button id="fast">2x speed</button>
+  <span id="pct"></span><button id="fast">1x speed</button>
   <div id="slots" aria-label="Waiting slots"></div>
   <div id="cols"></div>
   <div id="items"><button id="undo"></button><button id="hint"></button><button id="pick"></button><button id="plus"></button></div>
