@@ -7,6 +7,9 @@
 - `levels.js`의 한 칸은 `[색, 개수, 짝번호?]`. 짝번호가 같은 둘은 손을 잡고 함께 나간다. 판별 짝 수는 `gen.mjs`의 `links`
 - 도구(판마다): 되돌리기 3, 힌트 3, 꺼내기 2, 대기칸 +1 한 번. 레벨은 도구 없이도 풀리게 만든다
 - 판 순서와 이름은 `models.js`의 `LIST`. 판을 더하려면 모형 함수와 `LIST` 한 줄을 넣고 레벨을 다시 생성한다
+- 오늘의 큐브(`endless.js`의 `daily`): 날짜만으로 판이 정해진다(495일 동안 안 겹침). `LIST`의 순서나 개수, `levels.js`가 바뀌면 그날부터 판도 달라지므로 모형을 더할 때는 하루가 바뀌는 때를 고려한다. 별은 `save.days`
+- 자랑하기(`share.js`): QR이 든 그림 한 장. 앱은 `AnicubeApp.share`(1.1부터), 웹은 `navigator.share`, 안 되면 링크 복사
+- 배경 음악(`music.js`): 파일 없이 WebAudio로 만든다. 설정은 `save.bgm/sfx/vib`, 버전 표시는 `game.js`의 `VER`
 - `cube/`의 파일을 고치면 반드시 `node src/cube/pwa.mjs`로 `cube/sw.js`를 다시 만든다(안 하면 이미 설치한 사람에게 새 버전이 가지 않는다). 확인은 `--check`
 - 저장: `memcube`(완성, 별, 설정), `memcube-run-<판>`(하던 판). 레벨이 바뀐 판의 하던 기록은 자동으로 버린다
 - 글꼴 `cube/jua.woff2`는 Jua(OFL)에서 만들었다. 표시는 `cube/vendor/jua.LICENSE`

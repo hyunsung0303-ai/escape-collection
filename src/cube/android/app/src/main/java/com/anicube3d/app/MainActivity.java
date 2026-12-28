@@ -1,6 +1,7 @@
 package com.anicube3d.app;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -8,8 +9,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,6 +24,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.FileOutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -70,6 +74,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setUserAgentString(s.getUserAgentString() + " AnicubeApp/" + BuildConfig.VERSION_NAME + " " + BuildConfig.GAME); // 앱에 담긴 버전을 게임에 알린다
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "AnicubeApp"); // 이 화면에는 우리 사이트만 열린다(다른 주소는 shouldOverrideUrlLoading이 밖으로 보낸다)
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { // 서비스워커가 맡기 전의 요청만 여기로 온다
@@ -111,6 +116,21 @@ public class MainActivity extends Activity {
         String u = BuildConfig.DEBUG ? getIntent().getStringExtra("u") : null; // 시험용 빌드에서만 다른 주소를 열 수 있다
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         web.loadUrl(u != null ? u : START);
+    }
+
+    /** 게임(cube/share.js)이 부르는 휴대폰 공유 창. png는 'data:image/png;base64,…' 또는 빈 글 */
+    class Bridge {
+        @JavascriptInterface
+        public void share(String png, String text) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+            if (png != null && png.startsWith("data:image/png;base64,")) {
+                try (FileOutputStream f = new FileOutputStream(ShareFile.file(MainActivity.this))) {
+                    f.write(Base64.decode(png.substring(22), Base64.DEFAULT));
+                    i.setType("image/png").putExtra(Intent.EXTRA_STREAM, ShareFile.URI).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setClipData(ClipData.newRawUri("", ShareFile.URI));
+                } catch (Exception e) { i.setType("text/plain"); i.removeExtra(Intent.EXTRA_STREAM); } // 그림을 못 만들면 링크만 보낸다
+            }
+            runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (Exception ignored) { } });
+        }
     }
 
     static String mime(String p) {
