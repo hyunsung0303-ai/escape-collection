@@ -4,3 +4,5 @@
 - 모형을 바꾸면 꼭 다시 생성: `node src/cube/gen.mjs > /tmp/l.js && cp /tmp/l.js cube/levels.js && node src/cube/test.mjs`
 - `cube/vendor/three.min.js`는 three 0.187.0에서 쓰는 것만 묶은 파일(MIT)
 - 규칙: 모형은 가운데 알맹이에서 한 겹씩 자란다. 모형은 속이 꽉 차고 모두 이어져 있어야 한다(아니면 생성기가 오류를 낸다)
+- `levels.js`의 한 칸은 `[색, 개수, 짝번호?]`. 짝번호가 같은 둘은 손을 잡고 함께 나간다. 판별 짝 수는 `gen.mjs`의 `links`
+- 도구(판마다): 되돌리기 3, 힌트 3, 꺼내기 2, 대기칸 +1 한 번. 레벨은 도구 없이도 풀리게 만든다

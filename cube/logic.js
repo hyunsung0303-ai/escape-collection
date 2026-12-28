@@ -17,9 +17,21 @@ export function settle(s) {
     s.slots = s.slots.filter(l => l.n); }
   return s;
 }
-export const moves = s => s.slots.length >= s.cap ? [] : s.cols.map((_, i) => i).filter(i => s.ptr[i] < s.cols[i].length);
-export function play(s, i) { const t = clone(s), [c, n] = t.cols[i][t.ptr[i]++]; t.slots.push({ c, n }); return settle(t); }
-const score = (s, i) => { const [c, n] = s.cols[i][s.ptr[i]], k = s.need[s.y][c] || 0; return k >= n ? 3 : k ? 2 : s.slots.length > 1 ? -1 : 0; };
+// 줄의 한 칸 = [색, 개수, 짝번호?]. 짝번호가 같은 둘은 손을 잡고 있어 함께 나가고 대기칸도 둘이 필요하다
+// i번 줄의 at번째(기본은 맨 앞)를 보낼 때 함께 나갈 자리들. 짝이 아직 맨 앞이 아니면 null (any면 짝이 어디 있든 데려온다)
+export function group(s, i, at = s.ptr[i], any = false) {
+  const e = s.cols[i][at]; if (!e) return null; if (!e[2]) return [[i, at]];
+  for (let j = 0; j < s.cols.length; j++) for (let k = s.ptr[j]; k < s.cols[j].length; k++) if (s.cols[j][k][2] === e[2] && (j !== i || k !== at)) return any || k === s.ptr[j] ? [[i, at], [j, k]].sort((a, b) => a[0] - b[0]) : null;
+  return [[i, at]];
+}
+// 자리들을 대기칸으로 옮긴다. 맨 앞이 아니면 그 자리만 빼낸다
+export function take(s, g) {
+  return g.map(([i, k]) => { const [c, n] = s.cols[i][k]; if (k === s.ptr[i]) s.ptr[i]++; else s.cols = s.cols.map((q, j) => j === i ? q.filter((_, x) => x !== k) : q); const l = { c, n }; s.slots.push(l); return l; });
+}
+export const moves = s => s.cols.map((_, i) => i).filter(i => { const g = group(s, i); return g && g[0][0] === i && s.slots.length + g.length <= s.cap; });
+export function play(s, i) { const t = clone(s); take(t, group(t, i)); return settle(t); }
+const one = (s, [i, at]) => { const [c, n] = s.cols[i][at], k = s.need[s.y][c] || 0; return k >= n ? 3 : k ? 2 : s.slots.length > 1 ? -1 : 0; };
+const score = (s, i) => { const v = group(s, i).map(p => one(s, p)); return v.reduce((a, b) => a + b, 0) / v.length; };
 // 이길 수 있으면 둘 순서를, 없으면 null, 한도를 넘기면 undefined
 export function solve(s0, limit = 30000) {
   const seen = new Set(); let left = limit;

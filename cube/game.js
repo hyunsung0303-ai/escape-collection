@@ -1,10 +1,11 @@
 import * as T from './vendor/three.min.js';
 import { MODELS, PAL } from './models.js';
 import { LEVELS } from './levels.js';
-import { layers, start, settle, clone, moves, won, skip, solve } from './logic.js';
+import { layers, start, settle, clone, moves, won, skip, solve, group, take } from './logic.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INFO = { cup: { name: '하트 라테', lv: '쉬움' }, penguin: { name: '겨울 펭귄', lv: '보통' }, whale: { name: '고래와 병아리', lv: '어려움' } };
+const PAIR = '<p>손을 잡은 친구 둘은 <u>함께</u> 나가요. 둘 다 맨 앞에 와야 하고 대기칸도 두 개가 필요해요.</p><p>막힐 것 같으면 <u>꺼내기</u>로 뒤에 있는 친구를 먼저 데려오거나, 대기칸 끝의 <u>+</u>로 한 칸을 늘리세요.</p>';
 const RULE = '<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>떠 있는 작은 큐브가 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>';
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
 const EARS = {
@@ -84,7 +85,7 @@ function measure() { const p = !$('play').hidden, end = !$('say').hidden;
   const t = (p ? $('bar') : $('home').querySelector('p')).getBoundingClientRect().bottom + 12;
   const b = (end ? $('say').firstElementChild.offsetTop : (p ? $('need') : $('now')).getBoundingClientRect().top) - 12; // offsetTop은 등장 움직임의 영향을 받지 않는다
   area = [t, b]; aim(); }
-addEventListener('resize', fit);
+addEventListener('resize', () => { fit(); if (S && !$('play').hidden) rope(); });
 let drag = null;
 gl.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; gl.setPointerCapture(e.pointerId); });
 gl.addEventListener('pointermove', e => { if (!drag) return; yaw += (e.clientX - drag[0]) * .009; tilt = Math.min(1.25, Math.max(.08, tilt + (e.clientY - drag[1]) * .006)); drag = [e.clientX, e.clientY]; idle = 0; aim(); });
@@ -100,49 +101,68 @@ const icon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 
 
 // ── 게임 ──
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
-let cur = 'cup', S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
+let cur = 'cup', S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); drawGhost(); }
 function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 700) break; put(ghost, n, v[0], v[1], v[2], 1); ghost.setColorAt(n++, COL[c]); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
 function begin(id) {
   cur = id; session++; document.body.dataset.t = id; load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; over = false; left = total(); acc = 0;
+  S = start(layers(vox), LEVELS[id].cols, LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; picking = false; over = false; left = total(); acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').firstChild.data = (known(id) ? INFO[id].name : '무엇일까요?') + ' '; tilt = .38; yaw = .5; tails.count = 0;
-  $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
+  $('slots').innerHTML = '<div></div>'.repeat(S.cap) + '<button id="plus" aria-label="대기칸 한 칸 늘리기, 1번">+</button>'; $('plus').onclick = plus; openLayer(); hud(); cols(); measure();
 }
 const ICON = { undo: '<path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.5h6M10 21h4M8.7 14.5a6.5 6.5 0 1 1 6.6 0c-.4.3-.6.7-.6 1.2v1.8H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>' };
 const tool = (id, name, n) => { const b = $(id); if (b.dataset.n === '' + n) return; b.dataset.n = n; b.setAttribute('aria-label', `${name} ${n}번 남음`); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg><i>${n}</i>`; };
 const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; $('pct').textContent = p + '%'; };
 function hud() {
   $('need').innerHTML = (won(S) ? '' : '필요 ') + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span style="${css(c)}"><i></i>${n}</span>`).join('');
-  [...$('slots').children].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
+  [...$('slots').querySelectorAll('div:not(.gun)')].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
     if (d.dataset.k !== k) { if (!l && d.dataset.k && !over && !calm) d.animate([{ transform: 'scale(1.3)', background: '#fffaf4' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); d.dataset.k = k; d.innerHTML = l ? `<div class="gun">${pal(l.c, l.n)}</div>` : ''; d.dataset.n = l ? l.n : ''; }
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', `${PAL[l.c][1]} ${l.n}개 대기 중`); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
   $('slots').classList.toggle('warn', S.slots.length >= S.cap - 1 && !S.slots.some(can));
   gauge();
   tool('undo', '되돌리기', undo); $('undo').disabled = !undo || !hist.length || over; tool('hint', '힌트', hint); $('hint').disabled = !hint || over;
+  $('pick').innerHTML = picking ? '취소' : `꺼내기 <i>${pick}</i>`; $('pick').disabled = !picking && (!pick || over); $('pick').setAttribute('aria-pressed', picking); $('cols').classList.toggle('picking', picking);
 }
 function cols() {
-  $('cols').innerHTML = S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3); return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? `${i + 1}번 줄 ${PAL[r[0][0]][1]} ${r[0][1]}개 보내기` : '빈 줄'}">${r.map(([c, n]) => `<span class="gun">${pal(c, n)}</span>`).join('')}</button>`; }).join('');
+  $('cols').innerHTML = '<svg id="rope" aria-hidden="true"></svg>' + S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3), g = r.length && group(S, i), w = r.length && r[0][2]; return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? `${i + 1}번 줄 ${PAL[r[0][0]][1]} ${r[0][1]}개 보내기${w ? g ? ', 짝과 함께' : ', 짝을 기다리는 중' : ''}` : '빈 줄'}">${r.map(([c, n], k) => `<span class="gun ${!k && !g ? 'nap' : ''}" data-k="${k}">${pal(c, n)}</span>`).join('')}</button>`; }).join('');
+  rope();
+}
+const colBtn = i => $('cols').querySelector(`[data-i="${i}"]`);
+function rope() { // 짝끼리 잡은 손. 짝이 화면 밖이면 아래로 이어진 줄만 보인다
+  const W = $('cols').offsetWidth, H = $('cols').offsetHeight, spot = {};
+  S.cols.forEach((q, i) => q.forEach((e, at) => { if (!e[2] || at < S.ptr[i]) return; const b = colBtn(i), g = b.children[at - S.ptr[i]], seen = g && g.offsetWidth; (spot[e[2]] ??= []).push({ c: PAL[e[0]][0], x: b.offsetLeft + b.offsetWidth / 2, y: seen ? g.offsetTop + g.offsetHeight * .6 : H + 40, seen }); }));
+  $('rope').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  $('rope').innerHTML = Object.values(spot).filter(p => p.length === 2 && (p[0].seen || p[1].seen)).map(([a, b]) => { const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#2a1626" stroke-width="13"/><path d="M${a.x} ${a.y}L${x} ${y}" stroke="${a.c}" stroke-width="8"/><path d="M${x} ${y}L${b.x} ${b.y}" stroke="${b.c}" stroke-width="8"/><circle cx="${x}" cy="${y}" r="6.500" fill="#fffaf4" stroke="#2a1626" stroke-width="2.500"/>`; }).join('');
 }
 const can = l => (S.need[S.y]?.[l.c] || 0) > 0;
 const calmNow = () => won(S) || !S.slots.some(can);
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 1700); }
-function send(i) {
-  if (over || S.ptr[i] >= S.cols[i].length) return;
-  if (S.slots.length >= S.cap) { toast('대기칸이 꽉 찼어요. 잠깐만요!'); return; }
+const shiver = e => { if (!calm && e) e.animate([0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
+function send(i, k = 0) {
+  if (over || S.ptr[i] + k >= S.cols[i].length) return;
+  const g = group(S, i, S.ptr[i] + k, picking), el = colBtn(i).children[k];
+  if (!g) { shiver(el); tone(-9, .12, .08, 'square'); return toast('짝도 맨 앞에 와야 함께 나갈 수 있어요.'); }
+  if (S.slots.length + g.length > S.cap) { shiver($('slots')); return toast(g.length > 1 && S.slots.length < S.cap ? '짝꿍은 대기칸이 두 개 필요해요.' : '대기칸이 꽉 찼어요. 잠깐만요!'); }
   // 되돌리기용: 쌓이는 중이라도 다 쌓인 뒤의 상태를 저장한다
-  const h = settle(clone(S)); hist.push(h);
-  const [c, n] = S.cols[i][S.ptr[i]++]; let box = 0; while (S.slots.some(l => l.box === box)) box++;
-  const from = $('cols').children[i].firstElementChild.getBoundingClientRect(); S.slots.push({ c, n, box, id: ++uid }); slide(260, 620, .13, .13, 'triangle'); buzz(14); idle = 0; cols(); hud();
-  if (calm) return; const g = $('slots').children[box].firstElementChild, to = g.getBoundingClientRect(); // 발사대가 줄에서 대기칸으로 뛰어오른다
-  g.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top - to.top}px) scale(1.35)` }, { transform: 'translate(0,-12px) scale(1.16)', offset: .7 }, { transform: 'scale(1.12,.85)', offset: .86 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-  [...$('cols').children[i].children].forEach((e, k) => e.animate([{ transform: `translateY(${k ? 20 : 50}px) scale(${k ? .7 : .55})` }, { transform: 'translateY(-5px) scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }));
+  const h = settle(clone(S)); h.pick = pick; hist.push(h); if (picking) { picking = false; pick--; }
+  const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
+  const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
+  slide(260, 620, .13, .13, 'triangle'); if (g.length > 1) slide(330, 780, .16, .1, 'triangle'); buzz(g.length > 1 ? 24 : 14); idle = 0; cols(); hud();
+  if (calm) return; seated.forEach((l, j) => { const e = $('slots').children[l.box].firstElementChild, to = e.getBoundingClientRect(), f = from[j]; // 줄에서 대기칸으로 뛰어오른다
+    e.animate([{ transform: `translate(${f.left + f.width / 2 - to.left - to.width / 2}px,${f.top - to.top}px) scale(1.35)` }, { transform: 'translate(0,-12px) scale(1.16)', offset: .7 }, { transform: 'scale(1.12,.85)', offset: .86 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    [...colBtn(g[j][0]).children].forEach((e, k) => { if (k >= row[j]) e.animate([{ transform: `translateY(${k ? 20 : 50}px) scale(${k ? .7 : .55})` }, { transform: 'translateY(-5px) scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); }); });
+  if (!calm) $('rope').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 340 });
 }
-$('cols').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) send(+b.dataset.i); });
+function plus() { // 대기칸 +1, 한 판에 한 번
+  if (over || $('plus').hidden) return; $('plus').hidden = true; const d = document.createElement('div'); $('plus').before(d); S.cap++; hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
+  if (!calm) d.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }], { duration: 320 });
+}
+$('pick').onclick = () => { if (over || !picking && !pick) return; picking = !picking; hud(); if (picking) toast('데려올 친구를 누르세요. 뒤에 있어도 돼요.'); };
+$('cols').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) send(+b.dataset.i, picking ? +(e.target.closest('.gun')?.dataset.k || 0) : 0); });
 $('cols').addEventListener('click', e => { if (e.detail === 0) { const b = e.target.closest('button'); if (b) send(+b.dataset.i); } }); // 키보드
-function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산
-  S = clone(h); fly = []; done = []; fx.clear(); vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; over = false; const n = {}; left = 0; if (!won(S)) for (const c in S.need[S.y]) n[c] = S.need[S.y][c];
+function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산. 늘린 대기칸은 그대로 둔다
+  const cap = S.cap; S = clone(h); S.cap = cap; pick = h.pick; picking = false; fly = []; done = []; fx.clear(); vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; over = false; const n = {}; left = 0; if (!won(S)) for (const c in S.need[S.y]) n[c] = S.need[S.y][c];
   for (let i = total() - 1; i >= 0; i--) { const v = vox[i]; let on = v[4] < S.y; if (v[4] === S.y) { on = !(n[v[3]] > 0); if (!on) n[v[3]]--; } vox.on[i] = on; if (!on) left++; put(mesh, i, v[0], v[1], v[2], on ? 1 : 0); }
   mesh.instanceMatrix.needsUpdate = true; openLayer(); hud(); cols();
 }
@@ -150,10 +170,10 @@ $('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; r
 $('retry').onclick = () => begin(cur);
 $('hint').onclick = () => {
   if (!hint || over) return; const r = solve(S, 20000);
-  if (r === null) return toast('이대로는 막혀요. 되돌리기를 써 보세요.');
+  if (r === null) return toast('이대로는 막혀요. 되돌리기나 도구를 써 보세요.');
   if (!r) return toast('지금은 길이 잘 안 보여요. 한 수 더 두고 눌러 보세요.');
   if (!r.length) return toast('이제 기다리면 완성돼요!');
-  hint--; hud(); $('cols').children[r[0]].classList.add('tip'); toast('반짝이는 발사대를 보내 보세요.');
+  hint--; picking = false; hud(); for (const [c] of group(S, r[0])) colBtn(c).classList.add('tip'); toast('반짝이는 발사대를 보내 보세요.');
 };
 const P = new T.Vector3(), Q = new T.Vector3();
 function muzzle(box) { const r = $('slots').children[box].getBoundingClientRect(); P.set((r.left + r.width / 2) / innerWidth * 2 - 1, 1 - (r.top + 8) / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(dist * .72).add(cam.position); return spin.worldToLocal(P.clone()); }
@@ -206,15 +226,20 @@ function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축�
 }
 function fail() {
   over = true; $('toast').hidden = true; slide(220, 55, .5, .2, 'sawtooth'); buzz([60, 40, 120]); hud(); if (!calm) $('play').animate([0, -11, 10, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); thud(16);
-  const b = [['다시 하기', () => begin(cur), hist.length && undo ? 'alt' : '']]; if (hist.length && undo) b.push(['한 수 되돌리기', () => { undo--; restore(hist.pop()); }]);
-  say('대기칸이 꽉 찼어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 필요 없는 색은 아껴 두세요.</p>`, b);
+  const full = S.slots.length >= S.cap, b = [['다시 하기', () => begin(cur), 'alt']], go = f => () => { over = false; hud(); f(); };
+  if (hist.length && undo) b.push(['한 수 되돌리기', () => { undo--; restore(hist.pop()); }]);
+  if (!full && pick) b.push(['뒤에서 꺼내기', go(() => $('pick').click())]); else if (!$('plus').hidden) b.push(['대기칸 늘리기', go(plus)]);
+  if (b.length === 1) b[0][2] = '';
+  say(full ? '대기칸이 꽉 찼어요' : '짝꿍이 앉을 자리가 없어요', `<p>${Math.floor(100 * (1 - left / total()))}% 완성했어요. 지금 필요 없는 색은 아껴 두세요.</p>`, b);
 }
-function enter(id) { begin(id); if (id !== IDS[0] || save.done[id]) return; over = true; $('play').style.visibility = 'hidden'; say('이렇게 쌓아요', RULE, [['쌓기 시작', () => { $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
-function pick(id) { cur = id; document.body.dataset.t = id; load(id); showAll(); paint(!known(id)); for (const b of $('lv').children) b.setAttribute('aria-pressed', b.dataset.id === id); $('now').innerHTML = `${known(id) ? INFO[id].name : '무엇일까요?'}<small>${INFO[id].lv}</small>`; measure(); }
-function home() { session++; S = null; over = true; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; idle = 9; cards(); pick(cur); }
+function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
+  begin(id); const t = id === IDS[0] && !save.done[id] ? ['이렇게 쌓아요', RULE, '쌓기 시작'] : id !== IDS[0] && !save.pair ? ['손잡은 짝꿍', PAIR, '알겠어요'] : 0; if (!t) return;
+  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (id !== IDS[0]) { save.pair = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
+function choose(id) { cur = id; document.body.dataset.t = id; load(id); showAll(); paint(!known(id)); for (const b of $('lv').children) b.setAttribute('aria-pressed', b.dataset.id === id); $('now').innerHTML = `${known(id) ? INFO[id].name : '무엇일까요?'}<small>${INFO[id].lv}</small>`; measure(); }
+function home() { session++; S = null; over = true; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; idle = 9; cards(); choose(cur); }
 const thumb = {};
 function cards() { $('lv').innerHTML = IDS.map(id => `<button data-id="${id}" aria-label="${known(id) ? INFO[id].name : '아직 모르는 모형'}, ${INFO[id].lv}${save.done[id] ? ', 완성' : ''}"><img alt="" src="${thumb[id][known(id) ? 0 : 1]}">${save.done[id] ? '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 7"/></svg>' : ''}</button>`).join(''); }
-$('lv').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
+$('lv').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); };
 $('go').onclick = () => enter(cur); $('back').onclick = home;
 const quick = () => $('fast').setAttribute('aria-pressed', !!save.fast); $('fast').onclick = () => { save.fast = !save.fast; keep(); quick(); }; quick();
 $('snd').onclick = () => { save.mute = !save.mute; keep(); icon(); };
@@ -233,4 +258,4 @@ function frame(ms) {
 R.setPixelRatio(1); R.setSize(220, 220, false); air.visible = floor.visible = false;
 for (const id of IDS) { load(id); showAll(); spin.rotation.y = .6; cam.aspect = 1; cam.clearViewOffset(); const d = Math.max(vox.r * 1.1, vox.h * .6) / Math.tan(cam.fov * Math.PI / 360) + vox.r * .5; cam.position.set(0, Math.sin(.42) * d, Math.cos(.42) * d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); thumb[id] = [false, true].map(h => { paint(h); R.render(scene, cam); return gl.toDataURL(); }); }
 air.visible = floor.visible = true; icon(); home(); fit(); document.fonts?.ready.then(measure); requestAnimationFrame(frame);
-window.__cube = { get S() { return S; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, send, solve, begin };
+window.__cube = { get S() { return S; }, get over() { return over; }, get left() { return left; }, get fly() { return fly.length; }, moves, send, solve, begin };
