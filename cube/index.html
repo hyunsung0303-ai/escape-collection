@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>추억 큐브</title>
-<meta name="claude:search" content="색깔 큐브 발사대를 골라 3D 복셀 모형을 아래층부터 쌓아 완성하는 한국어 모바일 퍼즐 게임. 커피잔, 별밤 텐트, 한강 다리 세 판이 있고 완성하면 두 주인공의 짧은 대화가 나온다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
+<meta name="claude:search" content="색깔 큐브 발사대를 골라 3D 복셀 모형을 아래층부터 쌓아 완성하는 한국어 모바일 퍼즐 게임. 커피잔, 별밤 텐트, 한강 다리 세 판이 있고 완성하면 축포가 터진다. 큐브 퍼즐, 색 맞추기, voxel color puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6cdbd">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -9,7 +9,7 @@
 :root{color-scheme:light;--bg:#f6cdbd;--ink:#452522;--paper:#fffaf4;--key:#cf3d59;--line:#4525222e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{word-break:keep-all;background:var(--bg);color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;transition:background .4s}
+body{word-break:keep-all;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--bg),#fff 34%),var(--bg) 62%,color-mix(in srgb,var(--bg),#000 9%));color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;}
 body[data-t=tent]{--bg:#24476c;--ink:#fff6df;--key:#d8551c;--line:#fff6df40}
 body[data-t=bridge]{--bg:#f9c49b;--ink:#46203f;--key:#7b3a92;--line:#46203f2e}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -59,19 +59,34 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #say>div{width:100%;max-width:488px;background:var(--paper);color:#452522;border-radius:24px;padding:22px 20px 20px}
 #say h2{font-weight:400;font-size:24px;line-height:1.2;margin:0 0 12px}
 #say p{margin:0 0 8px;user-select:text;line-height:1.45}
-#say p:has(b){display:grid;grid-template-columns:44px 1fr}
-#say p b{font-weight:400;color:#bd3452}
-#say p b.h{color:#23619f}
 #say .row{display:flex;gap:10px}#say .row .go{flex:1;font-size:18px;margin-top:12px;padding:0 10px}
 #say .alt{background:#f0e4d8;color:#452522}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#452522;color:#fff;border-radius:12px;padding:8px 14px;font-size:15px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
-@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:88px}#cols .gun{height:54px}#cols .gun:nth-child(3){display:none}#slots>div{width:44px;height:44px}#lv button{width:64px;height:64px}.go{margin-top:14px}}
+/* 두께가 있는 버튼 */
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.gun,.go{--e:color-mix(in srgb,var(--c),#1b0a20 34%);background:linear-gradient(color-mix(in srgb,var(--c),#fff 26%),var(--c) 46%);box-shadow:inset 0 2px 0 #ffffff80,0 var(--d) 0 var(--e),0 calc(var(--d) + 4px) 9px #0000003a}
+.gun{--d:5px}.go{--c:var(--key);--d:6px;margin-bottom:6px}
+#say .alt{--c:#eadccf}
+.go:active{filter:none;transform:translateY(5px);--d:1px}
+#cols .gun:first-child{--d:8px}#cols .gun:nth-child(2){--d:3px;margin-top:6px}#cols .gun:nth-child(3){--d:2px}
+#cols button:active .gun:first-child{transform:translateY(6px);--d:2px}
+#cols button{height:120px}
+#slots>div{border:0;background:color-mix(in srgb,var(--bg),#000 13%);box-shadow:inset 0 3px 5px #00000038,0 1px 0 #ffffff40}
+#slots.warn>div:not(:has(.gun)){animation:warn .45s infinite alternate}
+@keyframes warn{to{background:#e0304d}}
+.gun.fire{animation:fire .09s infinite alternate}
+@keyframes fire{from{transform:translateY(0) scale(1.04)}to{transform:translateY(4px) scale(1.08,.95);filter:brightness(1.18)}}
+#bar{height:8px;box-shadow:inset 0 1px 3px #0003}
+#say>div{box-shadow:0 7px 0 #d9c3ae,0 16px 34px #0004;animation:up .34s cubic-bezier(.2,1.5,.5,1)}
+@keyframes up{from{transform:translateY(70px) scale(.94);opacity:0}}
+#lv button[aria-pressed=true]{box-shadow:0 5px 0 #d9c3ae,0 9px 14px #0003;transform:translateY(-4px)}
+@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:98px}#cols .gun{height:54px}#cols .gun:nth-child(3){display:none}#slots>div{width:44px;height:44px}#lv button{width:64px;height:64px}.go{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <canvas id="gl" aria-label="큐브 모형. 끌어서 돌려 볼 수 있어요."></canvas>
 <main id="home">
-  <h1>추억 큐브</h1><p>소연과 현성의 하루를 큐브로 쌓아요</p>
+  <h1>추억 큐브</h1><p>색을 골라 한 층씩 쌓아요</p>
   <div class="gap"></div>
   <div id="now"></div>
   <div id="lv"></div>
@@ -86,6 +101,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <div id="cols"></div>
 </main>
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
+<div id="flash"></div>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="./game.js"></script>
 </body></html>
