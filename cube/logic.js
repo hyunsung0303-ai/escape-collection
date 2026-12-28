@@ -6,7 +6,7 @@ export function layers(vox) {
   for (const [, , , c, y] of vox) { while (need.length <= y) need.push({}); need[y][c] = (need[y][c] || 0) + 1; }
   return need;
 }
-export const start = (need, cols, cap) => ({ need: need.map(o => ({ ...o })), y: 0, cols, ptr: cols.map(() => 0), slots: [], cap });
+export const start = (need, cols, cap) => ({ need: need.map(o => ({ ...o })), y: 0, cols, ptr: cols.map(() => 0), slots: [], cap, sent: 0 });
 export const clone = s => ({ ...s, need: s.need.map(o => ({ ...o })), ptr: [...s.ptr], slots: s.slots.map(o => ({ ...o })) });
 export const skip = s => { while (s.y < s.need.length && !Object.values(s.need[s.y]).some(Boolean)) s.y++; };
 export const won = s => s.y >= s.need.length;
@@ -17,15 +17,22 @@ export function settle(s) {
     s.slots = s.slots.filter(l => l.n); }
   return s;
 }
+// 특별한 친구 = [색, 개수, 0, 종류, 값]. 종류 1 상자, 2 얼음(값 = 모두 몇 명을 보내야 녹는지), 3 열쇠(값 = 열쇠 번호), 4 자물쇠(값 = 맞는 열쇠 번호). 짝꿍은 특별한 친구가 되지 않는다
+export const ice = (s, e) => e[3] === 2 ? Math.max(0, e[4] - (s.sent || 0)) : 0; // 앞으로 더 보내야 하는 수
+export const shut = (s, e) => e[3] === 4 && s.cols.some((q, j) => q.some((x, k) => k >= s.ptr[j] && x[3] === 3 && x[4] === e[4]));
+export const stuck = (s, e) => ice(s, e) > 0 || shut(s, e);
+// 대기칸이 넉넉하면 모두 나갈 수 있는가. 보낼수록 길이 열리기만 하므로, 이것이 참이면 어떤 순서로 두어도 얼음과 자물쇠 때문에 막히지 않는다
+export function free(s0) { const s = clone(s0); for (let go = true; go;) { go = false; s.cols.forEach((_, i) => { const g = group(s, i); if (g) { take(s, g); go = true; } }); } return s.ptr.every((p, i) => p === s.cols[i].length); }
 // 줄의 한 칸 = [색, 개수, 짝번호?]. 짝번호가 같은 둘은 손을 잡고 있어 함께 나가고 대기칸도 둘이 필요하다
 // i번 줄의 at번째(기본은 맨 앞)를 보낼 때 함께 나갈 자리들. 짝이 아직 맨 앞이 아니면 null (any면 짝이 어디 있든 데려온다)
 export function group(s, i, at = s.ptr[i], any = false) {
-  const e = s.cols[i][at]; if (!e) return null; if (!e[2]) return [[i, at]];
+  const e = s.cols[i][at]; if (!e || !any && stuck(s, e)) return null; if (!e[2]) return [[i, at]];
   for (let j = 0; j < s.cols.length; j++) for (let k = s.ptr[j]; k < s.cols[j].length; k++) if (s.cols[j][k][2] === e[2] && (j !== i || k !== at)) return any || k === s.ptr[j] ? [[i, at], [j, k]].sort((a, b) => a[0] - b[0]) : null;
   return [[i, at]];
 }
 // 자리들을 대기칸으로 옮긴다. 맨 앞이 아니면 그 자리만 빼낸다
 export function take(s, g) {
+  s.sent = (s.sent || 0) + g.length;
   return g.map(([i, k]) => { const [c, n] = s.cols[i][k]; if (k === s.ptr[i]) s.ptr[i]++; else s.cols = s.cols.map((q, j) => j === i ? q.filter((_, x) => x !== k) : q); const l = { c, n }; s.slots.push(l); return l; });
 }
 export const moves = s => s.cols.map((_, i) => i).filter(i => { const g = group(s, i); return g && g[0][0] === i && s.slots.length + g.length <= s.cap; });

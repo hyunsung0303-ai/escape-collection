@@ -41,7 +41,8 @@ function make(i, cap) {
   const n = best.cols.flat().length, dif = best.b >= .70 ? 0 : best.b >= .48 ? 1 : 2; // 실제 승률로 쉬움/보통/어려움
   return { id, dif, line: `  ${id}: ${JSON.stringify({ cap: sp.cap, cols: best.cols, d: dif })},`, log: `${String(i + 1).padStart(2)} ${id.padEnd(11)} 큐브 ${vox.length} 겹 ${need.length} 칸 ${sp.cap} 발사대 ${n} 짝 ${new Set(best.cols.flat().map(e => e[2]).filter(Boolean)).size} 무작위 ${best.a.toFixed(2)} 생각 ${best.b.toFixed(2)} (목표 ${sp.want[1].toFixed(2)}) 모드 ${'쉬보어'[sp.tier]}→${'쉬보어'[dif]}` };
 }
-if (/^\d/.test(process.argv[2] || '')) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
+if (process.argv[1] !== fileURLToPath(import.meta.url)) {} // 다른 파일이 tierOf만 가져다 쓸 때
+else if (/^\d/.test(process.argv[2] || '')) for (const i of process.argv[2].split(',')) console.log(JSON.stringify(make(+i)));
 else {
   const n = Math.max(1, os.availableParallelism()), out = {}; let err = 0; const keep = process.argv[2] === '--all' ? {} : OLD.LEVELS, todo = LIST.map((_, i) => i).filter(i => !keep[LIST[i][0]]);
   for (const id in keep) out[id] = { log: '', line: `  ${id}: ${JSON.stringify(keep[id])},` };

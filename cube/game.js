@@ -1,11 +1,11 @@
 import * as T from './vendor/three.min.js';
 import { MODELS, PAL, LIST } from './models.js';
 import { LEVELS } from './levels.js';
-import { nth, daily } from './endless.js';
+import { nth, daily, deal } from './endless.js';
 import { _, setLang, dress, NAME } from './i18n.js';
 import { music } from './music.js';
 import * as Share from './share.js';
-import { layers, start, settle, clone, moves, won, skip, solve, group, take, wrap } from './logic.js';
+import { layers, start, settle, clone, moves, won, skip, solve, group, take, ice, stuck } from './logic.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const info = (names, o) => Object.defineProperty(o, 'name', { get: () => _(...names) }); // 이름은 지금 언어로 읽힌다
@@ -14,6 +14,10 @@ const PAIR = () => _('<p>손을 잡은 친구 둘은 <u>함께</u> 나가요. �
   '<p>Friends holding hands leave <u>together</u>. Both must be at the front, and they need two empty slots.</p><p>Feeling stuck? <u>Pull</u> a friend out from behind, or add a slot with <u>Slot +1</u>.</p>');
 const BOX = () => _('<p><u>선물 상자</u> 속에는 누가 있는지 몰라요. 맨 앞에 오면 상자가 열리고 색과 숫자가 보여요.</p><p>대기칸을 넉넉히 비워 두고 열어 보세요.</p>',
   '<p>You cannot see who is inside a <u>gift box</u>. It opens when it reaches the front and shows its color and number.</p><p>Keep a few slots free before you open one.</p>');
+const COLD = () => _('<p><u>얼음 친구</u>는 꽁꽁 얼어 있어요. 다른 친구를 얼음에 적힌 숫자만큼 보내면 녹아요.</p><p>급하면 <u>꺼내기</u>로 얼음째 데려올 수 있어요.</p>',
+  '<p>An <u>ice friend</u> is frozen solid. Send as many other friends as the number on the ice and it melts.</p><p>In a hurry? <u>Pull</u> gets it out, ice and all.</p>');
+const KEYS = () => _('<p><u>자물쇠</u>가 걸린 친구는 나갈 수 없어서 그 줄이 막혀요. <u>열쇠를 든 친구</u>를 보내면 자물쇠가 열려요.</p><p>자물쇠가 둘이면 색과 무늬가 같은 열쇠를 찾으세요.</p>',
+  '<p>A <u>locked</u> friend cannot leave, so its whole line is stuck. Send the friend <u>holding the key</u> to open the lock.</p><p>Two locks? Match the key with the same color and mark.</p>');
 const RULE = () => _('<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 붙은 네모 자석이 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>',
   '<p>Tap an animal friend and it shoots as many cubes as its number. The model grows from the middle, one layer at a time.</p><p>The square magnets on the model show the colors you need now. Friends that are not needed yet nap in the waiting slots. If the slots fill up and nobody can move, you lose!</p>');
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
@@ -34,6 +38,12 @@ const EARS = {
 };
 const pal = (c, n) => `<svg class="pal" viewBox="0 0 64 66" style="${css(c)}" aria-hidden="true"><g class="ear">${EARS[PAL[c][2]]}</g><ellipse class="lo" cx="32" cy="41" rx="29" ry="24"/><ellipse class="bd" cx="32" cy="38" rx="29" ry="23.500"/><ellipse class="hi" cx="32" cy="23" rx="17" ry="5"/><g class="aw"><circle cx="19" cy="31" r="3.600"/><circle cx="45" cy="31" r="3.600"/><g fill="#fff"><circle cx="20.200" cy="29.800" r="1.200"/><circle cx="46.200" cy="29.800" r="1.200"/></g></g><path class="zz" d="M15 31q4 3.500 8 0M41 31q4 3.500 8 0"/>${PAL[c][2] === 'chick' ? '<path class="bk" d="M27 30h10l-5 6z"/>' : '<path class="mo" d="M28 32q2 2.500 4 0q2 2.500 4 0"/>'}<ellipse class="op" cx="32" cy="32" rx="6" ry="5"/><text x="32" y="56">${n}</text></svg>`;
 const GIFT = '<svg class="pal gift" viewBox="0 0 64 66" aria-hidden="true"><rect x="7" y="25" width="50" height="37" rx="7" fill="#e9d3b4"/><rect x="7" y="49" width="50" height="13" rx="7" fill="#cfae86"/><rect x="3" y="15" width="58" height="15" rx="6" fill="#fff4e2"/><path d="M32 15C22 15 15 11 18 5s13 1 14 10c1-9 11-16 14-10s-4 10-14 10z" fill="#ff5b86" stroke="#2a1626" stroke-width="2" stroke-linejoin="round"/><text x="32" y="56">?</text></svg>';
+// 얼음, 열쇠, 자물쇠는 동물 위에 겹쳐 그린다. 열쇠 번호는 색과 무늬(동그라미, 네모) 둘 다로 구별된다
+const FROST = (n, c) => `<svg class="pal top" viewBox="0 0 64 66" aria-hidden="true"><path d="M6 20L16 7l32-1 11 14 1 32-9 10-38 1-9-12z" fill="#bfeaff" fill-opacity=".34" stroke="#eafaff" stroke-width="3" stroke-linejoin="round"/><path d="M13 27l10-13M13 37l17-22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="13" r="13" fill="#1f7fc4" stroke="#fff" stroke-width="2.500"/><text class="sm" x="50" y="20">${n}</text><text x="32" y="56">${c}</text></svg>`;
+const TINT = v => v === 1 ? '#ffc93c' : '#5fe0c8', MARK = (v, x, y) => v === 1 ? `<circle cx="${x}" cy="${y}" r="3.600" fill="#2a1626"/>` : `<rect x="${x - 3.500}" y="${y - 3.500}" width="7" height="7" fill="#2a1626"/>`;
+const KEY = v => `<svg class="pal top" viewBox="0 0 64 66" aria-hidden="true"><g stroke="#2a1626" stroke-width="2.500" stroke-linejoin="round" fill="${TINT(v)}"><path d="M50 12h5v13h6v5h-6v4h-5z"/><circle cx="52.500" cy="6" r="9.500"/></g>${MARK(v, 52.5, 6)}</svg>`;
+const LOCK_ = (v, c) => `<svg class="pal top" viewBox="0 0 64 66" aria-hidden="true"><g stroke="#2a1626" stroke-width="9" stroke-linecap="round"><path d="M4 30L60 58M60 30L4 58"/></g><g stroke="#c9ccd8" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 7"><path d="M4 30L60 58M60 30L4 58"/></g><path d="M25 12V6a7 7 0 0 1 14 0v6" fill="none" stroke="#2a1626" stroke-width="8"/><path d="M25 12V6a7 7 0 0 1 14 0v6" fill="none" stroke="#e8eaf2" stroke-width="4"/><rect x="18.500" y="10" width="27" height="21" rx="5" fill="${TINT(v)}" stroke="#2a1626" stroke-width="2.500"/>${MARK(v, 32, 20.5)}<text x="32" y="56">${c}</text></svg>`;
+const extra = e => e[3] === 2 ? ice(S, e) ? FROST(ice(S, e), e[1]) : '' : e[3] === 3 ? KEY(e[4]) : e[3] === 4 && stuck(S, e) ? LOCK_(e[4], e[1]) : '';
 const IDS = Object.keys(INFO), dark = new Set(['brown', 'navy', 'blue', 'purple', 'red']);
 const css = c => `--c:${PAL[c][0]};--k:${dark.has(c) ? '#fff' : '#33201c'}`;
 let save = { done: {}, bgm: true, sfx: true, vib: true, fast: false }, old = null; try { old = localStorage.getItem('memcube'); save = { ...save, ...JSON.parse(old || '{}') }; } catch { }
@@ -90,7 +100,7 @@ function load(id) {
   const at = new Map(vox.map((v, i) => [v[0] + ',' + v[1] + ',' + v[2], i]));
   for (const v of vox) { v.d = null; for (const j of [0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))) for (const g of [-Math.sign(v[j]) || 1, Math.sign(v[j]) || -1]) { if (v.d) break; const q = [v[0], v[1], v[2]]; q[j] += g; const o = vox[at.get(q.join())]; if (o && o[4] < v[4]) v.d = [j, g]; } }
 }
-const TIERN = [['쉬움', 'Easy'], ['보통', 'Normal'], ['어려움', 'Hard']], difOf = id => LEVELS[id]?.d ?? 1, tierTag = id => `<b class="tier t${difOf(id)}">${_(...TIERN[difOf(id)])}</b>`;
+const TIERN = [['쉬움', 'Easy'], ['보통', 'Normal'], ['어려움', 'Hard']], dealt = id => deal(id, INFO[id].no, INFO[id].day), difOf = id => LEVELS[id] && INFO[id] ? dealt(id).d ?? 1 : 1, tierTag = id => `<b class="tier t${difOf(id)}">${_(...TIERN[difOf(id)])}</b>`;
 const DIM = new T.Color('#2b2140'), known = id => id === IDS[0] || starOf(id) > 0, got = () => IDS.filter(id => save.done[id]).length;
 // 늘 지금보다 앞의 판이 남아 있게 채워 둔다. 그래서 끝이 없다
 function grow() { while (IDS.length < got() + 12) { const [id, name, bg, key] = nth(IDS.length - LIST.length); INFO[id] = info(name, { bg, key, no: IDS.length + 1 }); IDS.push(id); } }
@@ -144,7 +154,7 @@ const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of
 const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
 function stash() {
   if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
-  const thin = o => ({ need: o.need, y: o.y, cols: o.cols, ptr: o.ptr, slots: o.slots, pick: o.pick });
+  const thin = o => ({ need: o.need, y: o.y, cols: o.cols, ptr: o.ptr, slots: o.slots, sent: o.sent, pick: o.pick });
   try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); if (!INFO[cur].day) { save.last = cur; keep(); } } catch { }
 }
 function kept(id) { try { const o = JSON.parse(localStorage.getItem(slot(id))); if (!o) return null; if (o.v === ver(id)) return o; drop(id); } catch { } return null; }
@@ -155,12 +165,10 @@ function resume(id) {
 // 별: 아이템을 안 쓰면 3개, 두 번까지 2개, 그보다 많으면 1개. 별이 생기기 전에 깬 판은 1개로 친다
 const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => INFO[id].day ? save.days?.[INFO[id].day] || 0 : save.done[id] ? save.star?.[id] || 1 : 0;
 const starRow = n => `<span class="star" role="img" aria-label="${_(`별 ${n}개`, st_(n))}">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
-// 11판부터 상자 친구가 섞인다. 쉬운 판은 조금, 어려운 판은 많이. 오늘의 큐브는 누구나 하므로 넣지 않는다
-const dealt = id => { const { cols, d } = LEVELS[id], { day, no } = INFO[id]; return day || no < 11 ? cols : wrap(cols, [.15, .25, .4][d ?? 1], no); }, boxed = () => S.cols.some(q => q.some(e => e[3]));
 function begin(id) {
   stopAuto(); paused = false; if (!INFO[id].day) base = id;
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  cheer = 0; S = start(layers(vox), dealt(id), LEVELS[id].cap); fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
+  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = INFO[id].day ? _(`오늘의 큐브 ${dayName(INFO[id].day)}`, `Daily Cube, ${dayName(INFO[id].day)}`) : `${INFO[id].no}. ${known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?')}`; tilt = .38; yaw = .5; tails.count = 0;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }
@@ -178,7 +186,7 @@ function hud() {
   $('cols').classList.toggle('picking', picking);
 }
 function cols() {
-  $('cols').innerHTML = '<svg id="rope" aria-hidden="true"></svg>' + S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3), g = r.length && group(S, i), w = r.length && r[0][2]; return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? _(`${i + 1}번 줄 ${cn(r[0][0])} ${r[0][1]}개 보내기`, `Line ${i + 1}: send ${cn(r[0][0])} ${r[0][1]}`) + (w ? g ? _(', 짝과 함께', ', with partner') : _(', 짝을 기다리는 중', ', waiting for partner') : '') : _('빈 줄', 'Empty line')}">${r.map(([c, n, , box], k) => `<span class="gun ${!k && !g ? 'nap' : ''}" data-k="${k}">${k && box ? GIFT : pal(c, n)}</span>`).join('')}</button>`; }).join('');
+  $('cols').innerHTML = '<svg id="rope" aria-hidden="true"></svg>' + S.cols.map((q, i) => { const r = q.slice(S.ptr[i], S.ptr[i] + 3), g = r.length && group(S, i), w = r.length && r[0][2]; return `<button data-i="${i}" ${r.length ? '' : 'disabled'} aria-label="${r.length ? _(`${i + 1}번 줄 ${cn(r[0][0])} ${r[0][1]}개 보내기`, `Line ${i + 1}: send ${cn(r[0][0])} ${r[0][1]}`) + (r[0][3] === 3 ? _(', 열쇠를 들고 있음', ', holding a key') : '') + (ice(S, r[0]) ? _(`, 얼음, ${ice(S, r[0])}명 더 보내면 녹음`, `, frozen, melts after ${ice(S, r[0])} more`) : stuck(S, r[0]) ? _(', 자물쇠로 잠김', ', locked') : '') + (w ? g ? _(', 짝과 함께', ', with partner') : _(', 짝을 기다리는 중', ', waiting for partner') : '') : _('빈 줄', 'Empty line')}">${r.map((e, k) => `<span class="gun ${!k && !g ? 'nap' : ''}" data-k="${k}">${k && e[3] === 1 ? GIFT : pal(e[0], e[1]) + extra(e)}</span>`).join('')}</button>`; }).join('');
   rope();
 }
 const colBtn = i => $('cols').querySelector(`[data-i="${i}"]`);
@@ -195,18 +203,20 @@ const shiver = e => { if (!calm && e) e.animate([0, -6, 6, -4, 4, 0].map(x => ({
 function send(i, k = 0, bot = false) {
   if (over || auto && !bot || S.ptr[i] + k >= S.cols[i].length) return;
   const g = group(S, i, S.ptr[i] + k, picking), el = colBtn(i).children[k];
-  if (!g) { shiver(el); tone(-9, .12, .08, 'square'); return toast(_('짝도 맨 앞에 와야 함께 나갈 수 있어요.', 'Both partners must be at the front to go.')); }
+  if (!g) { const e = S.cols[i][S.ptr[i] + k]; shiver(el); tone(-9, .12, .08, 'square'); return toast(ice(S, e) ? _(`꽁꽁 얼었어요. ${ice(S, e)}명을 더 보내면 녹아요.`, `Frozen! Send ${ice(S, e)} more to melt it.`) : stuck(S, e) ? _('자물쇠가 걸렸어요. 열쇠를 든 친구를 먼저 보내세요.', 'Locked! Send the friend with the key first.') : _('짝도 맨 앞에 와야 함께 나갈 수 있어요.', 'Both partners must be at the front to go.')); }
   if (S.slots.length + g.length > S.cap) { shiver($('slots')); return toast(g.length > 1 && S.slots.length < S.cap ? _('짝꿍은 대기칸이 두 개 필요해요.', 'Partners need two empty slots.') : _('대기칸이 꽉 찼어요. 잠깐만요!', 'The slots are full. Wait a moment!')); }
   // 되돌리기용: 쌓이는 중이라도 다 쌓인 뒤의 상태를 저장한다
   const h = settle(clone(S)); h.pick = pick; hist.push(h); if (picking) { picking = false; pick--; }
   const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
+  const held = S.cols.flatMap((q, c) => q.slice(S.ptr[c], S.ptr[c] + 3).filter(e => stuck(S, e)).map(e => [c, e]));
   const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
   stash();
   slide(260, 620, .13, .13, 'triangle'); if (g.length > 1) slide(330, 780, .16, .1, 'triangle'); buzz(g.length > 1 ? 24 : 14); cols(); hud();
   if (calm) return; seated.forEach((l, j) => { const e = $('slots').children[l.box].firstElementChild, to = e.getBoundingClientRect(), f = from[j]; // 줄에서 대기칸으로 뛰어오른다
     e.animate([{ transform: `translate(${f.left + f.width / 2 - to.left - to.width / 2}px,${f.top - to.top}px) scale(1.35)` }, { transform: 'translate(0,-12px) scale(1.16)', offset: .7 }, { transform: 'scale(1.12,.85)', offset: .86 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     [...colBtn(g[j][0]).children].forEach((e, k) => { if (k >= row[j]) e.animate([{ transform: `translateY(${k ? 20 : 50}px) scale(${k ? .7 : .55})` }, { transform: 'translateY(-5px) scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); }); });
-  for (const [i, at] of g) if (at === S.ptr[i] - 1 && S.cols[i][at + 1]?.[3]) unbox(colBtn(i).children[0]);
+  for (const [i, at] of g) if (at === S.ptr[i] - 1 && S.cols[i][at + 1]?.[3] === 1) unbox(colBtn(i).children[0]);
+  for (const [c, e] of held) if (!stuck(S, e)) { const at = S.cols[c].indexOf(e) - S.ptr[c]; if (at >= 0) thaw(colBtn(c).children[at], e); }
   if (!calm) $('rope').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 340 });
 }
 function unbox(gun) { // 맨 앞에 온 상자가 들썩이다 펑 열린다
@@ -214,6 +224,11 @@ function unbox(gun) { // 맨 앞에 온 상자가 들썩이다 펑 열린다
   lid.animate([{ transform: 'none' }, { transform: 'rotate(-9deg)', offset: .3 }, { transform: 'rotate(9deg)', offset: .5 }, { transform: 'scale(1.12,.86)', offset: .68 }, { transform: 'translateY(-26px) scale(1.35)', opacity: 0 }], { duration: 480, easing: 'ease-in-out' }).onfinish = () => lid.remove();
   who.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: .62 }, { transform: 'scale(1.22)', offset: .85 }, { transform: 'none' }], { duration: 560 });
   [0, 4, 9].forEach((t, i) => tone(t + 5, .14, .06, 'triangle', .3 + i * .05)); buzz(18);
+}
+function thaw(gun, e) { // 얼음이 깨지거나 자물쇠가 떨어져 나간다
+  const cold = e[3] === 2; gun.insertAdjacentHTML('beforeend', cold ? FROST('', '') : LOCK_(e[4], '')); const lid = gun.lastElementChild; lid.classList.add('lid');
+  lid.animate(cold ? [{ transform: 'none' }, { transform: 'scale(1.06)', offset: .35 }, { transform: 'scale(.97)', offset: .5 }, { transform: 'scale(1.5)', opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(-6px) rotate(-8deg)', offset: .4 }, { transform: 'translateY(34px) rotate(24deg)', opacity: 0 }], { duration: 520, easing: 'ease-in' }).onfinish = () => lid.remove();
+  (cold ? [16, 21, 12] : [0, 7, 12]).forEach((t, i) => tone(t, .12, .06, cold ? 'sine' : 'triangle', .22 + i * .06)); buzz(18);
 }
 function plus() { // 대기칸 +1, 한 판에 한 번
   if (over || !more) return; more--; const d = document.createElement('div'); $('slots').append(d); S.cap++; S.touched = true; stash(); hud(); slide(300, 900, .22, .14, 'triangle'); buzz(20);
@@ -315,8 +330,10 @@ function fail() {
 }
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
   deeper(); if (kept(id)) return resume(id);
-  begin(id); const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : LEVELS[id].cols.flat().some(e => e[2]) && !save.pair ? [_('손잡은 짝꿍', 'Partners'), PAIR(), _('알겠어요', 'Got it'), 'pair'] : boxed() && !save.box ? [_('새 친구: 선물 상자', 'New: gift boxes'), `<div class="meet">${GIFT}</div>` + BOX(), _('알겠어요', 'Got it'), 'box'] : 0; if (!t) return;
-  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { if (t[3]) { save[t[3]] = 1; keep(); } $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
+  begin(id); const has = k => S.cols.some(q => q.some(e => k ? e[3] === k : e[2])), face = (o) => `<div class="meet"><span>${pal('sky', 20)}${o}</span></div>`;
+  const news = [['pair', 0, _('손잡은 짝꿍', 'Partners'), PAIR], ['box', 1, _('새 친구: 선물 상자', 'New: gift boxes'), () => `<div class="meet">${GIFT}</div>` + BOX()], ['ice', 2, _('새 친구: 얼음 친구', 'New: ice friends'), () => face(FROST(5, 20)) + COLD()], ['key', 4, _('새 친구: 열쇠와 자물쇠', 'New: keys and locks'), () => `<div class="meet"><span>${pal('pink', 20)}${KEY(1)}</span><span>${pal('sky', 20)}${LOCK_(1, 20)}</span></div>` + KEYS()]].filter(([k, n]) => !save[k] && has(n));
+  const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return;
+  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { for (const k of t[3] || []) save[k] = 1; keep(); $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
 function choose(id) { cur = base = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
   $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
   $('prev').disabled = n === 1; $('next').disabled = !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? _(`이어하기 ${run.pct}%`, `Continue ${run.pct}%`) : save.done[id] ? _('다시 쌓기', 'Build again') : _('시작하기', 'Play'); $('shelfgo').textContent = _(`진열장 ${got()}개`, `Collection ${got()}`); $('boast').hidden = !save.done[id]; today(); measure(); }
@@ -394,12 +411,12 @@ function settings() {
 const ACT = {
   flip(b) { const k = b.dataset.k; save[k] = !save[k]; keep(); b.setAttribute('aria-checked', save[k]); if (k === 'bgm') tune(); if (k === 'sfx') tone(7, .2); if (k === 'vib') buzz(40); },
   lang(b) { save.lang = b.dataset.k; keep(); speak(); quick(); choose(cur); settings(); $('say').querySelector('[data-k=' + save.lang + ']').focus({ preventScroll: true }); },
-  help() { say(_('게임 방법', 'How to play'), RULE() + PAIR() + BOX() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
+  help() { say(_('게임 방법', 'How to play'), RULE() + PAIR() + BOX() + COLD() + KEYS() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
   async invite() { const r = await Share.send(_('동물 친구들과 한 겹씩 쌓는 3D 큐브 퍼즐, 같이 해요!', 'Build 3D cube models with animal friends. Come play Anicube 3D!')); if (r === 'copied') toast(_('링크를 복사했어요. 붙여 넣어 보내세요.', 'Link copied. Paste it to send.')); if (r === 'failed') toast(_('보내지 못했어요. 다시 눌러 주세요.', 'Could not send. Please try again.')); },
   install() { ask?.prompt(); ask = null; settings(); },
   home() { guide(settings); },
   policy() { location.href = 'privacy.html' + _('#ko', ''); },
-  wipe() { say(_('기록을 모두 지울까요?', 'Erase all progress?'), _('<p>모은 작품, 별, 오늘의 큐브 기록, 하던 판이 모두 사라지고 되돌릴 수 없어요. 소리 설정은 그대로 둬요.</p>', '<p>Your collection, stars, Daily Cube records and unfinished levels will be gone for good. Sound and language settings stay.</p>'), [[_('지우기', 'Erase'), () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-')) localStorage.removeItem(k); } catch { } for (const k of ['done', 'star', 'days', 'pair', 'box', 'last']) delete save[k]; save.done = {}; keep(); base = IDS[0]; shut(); choose(base); toast(_('처음부터 새로 시작해요.', 'Fresh start!')); }, 'alt'], [_('그대로 두기', 'Keep it'), settings]], true); },
+  wipe() { say(_('기록을 모두 지울까요?', 'Erase all progress?'), _('<p>모은 작품, 별, 오늘의 큐브 기록, 하던 판이 모두 사라지고 되돌릴 수 없어요. 소리 설정은 그대로 둬요.</p>', '<p>Your collection, stars, Daily Cube records and unfinished levels will be gone for good. Sound and language settings stay.</p>'), [[_('지우기', 'Erase'), () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-')) localStorage.removeItem(k); } catch { } for (const k of ['done', 'star', 'days', 'pair', 'box', 'ice', 'key', 'last']) delete save[k]; save.done = {}; keep(); base = IDS[0]; shut(); choose(base); toast(_('처음부터 새로 시작해요.', 'Fresh start!')); }, 'alt'], [_('그대로 두기', 'Keep it'), settings]], true); },
 };
 $('gear').onclick = $('menu').onclick = settings;
 
