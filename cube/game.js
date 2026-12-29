@@ -18,6 +18,8 @@ const COLD = () => _('<p><u>얼음 친구</u>는 꽁꽁 얼어 있어요. 다른
   '<p>An <u>ice friend</u> is frozen solid. Send as many other friends as the number on the ice and it melts.</p><p>In a hurry? <u>Pull</u> gets it out, ice and all.</p>');
 const KEYS = () => _('<p><u>자물쇠</u>가 걸린 친구는 나갈 수 없어서 그 줄이 막혀요. <u>열쇠를 든 친구</u>를 보내면 자물쇠가 열려요.</p><p>자물쇠가 둘이면 색과 무늬가 같은 열쇠를 찾으세요.</p>',
   '<p>A <u>locked</u> friend cannot leave, so its whole line is stuck. Send the friend <u>holding the key</u> to open the lock.</p><p>Two locks? Match the key with the same color and mark.</p>');
+const LENS = () => _('<p>5탄부터는 필요한 색을 알려주지 않아요. 모형을 <u>손으로 돌려</u> 네모 홈의 색을 찾아보세요. 위로 밀면 아래쪽도 보여요.</p><p>못 찾겠으면 <u>돋보기</u>를 쓰세요. 3겹 동안 필요한 색이 보여요. 늘 보고 싶으면 설정에서 켤 수 있어요.</p>',
+  '<p>From level 5, the colors you need are hidden. <u>Spin the model</u> and look for the square holes. Swipe up to see it from below.</p><p>Stuck? The <u>Lens</u> shows the colors for 3 layers. You can also keep them on in Settings.</p>');
 const RULE = () => _('<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 파인 네모 홈이 지금 필요한 색이에요. 위쪽 <u>필요</u> 줄의 동물을 누르면 그 색 자리만 보여줘요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>',
   '<p>Tap an animal friend and it shoots as many cubes as its number. The model grows from the middle, one layer at a time.</p><p>The square holes on the model show the colors you need now. Tap a friend in the <u>Need</u> row to see only its spots. Friends that are not needed yet nap in the waiting slots. If the slots fill up and nobody can move, you lose!</p>');
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
@@ -152,7 +154,7 @@ const buzz = n => { try { if (save.vib) navigator.vibrate?.(n); } catch { } };
 
 // ── 게임 ──
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
-let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
+let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, lens = 3, lit = 0, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); look(null); drawGhost(); }
 // 다음 자리의 면에 파인 네모 홈. out: 홈이 바라보는 [축, 방향]. 닿는 면이 없는 자리는 바깥을 보고 떠 있다
@@ -181,36 +183,38 @@ const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
 function stash() {
   if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
   const thin = o => ({ need: o.need, y: o.y, cols: o.cols, ptr: o.ptr, slots: o.slots, sent: o.sent, pick: o.pick });
-  try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); if (!INFO[cur].day) { save.last = cur; keep(); } } catch { }
+  try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, lens, lit, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); if (!INFO[cur].day) { save.last = cur; keep(); } } catch { }
 }
 function kept(id) { try { const o = JSON.parse(localStorage.getItem(slot(id))); if (!o) return null; if (o.v === ver(id)) return o; drop(id); } catch { } return null; }
 function resume(id) {
-  const o = kept(id); begin(id); if (!o) return; ({ undo, hint, more } = o); hist = o.hist; S.touched = true;
+  const o = kept(id); begin(id); if (!o) return; ({ undo, hint, more, lens = 3, lit = 0 } = o); hist = o.hist; S.touched = true;
   $('slots').innerHTML = '<div></div>'.repeat(o.cap); S.cap = o.cap; for (const h of [o.s, ...hist]) for (const l of h.slots) uid = Math.max(uid, l.id); restore({ ...o.s, pick: o.pick }); view = [...vox.ext[Math.min(S.y, vox.ext.length - 1)]]; measure();
 }
 // 별: 아이템을 안 쓰면 3개, 두 번까지 2개, 그보다 많으면 1개. 별이 생기기 전에 깬 판은 1개로 친다
-const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => INFO[id].day ? save.days?.[INFO[id].day] || 0 : save.done[id] ? save.star?.[id] || 1 : 0;
+const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more + 3 - lens, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => INFO[id].day ? save.days?.[INFO[id].day] || 0 : save.done[id] ? save.star?.[id] || 1 : 0;
 const starRow = n => `<span class="star" role="img" aria-label="${_(`별 ${n}개`, st_(n))}">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
 function begin(id) {
   stopAuto(); paused = false; if (!INFO[id].day) base = id;
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = 3; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
+  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = lens = 3; lit = 0; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = INFO[id].day ? _(`오늘의 큐브 ${dayName(INFO[id].day)}`, `Daily Cube, ${dayName(INFO[id].day)}`) : `${INFO[id].no}. ${known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?')}`; tilt = .38; yaw = .5; tails.count = 0;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }
-const ICON = { undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.500h6M10 21h4M8.700 14.500a6.500 6.500 0 1 1 6.600 0c-.4.3-.6.7-.6 1.200v1.800H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>', pick: '<path d="M12 20V8M7 12.500L12 7.500l5 5M5 3.500h14"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>' };
+const ICON = { lens: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>', undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>', hint: '<path d="M9 17.500h6M10 21h4M8.700 14.500a6.500 6.500 0 1 1 6.600 0c-.4.3-.6.7-.6 1.200v1.800H9.300v-1.800c0-.5-.2-.9-.6-1.200z"/>', pick: '<path d="M12 20V8M7 12.500L12 7.500l5 5M5 3.500h14"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>' };
 const tool = (id, name, n, off, on = false) => { const b = $(id), k = name + n; b.disabled = off; b.setAttribute('aria-pressed', on); if (b.dataset.n === k) return; b.dataset.n = k; b.setAttribute('aria-label', _(`${name} ${n}번 남음`, `${name}, ${n} left`)); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg>${name}<i>${n}</i>`; };
 const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; const k = p + '%' + stars(); if ($('pct').dataset.k !== k) { $('pct').dataset.k = k; $('pct').innerHTML = p + '%' + starRow(stars()); } };
+// 필요 줄: 4탄까지만 늘 보인다. 그다음부터는 모형을 돌려 네모 홈을 찾고, 돋보기를 쓰면 3겹 동안 보인다. 설정에서 늘 보이게 할 수도 있다
+const early = () => save.peek || INFO[cur].no < 5, shown = () => early() || S.y < lit;
 function hud() {
-  const now = won(S) ? [] : Object.entries(S.need[S.y] || {}).filter(e => e[1]), ks = save.lang + now.map(e => e[0]); if (focus && !now.some(e => e[0] === focus)) { look(null); drawGhost(); }
-  if ($('need').dataset.k !== ks) { $('need').dataset.k = ks; $('need').innerHTML = (now.length ? _('필요 ', 'Need ') : '') + now.map(([c, n]) => `<button class="nd" data-c="${c}">${pal(c, n)}</button>`).join(''); } // 숫자만 바뀌면 단추를 새로 만들지 않는다. 쏘는 중에도 눌리게
+  const see = shown(), end = won(S) || !!auto, now = end || !see ? [] : Object.entries(S.need[S.y] || {}).filter(e => e[1]), n3 = see && !early() ? lit - S.y : 0, ks = [save.lang, see, end, n3, ...now.map(e => e[0])].join(); if (focus && !now.some(e => e[0] === focus)) { look(null); drawGhost(); }
+  if ($('need').dataset.k !== ks) { $('need').dataset.k = ks; $('need').innerHTML = end ? '' : !see ? `<span class="seek">${_('모형을 돌려 네모 홈을 찾아요', 'Spin the model to find the holes')}</span>` : `<span>${_('필요', 'Need')}${n3 ? `<small>${_(`${n3}겹`, `${n3} left`)}</small>` : ''}</span>` + now.map(([c, n]) => `<button class="nd" data-c="${c}">${pal(c, n)}</button>`).join(''); } // 숫자만 바뀌면 단추를 새로 만들지 않는다. 쏘는 중에도 눌리게
   for (const [c, n] of now) { const e = $('need').querySelector(`[data-c="${c}"]`); e.querySelector('text').textContent = n; e.setAttribute('aria-label', _(`${cn(c)} ${n}개 필요. 누르면 자리를 보여줘요`, `${cn(c)}, ${n} needed. Tap to see where`)); chip(e); }
   [...$('slots').querySelectorAll('div:not(.gun)')].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
     if (d.dataset.k !== k) { if (!l && d.dataset.k && !over && !calm) d.animate([{ transform: 'scale(1.3)', background: '#fffaf4' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); d.dataset.k = k; d.innerHTML = l ? `<div class="gun">${pal(l.c, l.n)}</div>` : ''; d.dataset.n = l ? l.n : ''; }
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', _(`${cn(l.c)} ${l.n}개 대기 중`, `${cn(l.c)}, ${l.n} waiting`)); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
   $('slots').classList.toggle('warn', S.slots.length >= S.cap - 1 && !S.slots.some(can));
   gauge();
-  const lock = over || auto; tool('undo', _('되돌리기', 'Undo'), undo, !undo || !hist.length || lock); tool('hint', _('힌트', 'Hint'), hint, !hint || lock); tool('pick', picking ? _('취소', 'Cancel') : _('꺼내기', 'Pull'), pick, lock || !picking && !pick, picking); tool('plus', _('칸 +1', 'Slot +1'), more, !more || lock);
+  const lock = over || auto; tool('undo', _('되돌리기', 'Undo'), undo, !undo || !hist.length || lock); tool('lens', _('돋보기', 'Lens'), lens, !lens || lock || shown()); tool('hint', _('힌트', 'Hint'), hint, !hint || lock); tool('pick', picking ? _('취소', 'Cancel') : _('꺼내기', 'Pull'), pick, lock || !picking && !pick, picking); tool('plus', _('칸 +1', 'Slot +1'), more, !more || lock);
   $('cols').classList.toggle('picking', picking);
 }
 function cols() {
@@ -274,6 +278,10 @@ function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산. 늘�
 }
 $('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; restore(hist.pop()); S.touched = true; stash(); tone(-3, .15); };
 $('retry').onclick = () => { drop(cur); begin(cur); };
+$('lens').onclick = () => {
+  if (over || auto || !lens || shown()) return; lens--; lit = S.y + 3; picking = false; S.touched = true; stash(); hud(); tone(7, .16); tone(12, .22, .08, 'triangle', .09); buzz(20);
+  toast(_('3겹 동안 필요한 색이 보여요. 동물을 누르면 자리도 알려줘요.', 'You can see the colors for 3 layers. Tap a friend to see its spots.'), 2600);
+};
 $('hint').onclick = () => {
   if (!hint || over) return; const r = solve(S, 20000);
   if (r === null) return toast(_('이대로는 막혀요. 되돌리기나 도구를 써 보세요.', 'This path is stuck. Try Undo or another tool.'));
@@ -357,12 +365,13 @@ function fail() {
   if (b.length === 1) b[0][2] = '';
   say(full ? _('대기칸이 꽉 찼어요', 'The slots are full') : _('짝꿍이 앉을 자리가 없어요', 'No room for the partners'), `<p>${Math.floor(100 * (1 - left / total()))}${_('% 완성했어요. 지금 필요 없는 색은 아껴 두세요.', '% done. Save the colors you do not need yet.')}</p>`, b);
 }
-let told = 0; const tip = () => { if (save.look || told++ || INFO[cur].no === 1) return; toast(_('필요 줄의 동물을 누르면 그 자리를 보여줘요', 'Tap a friend in the Need row to see its spots'), 3600); }; // 아직 안 써 본 사람에게 앱을 켤 때마다 한 번만
+let told = 0; const tip = () => { if (save.look || !shown() || told++ || INFO[cur].no === 1) return; toast(_('필요 줄의 동물을 누르면 그 자리를 보여줘요', 'Tap a friend in the Need row to see its spots'), 3600); }; // 아직 안 써 본 사람에게 앱을 켤 때마다 한 번만
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
-  deeper(); if (kept(id)) return resume(id);
-  begin(id); const has = k => S.cols.some(q => q.some(e => k ? e[3] === k : e[2])), face = (o) => `<div class="meet"><span>${pal('sky', 20)}${o}</span></div>`;
-  const news = [['pair', 0, _('손잡은 짝꿍', 'Partners'), PAIR], ['box', 1, _('새 친구: 선물 상자', 'New: gift boxes'), () => `<div class="meet">${GIFT}</div>` + BOX()], ['ice', 2, _('새 친구: 얼음 친구', 'New: ice friends'), () => face(FROST(5, 20)) + COLD()], ['key', 4, _('새 친구: 열쇠와 자물쇠', 'New: keys and locks'), () => `<div class="meet"><span>${pal('pink', 20)}${KEY(1)}</span><span>${pal('sky', 20)}${LOCK_(1, 20)}</span></div>` + KEYS()]].filter(([k, n]) => !save[k] && has(n));
-  const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return tip();
+  deeper(); const old = kept(id); if (old) resume(id); else begin(id);
+  const has = k => S.cols.some(q => q.some(e => k ? e[3] === k : e[2])), face = (o) => `<div class="meet"><span>${pal('sky', 20)}${o}</span></div>`;
+  const news = [['pair', 0, _('손잡은 짝꿍', 'Partners'), PAIR], ['box', 1, _('새 친구: 선물 상자', 'New: gift boxes'), () => `<div class="meet">${GIFT}</div>` + BOX()], ['ice', 2, _('새 친구: 얼음 친구', 'New: ice friends'), () => face(FROST(5, 20)) + COLD()], ['key', 4, _('새 친구: 열쇠와 자물쇠', 'New: keys and locks'), () => `<div class="meet"><span>${pal('pink', 20)}${KEY(1)}</span><span>${pal('sky', 20)}${LOCK_(1, 20)}</span></div>` + KEYS()]].filter(([k, n]) => !save[k] && !old && has(n)); if (!save.lens && !shown() && !over) news.unshift(['lens', 0, _('이제 직접 찾아봐요', 'Now find them yourself'), LENS]);
+  if (old && !news.length) return;
+  const t = id === IDS[0] && !old && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return tip();
   over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { for (const k of t[3] || []) save[k] = 1; keep(); $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
 function choose(id) { cur = base = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
   $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
@@ -431,7 +440,7 @@ function guide(back) {
   say(_('홈 화면에 추가하기', 'Add to Home Screen'), `<p>${_('앱처럼 아이콘을 눌러 바로 열 수 있어요.', 'Open the game from an icon, just like an app.')}</p><ol class="ios">${step(svg('<path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M8 10.500H5.500v10h13v-10H16"/>'), _('<u>공유 버튼</u>을 눌러요. 안 보이면 점 세 개 버튼 안에 있어요.', 'Tap the <u>Share</u> button. If you cannot see it, look inside the three-dot button.'))}${step(svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'), _('목록을 내려 <u>홈 화면에 추가</u>를 누르고, <u>추가</u>를 눌러요.', 'Scroll down, tap <u>Add to Home Screen</u>, then tap <u>Add</u>.'))}${step('<img alt="" src="icon-192.png">', _('홈 화면에 생긴 <u>Anicube 3D</u>로 시작해요.', 'Start from the new <u>Anicube 3D</u> icon.'))}</ol><p class="tiny">${got() ? _('지금까지의 기록은 여기에만 남고, 홈 화면 앱으로 옮겨지지 않을 수 있어요.', 'Your progress so far stays here and may not move to the Home Screen app.') : _('기록이 따로 저장될 수 있으니 추가한 아이콘으로 시작하는 게 좋아요.', 'Progress may be saved separately, so it is best to start from the icon.')}</p>`, [[_('알겠어요', 'Got it'), back]], true);
 }
 const link = async () => toast(await Share.copy(Share.URL_) ? _('링크를 복사했어요.', 'Link copied.') : _('복사하지 못했어요. 다시 눌러 주세요.', 'Could not copy. Please try again.'));
-const SW = () => [['bgm', _('배경 음악', 'Music')], ['sfx', _('효과음', 'Sound effects')], ...navigator.vibrate ? [['vib', _('진동', 'Vibration')]] : []], VER = '1.2';
+const SW = () => [['bgm', _('배경 음악', 'Music')], ['sfx', _('효과음', 'Sound effects')], ...navigator.vibrate ? [['vib', _('진동', 'Vibration')]] : [], ['peek', _('필요한 색 항상 보기', 'Always show needed colors')]], VER = '1.2';
 function settings() {
   const play = !$('play').hidden; if (play && over) return; if (play) paused = true; else deeper();
   const line = (act, name, cls = '') => `<button class="ln ${cls}" data-act="${act}">${name}</button>`;
@@ -439,9 +448,9 @@ function settings() {
     play ? [[_('그만하기', 'Quit'), up, 'alt'], [_('계속하기', 'Resume'), () => { paused = false; }]] : [[_('닫기', 'Close'), shut]], true);
 }
 const ACT = {
-  flip(b) { const k = b.dataset.k; save[k] = !save[k]; keep(); b.setAttribute('aria-checked', save[k]); if (k === 'bgm') tune(); if (k === 'sfx') tone(7, .2); if (k === 'vib') buzz(40); },
+  flip(b) { const k = b.dataset.k; save[k] = !save[k]; keep(); b.setAttribute('aria-checked', save[k]); if (k === 'bgm') tune(); if (k === 'sfx') tone(7, .2); if (k === 'vib') buzz(40); if (k === 'peek' && S) hud(); },
   lang(b) { save.lang = b.dataset.k; keep(); speak(); quick(); choose(cur); settings(); $('say').querySelector('[data-k=' + save.lang + ']').focus({ preventScroll: true }); },
-  help() { say(_('게임 방법', 'How to play'), RULE() + PAIR() + BOX() + COLD() + KEYS() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
+  help() { say(_('게임 방법', 'How to play'), RULE() + LENS() + PAIR() + BOX() + COLD() + KEYS() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
   async invite() { const r = await Share.send(_('동물 친구들과 한 겹씩 쌓는 3D 큐브 퍼즐, 같이 해요!', 'Build 3D cube models with animal friends. Come play Anicube 3D!')); if (r === 'copied') toast(_('링크를 복사했어요. 붙여 넣어 보내세요.', 'Link copied. Paste it to send.')); if (r === 'failed') toast(_('보내지 못했어요. 다시 눌러 주세요.', 'Could not send. Please try again.')); },
   install() { ask?.prompt(); ask = null; settings(); },
   home() { guide(settings); },

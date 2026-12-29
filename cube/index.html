@@ -57,13 +57,13 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 .ic i{position:absolute;right:1px;bottom:1px;min-width:17px;height:17px;border-radius:9px;background:var(--ink);color:var(--bg);font:13px/17px Jua,sans-serif;text-align:center}
 #bar{height:4px;border-radius:4px;background:var(--line);margin-top:4px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--ink)}
-#need{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;min-height:28px;margin-bottom:12px;font-size:17px}
+#need{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;min-height:30px;margin-bottom:12px;font-size:17px}
 #need span{display:inline-flex;align-items:center;gap:6px}
 #need span i{width:16px;height:16px;border-radius:5px;background:var(--c);box-shadow:0 0 0 1.5px var(--line)}
-#need .nd{display:inline-flex;padding:8px 7px;margin:-8px -7px;border:0;background:none;cursor:pointer;transition:transform .15s,opacity .15s}#need .nd[aria-pressed=true]{transform:scale(1.35)}#need .nd.off{opacity:.4}#need .pal{width:30px;height:30px;filter:drop-shadow(0 2px 2px #0004)}
+#need small{font-size:13px;opacity:.8}#need .seek{opacity:.85;font-size:16px}#need .nd{display:inline-flex;padding:8px 7px;margin:-8px -7px;border:0;background:none;cursor:pointer;transition:transform .15s,opacity .15s}#need .nd[aria-pressed=true]{transform:scale(1.35)}#need .nd.off{opacity:.4}#need .pal{width:30px;height:30px;filter:drop-shadow(0 2px 2px #0004)}
 #slots{display:flex;justify-content:center;gap:7px;margin-bottom:12px}
-#items{display:flex;justify-content:center;gap:8px;margin-top:8px}
-#items button{flex:0 1 82px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--bg),#000 18%);display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.15;position:relative}
+#items{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#items button{flex:0 1 74px;min-width:0;white-space:nowrap;height:46px;border-radius:13px;background:color-mix(in srgb,var(--bg),#000 18%);display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.15;position:relative}
 #items button:active{transform:translateY(2px)}#items button:disabled{opacity:.4}
 #items svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #items i{position:absolute;right:-3px;top:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:#452522;font:13px/18px Jua,sans-serif;text-align:center}
@@ -148,7 +148,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
   <span id="pct"></span><button id="fast">1x speed</button>
   <div id="slots" aria-label="Waiting slots"></div>
   <div id="cols"></div>
-  <div id="items"><button id="undo"></button><button id="hint"></button><button id="pick"></button><button id="plus"></button></div>
+  <div id="items"><button id="undo"></button><button id="lens"></button><button id="hint"></button><button id="pick"></button><button id="plus"></button></div>
 </main>
 <main id="shelf" hidden><header><button class="ic" id="unshelf" aria-label="Back to home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Collection</h2><span id="sum"></span></header><div id="rack"></div><p id="tail">Clear levels to open more spots</p></main>
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
