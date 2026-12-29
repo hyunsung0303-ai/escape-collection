@@ -61,14 +61,13 @@ Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, n
 const MAX = 2600, geo = new T.RoundedBoxGeometry(.98, .98, .98, 1, .12);
 const mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ roughness: .42 }), MAX); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; spin.add(mesh);
 const floor = new T.Mesh(new T.PlaneGeometry(90, 90), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; spin.add(floor);
-// 붙을 자리 표시. ghost: 면에 파인 네모 홈, glass: 닿는 면이 없거나 색 하나만 볼 때의 유리 큐브, behind: 모형에 가려진 유리 큐브. 무늬는 그림 파일 없이 셰이더로 그린다
+// 붙을 자리 표시. ghost: 면에 파인 네모 홈, behind: 색 하나만 볼 때 모형에 가려져 흐리게 비치는 홈. 무늬는 그림 파일 없이 셰이더로 그린다
 const mark = (geo, code, opt) => { const t = new T.MeshBasicMaterial(opt); t.defines = { USE_UV: '' }; t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nvec2 q = vUv - .5;\n' + code); }; const m = new T.InstancedMesh(geo, t, 1000); m.frustumCulled = false; m.count = 0; spin.add(m); return m; };
 const HOLE = `float o = length(max(abs(q) - .3, 0.)) - .18; if (o > 0.) discard;
-float n = length(max(abs(q) - .23, 0.)) - .09, w = max(fwidth(q.x) + fwidth(q.y), .004) * .7; vec3 c = diffuseColor.rgb;
-vec3 deep = c * mix(.16, .035, smoothstep(.2, .26, max(q.y, -q.x)));
-diffuseColor.rgb = mix(deep, c, smoothstep(-w, w, n)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .97, .88), smoothstep(-.045 - w, -.045 + w, o));`;
-const GLASS = 'float e = smoothstep(.38, .41, max(abs(q.x), abs(q.y))); diffuseColor.a *= mix(.34, 1., e); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .97, .88), e * .3 + smoothstep(.45, .47, max(abs(q.x), abs(q.y))) * .45);', CUBE = new T.BoxGeometry(.96, .96, .96), clear = { transparent: true, depthWrite: false };
-const ghost = mark(new T.PlaneGeometry(.94, .94), HOLE, { side: T.DoubleSide }), glass = mark(CUBE, GLASS, clear), behind = mark(CUBE, GLASS, { ...clear, opacity: .6, depthFunc: 6 }); // 6: 앞이 가려진 곳에만 그린다
+float n = length(max(abs(q) - .225, 0.)) - .08, w = max(fwidth(q.x) + fwidth(q.y), .004) * .7; vec3 c = diffuseColor.rgb;
+vec3 deep = c * mix(.12, .03, smoothstep(.23, .26, max(q.y, -q.x)));
+diffuseColor.rgb = mix(deep, c, smoothstep(-w, w, n)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .97, .88), smoothstep(-.024 - w, -.024 + w, o) * .75);`;
+const PLATE = new T.PlaneGeometry(.94, .94), ghost = mark(PLATE, HOLE, { side: T.DoubleSide }), behind = mark(PLATE, HOLE, { side: T.DoubleSide, transparent: true, depthWrite: false, opacity: .55, depthFunc: 6 }); // 6: 앞이 가려진 곳에만 그린다
 let focus = null, target = null; // focus: 그 색 자리만 볼 때의 색, target: 그때 저절로 돌아갈 [좌우, 위아래] 각도
 const O = new T.Object3D(), COL = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, new T.Color(v[0])]));
 let low = 0, vox = [], mid = 0, yaw = .6, tilt = .42, dist = 60, area = [0, 1];
@@ -122,7 +121,7 @@ const streak = () => { const D = save.days || {}; let n = 0, b = D[dayOf()] ? 0 
 const unlocked = id => INFO[id].no <= got() + 3 || !!save.done[id]; // 막혀도 두 판 앞까지는 먼저 해 볼 수 있다
 const theme = id => { document.documentElement.style.setProperty('--bg', INFO[id].bg); document.documentElement.style.setProperty('--key', INFO[id].key); };
 const paint = hide => { vox.forEach((v, i) => mesh.setColorAt(i, hide ? DIM : COL[v[3]])); mesh.instanceColor.needsUpdate = true; };
-const showAll = () => { tails.count = 0; vox.forEach((v, i) => put(mesh, i, v[0], v[1], v[2], 1)); mesh.instanceMatrix.needsUpdate = true; ghost.count = glass.count = behind.count = 0; look(null); };
+const showAll = () => { tails.count = 0; vox.forEach((v, i) => put(mesh, i, v[0], v[1], v[2], 1)); mesh.instanceMatrix.needsUpdate = true; ghost.count = behind.count = 0; look(null); };
 let view = [10, 20]; // 카메라가 담는 크기. 모형이 자랄수록 뒤로 물러난다
 function zoom(dt) { const [r, h] = S && !over && !won(S) ? vox.ext[S.y].map((n, i) => n + (i ? 2 : 1.2)) : [vox.r, vox.h], k = calm ? 1 : 1 - Math.exp(-dt * 2.6); if (Math.abs(r - view[0]) + Math.abs(h - view[1]) < .02) return; view[0] += (r - view[0]) * k; view[1] += (h - view[1]) * k; aim(); }
 function aim() { // 모형을 화면의 빈 영역 가운데에 맞춘다
@@ -156,16 +155,13 @@ const buzz = n => { try { if (save.vib) navigator.vibrate?.(n); } catch { } };
 let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); look(null); drawGhost(); }
-// 다음 자리의 면에 파인 네모 홈. 닿는 면이 없는 자리는 작은 유리 큐브로 떠 있다
-const FZ = new T.Vector3(0, 0, 1), AX = new T.Vector3();
+// 다음 자리의 면에 파인 네모 홈. out: 홈이 바라보는 [축, 방향]. 닿는 면이 없는 자리는 바깥을 보고 떠 있다
+const FZ = new T.Vector3(0, 0, 1), AX = new T.Vector3(), out = v => { if (v.d) return [v.d[0], -v.d[1]]; const j = [0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))[0]; return [j, Math.sign(v[j]) || 1]; };
 function drawGhost() {
-  let n = 0, k = 0; const add = (m, i, c) => { O.updateMatrix(); m.setMatrixAt(i, O.matrix); m.setColorAt(i, COL[c]); };
-  for (const c in open) { if (focus && c !== focus) continue; for (const i of open[c]) { const v = vox[i]; if (n + k >= 1000) break;
-    O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0, 0, 0); O.scale.setScalar(focus ? 1 : .55);
-    if (focus || !v.d) { add(glass, k, c); add(behind, k++, c); if (!v.d) continue; }
-    const [j, g] = v.d; O.scale.setScalar(1); O.position.setComponent(j, O.position.getComponent(j) + g * .475); O.quaternion.setFromUnitVectors(FZ, AX.set(0, 0, 0).setComponent(j, -g)); add(ghost, n++, c); } }
-  ghost.count = n; glass.count = k; behind.count = focus ? k : 0;
-  for (const m of [ghost, glass, behind]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  let n = 0; for (const c in open) { if (focus && c !== focus) continue; for (const i of open[c]) { const v = vox[i], [j, g] = out(v); if (n >= 1000) break;
+    O.position.set(v[0], v[1] - mid, v[2]); O.scale.setScalar(1); if (v.d) O.position.setComponent(j, O.position.getComponent(j) - g * .475); O.quaternion.setFromUnitVectors(FZ, AX.set(0, 0, 0).setComponent(j, g)); O.updateMatrix(); for (const m of [ghost, behind]) { m.setMatrixAt(n, O.matrix); m.setColorAt(n, COL[c]); } n++; } }
+  ghost.count = n; behind.count = focus ? n : 0;
+  for (const m of [ghost, behind]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 // 색 하나만 보기: 모형을 어둡게 하고 그 색 자리만 남긴다. 그 자리가 가장 많이 보이는 쪽으로 저절로 돈다
 function look(c) {
@@ -175,7 +171,7 @@ const chip = e => { const on = e.dataset.c === focus; e.setAttribute('aria-press
 function best(c) {
   const all = open[c] || [], some = all.filter((_, i) => i % Math.ceil(all.length / 24) === 0), at = new Set(); vox.forEach((v, i) => { if (vox.on[i]) at.add(v[0] + ',' + v[1] + ',' + v[2]); }); let top = -1, to = [yaw, tilt];
   for (const t of [.38, .9, -.5]) for (let k = 0; k < 16; k++) { const a = yaw + (k > 8 ? k - 16 : k) * Math.PI / 8, d = [-Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)]; let n = 0;
-    for (const i of some) { const v = vox[i]; let r = 1; for (; r < 30; r += .5) if (at.has([0, 1, 2].map(j => Math.round(v[j] + d[j] * r)).join())) break; n += r >= 30; }
+    for (const i of some) { const v = vox[i], [j, g] = out(v), up = d[j] * g; if (up < .3) continue; let r = 1; for (; r < 30; r += .5) if (at.has([0, 1, 2].map(j => Math.round(v[j] + d[j] * r)).join())) break; if (r >= 30) n += up; }
     n -= Math.abs(a - yaw) * .03 + (t === .38 ? 0 : some.length * .12); if (n > top) { top = n; to = [a, t]; } }
   return to;
 }
@@ -335,7 +331,7 @@ function tick(dt, now) {
 function say(title, html, btns, mid = false) { $('say').classList.toggle('mid', mid); const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row${btns.length >= 4 ? ' four' : ''}">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.scrollTop = 0; d.onclick = e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
   const id = cur, day = INFO[id].day, st = stars(), best = starOf(id); over = true; $('last').hidden = true; if (day) (save.days ??= {})[day] = Math.max(st, best); else { save.done[id] = 1; grow(); (save.star ??= {})[id] = Math.max(st, best); }
-  drop(id); keep(); look(null); target = null; if (tilt < .2) tilt = .38; ghost.count = glass.count = behind.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
+  drop(id); keep(); look(null); target = null; if (tilt < .2) tilt = .38; ghost.count = behind.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s === session) result(id, st, best); }, calm ? 500 : 2100);
 }
 function result(id, st, best) {
@@ -460,7 +456,7 @@ let slow = 0; function pace(dt) { slow = Math.max(0, slow + (dt > .03 ? dt : -dt
 function frame(ms) {
   const now = ms / 1000, dt = Math.min(.05, now - prev); prev = now;
   if (!$('shelf').hidden) { if (shooting.length) snap(); return requestAnimationFrame(frame); }
-  tick(dt, now); if (over || !fly.length) tails.count = 0; { const g = calm ? 1 : 1 + .14 * Math.sin(now * 5); for (const m of [ghost, glass, behind]) m.material.color.setScalar(g); } zoom(dt); effects(dt, now); if (target && !drag) { const k = calm ? 1 : 1 - Math.exp(-dt * 6); yaw += (target[0] - yaw) * k; tilt += (target[1] - tilt) * k; spinV = 0; aim(); if (Math.abs(target[0] - yaw) + Math.abs(target[1] - tilt) < .01) target = null; } else if (!drag) { spinV += ((focus ? 0 : S && !over ? .3 : .5) * (calm ? .5 : 1) - spinV) * Math.min(1, dt * 1.6); yaw += spinV * dt; } // 가만히 둬도 천천히 한 바퀴씩 돈다. 손으로 밀면 그 힘이 남았다가 잦아든다
+  tick(dt, now); if (over || !fly.length) tails.count = 0; { const g = calm ? 1 : 1 + .14 * Math.sin(now * 5); for (const m of [ghost, behind]) m.material.color.setScalar(g); } zoom(dt); effects(dt, now); if (target && !drag) { const k = calm ? 1 : 1 - Math.exp(-dt * 6); yaw += (target[0] - yaw) * k; tilt += (target[1] - tilt) * k; spinV = 0; aim(); if (Math.abs(target[0] - yaw) + Math.abs(target[1] - tilt) < .01) target = null; } else if (!drag) { spinV += ((focus ? 0 : S && !over ? .3 : .5) * (calm ? .5 : 1) - spinV) * Math.min(1, dt * 1.6); yaw += spinV * dt; } // 가만히 둬도 천천히 한 바퀴씩 돈다. 손으로 밀면 그 힘이 남았다가 잦아든다
   cheer = Math.max(0, cheer - dt / 1.6); const turn = calm ? 0 : (1 - (1 - cheer) ** 3) * -6.283 + (cheer > 0 ? front * cheer ** 2 : 0);
   spin.position.y = body.y * .8; spin.scale.set(1 - body.y * .035, 1 + body.y * .07, 1 - body.y * .035);
   spin.rotation.y = yaw + turn; pace(dt); spin.updateMatrixWorld(); R.render(scene, cam); requestAnimationFrame(frame);
