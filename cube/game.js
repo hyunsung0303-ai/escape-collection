@@ -18,8 +18,8 @@ const COLD = () => _('<p><u>얼음 친구</u>는 꽁꽁 얼어 있어요. 다른
   '<p>An <u>ice friend</u> is frozen solid. Send as many other friends as the number on the ice and it melts.</p><p>In a hurry? <u>Pull</u> gets it out, ice and all.</p>');
 const KEYS = () => _('<p><u>자물쇠</u>가 걸린 친구는 나갈 수 없어서 그 줄이 막혀요. <u>열쇠를 든 친구</u>를 보내면 자물쇠가 열려요.</p><p>자물쇠가 둘이면 색과 무늬가 같은 열쇠를 찾으세요.</p>',
   '<p>A <u>locked</u> friend cannot leave, so its whole line is stuck. Send the friend <u>holding the key</u> to open the lock.</p><p>Two locks? Match the key with the same color and mark.</p>');
-const RULE = () => _('<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 붙은 네모 자석이 지금 필요한 색이에요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>',
-  '<p>Tap an animal friend and it shoots as many cubes as its number. The model grows from the middle, one layer at a time.</p><p>The square magnets on the model show the colors you need now. Friends that are not needed yet nap in the waiting slots. If the slots fill up and nobody can move, you lose!</p>');
+const RULE = () => _('<p>동물 친구를 누르면 숫자만큼 큐브를 뱉어요. 모형은 가운데부터 한 겹씩 자라요.</p><p>모형에 파인 네모 홈이 지금 필요한 색이에요. 위쪽 <u>필요</u> 줄의 동물을 누르면 그 색 자리만 보여줘요. 아직 필요 없는 친구는 대기칸에서 자요. 대기칸이 꽉 차서 막히면 실패!</p>',
+  '<p>Tap an animal friend and it shoots as many cubes as its number. The model grows from the middle, one layer at a time.</p><p>The square holes on the model show the colors you need now. Tap a friend in the <u>Need</u> row to see only its spots. Friends that are not needed yet nap in the waiting slots. If the slots fill up and nobody can move, you lose!</p>');
 // 동물 친구: 색마다 귀 모양이 달라 색을 구별하기 어려워도 알아볼 수 있다
 const EARS = {
   rabbit: '<ellipse cx="21" cy="13" rx="6.500" ry="13"/><ellipse cx="43" cy="13" rx="6.500" ry="13"/><g class="in"><ellipse cx="21" cy="13" rx="2.800" ry="8"/><ellipse cx="43" cy="13" rx="2.800" ry="8"/></g>',
@@ -61,7 +61,15 @@ Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, n
 const MAX = 2600, geo = new T.RoundedBoxGeometry(.98, .98, .98, 1, .12);
 const mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ roughness: .42 }), MAX); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; spin.add(mesh);
 const floor = new T.Mesh(new T.PlaneGeometry(90, 90), new T.ShadowMaterial({ opacity: .26 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; spin.add(floor);
-const ghost = new T.InstancedMesh(new T.BoxGeometry(.34, .34, .34), new T.MeshBasicMaterial(), 1000); ghost.frustumCulled = false; spin.add(ghost);
+// 붙을 자리 표시. ghost: 면에 파인 네모 홈, glass: 닿는 면이 없거나 색 하나만 볼 때의 유리 큐브, behind: 모형에 가려진 유리 큐브. 무늬는 그림 파일 없이 셰이더로 그린다
+const mark = (geo, code, opt) => { const t = new T.MeshBasicMaterial(opt); t.defines = { USE_UV: '' }; t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nvec2 q = vUv - .5;\n' + code); }; const m = new T.InstancedMesh(geo, t, 1000); m.frustumCulled = false; m.count = 0; spin.add(m); return m; };
+const HOLE = `float o = length(max(abs(q) - .3, 0.)) - .18; if (o > 0.) discard;
+float n = length(max(abs(q) - .23, 0.)) - .09, w = max(fwidth(q.x) + fwidth(q.y), .004) * .7; vec3 c = diffuseColor.rgb;
+vec3 deep = c * mix(.16, .035, smoothstep(.2, .26, max(q.y, -q.x)));
+diffuseColor.rgb = mix(deep, c, smoothstep(-w, w, n)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .97, .88), smoothstep(-.045 - w, -.045 + w, o));`;
+const GLASS = 'float e = smoothstep(.38, .41, max(abs(q.x), abs(q.y))); diffuseColor.a *= mix(.34, 1., e); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .97, .88), e * .3 + smoothstep(.45, .47, max(abs(q.x), abs(q.y))) * .45);', CUBE = new T.BoxGeometry(.96, .96, .96), clear = { transparent: true, depthWrite: false };
+const ghost = mark(new T.PlaneGeometry(.94, .94), HOLE, { side: T.DoubleSide }), glass = mark(CUBE, GLASS, clear), behind = mark(CUBE, GLASS, { ...clear, opacity: .6, depthFunc: 6 }); // 6: 앞이 가려진 곳에만 그린다
+let focus = null, target = null; // focus: 그 색 자리만 볼 때의 색, target: 그때 저절로 돌아갈 [좌우, 위아래] 각도
 const O = new T.Object3D(), COL = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, new T.Color(v[0])]));
 let low = 0, vox = [], mid = 0, yaw = .6, tilt = .42, dist = 60, area = [0, 1];
 const put = (m, i, x, y, z, s, a = 0) => { O.position.set(x, y - mid, z); O.scale.setScalar(s); O.rotation.set(a, a * .7, 0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); };
@@ -114,12 +122,12 @@ const streak = () => { const D = save.days || {}; let n = 0, b = D[dayOf()] ? 0 
 const unlocked = id => INFO[id].no <= got() + 3 || !!save.done[id]; // 막혀도 두 판 앞까지는 먼저 해 볼 수 있다
 const theme = id => { document.documentElement.style.setProperty('--bg', INFO[id].bg); document.documentElement.style.setProperty('--key', INFO[id].key); };
 const paint = hide => { vox.forEach((v, i) => mesh.setColorAt(i, hide ? DIM : COL[v[3]])); mesh.instanceColor.needsUpdate = true; };
-const showAll = () => { tails.count = 0; vox.forEach((v, i) => put(mesh, i, v[0], v[1], v[2], 1)); mesh.instanceMatrix.needsUpdate = true; ghost.count = 0; };
+const showAll = () => { tails.count = 0; vox.forEach((v, i) => put(mesh, i, v[0], v[1], v[2], 1)); mesh.instanceMatrix.needsUpdate = true; ghost.count = glass.count = behind.count = 0; look(null); };
 let view = [10, 20]; // 카메라가 담는 크기. 모형이 자랄수록 뒤로 물러난다
 function zoom(dt) { const [r, h] = S && !over && !won(S) ? vox.ext[S.y].map((n, i) => n + (i ? 2 : 1.2)) : [vox.r, vox.h], k = calm ? 1 : 1 - Math.exp(-dt * 2.6); if (Math.abs(r - view[0]) + Math.abs(h - view[1]) < .02) return; view[0] += (r - view[0]) * k; view[1] += (h - view[1]) * k; aim(); }
 function aim() { // 모형을 화면의 빈 영역 가운데에 맞춘다
   const w = innerWidth, h = innerHeight, [t, b] = area, ah = Math.max(120, b - t), f = Math.tan(cam.fov * Math.PI / 360);
-  const need = Math.max((view[1] * Math.cos(tilt) + 2 * view[0] * Math.sin(tilt)) / 2 * 1.06 / (f * ah / h), view[0] * 1.08 / (f * Math.min(w, 760) / h));
+  const need = Math.max((view[1] * Math.cos(tilt) + 2 * view[0] * Math.abs(Math.sin(tilt))) / 2 * 1.06 / (f * ah / h), view[0] * 1.08 / (f * Math.min(w, 760) / h));
   dist = need + view[0] * .6; cam.aspect = w / h; cam.setViewOffset(w, h, 0, h / 2 - (t + b) / 2, w, h);
   cam.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
@@ -131,7 +139,7 @@ function measure() { const p = !$('play').hidden, end = !$('say').hidden && !$('
 addEventListener('resize', () => { if (!$('shelf').hidden) return; fit(); if (S && !$('play').hidden) rope(); });
 let drag = null;
 gl.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; spinV = 0; gl.setPointerCapture(e.pointerId); });
-gl.addEventListener('pointermove', e => { if (!drag) return; const dx = (e.clientX - drag[0]) * .009; yaw += dx; spinV = Math.max(-5, Math.min(5, spinV * .6 + dx * 24)); tilt = Math.min(1.25, Math.max(.08, tilt + (e.clientY - drag[1]) * .006)); drag = [e.clientX, e.clientY]; aim(); });
+gl.addEventListener('pointermove', e => { if (!drag) return; const dx = (e.clientX - drag[0]) * .009; yaw += dx; spinV = Math.max(-5, Math.min(5, spinV * .6 + dx * 24)); tilt = Math.min(1.25, Math.max(-.9, tilt + (e.clientY - drag[1]) * .006)); target = null; drag = [e.clientX, e.clientY]; aim(); });
 for (const n of ['pointerup', 'pointercancel']) gl.addEventListener(n, () => drag = null);
 
 // ── 소리 ──
@@ -147,10 +155,30 @@ const buzz = n => { try { if (save.vib) navigator.vibrate?.(n); } catch { } };
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
 let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
-function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); drawGhost(); }
-// 다음 자리의 면에 붙은 네모난 자석판. 닿는 면이 없으면 작은 큐브로 떠 있다
-function magnet(n, v) { O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0, 0, 0); O.scale.setScalar(1); if (v.d) { const [j, g] = v.d; O.position.setComponent(j, O.position.getComponent(j) + g * .44); O.scale.setScalar(1.7).setComponent(j, .8); } O.updateMatrix(); ghost.setMatrixAt(n, O.matrix); }
-function drawGhost() { let n = 0; for (const c in open) for (const i of open[c]) { const v = vox[i]; if (n >= 1000) break; magnet(n, v); ghost.setColorAt(n++, TMP.copy(COL[c]).lerp(WHITE, .1)); } ghost.count = n; ghost.instanceMatrix.needsUpdate = true; if (ghost.instanceColor) ghost.instanceColor.needsUpdate = true; }
+function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); look(null); drawGhost(); }
+// 다음 자리의 면에 파인 네모 홈. 닿는 면이 없는 자리는 작은 유리 큐브로 떠 있다
+const FZ = new T.Vector3(0, 0, 1), AX = new T.Vector3();
+function drawGhost() {
+  let n = 0, k = 0; const add = (m, i, c) => { O.updateMatrix(); m.setMatrixAt(i, O.matrix); m.setColorAt(i, COL[c]); };
+  for (const c in open) { if (focus && c !== focus) continue; for (const i of open[c]) { const v = vox[i]; if (n + k >= 1000) break;
+    O.position.set(v[0], v[1] - mid, v[2]); O.rotation.set(0, 0, 0); O.scale.setScalar(focus ? 1 : .55);
+    if (focus || !v.d) { add(glass, k, c); add(behind, k++, c); if (!v.d) continue; }
+    const [j, g] = v.d; O.scale.setScalar(1); O.position.setComponent(j, O.position.getComponent(j) + g * .475); O.quaternion.setFromUnitVectors(FZ, AX.set(0, 0, 0).setComponent(j, -g)); add(ghost, n++, c); } }
+  ghost.count = n; glass.count = k; behind.count = focus ? k : 0;
+  for (const m of [ghost, glass, behind]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+}
+// 색 하나만 보기: 모형을 어둡게 하고 그 색 자리만 남긴다. 그 자리가 가장 많이 보이는 쪽으로 저절로 돈다
+function look(c) {
+  if (focus === c) return; focus = c; mesh.material.color.set(c ? '#8b8494' : '#ffffff'); target = c ? best(c) : tilt < .08 ? [yaw, .38] : null; for (const e of $('need').children) if (e.dataset.c) chip(e);
+}
+const chip = e => { const on = e.dataset.c === focus; e.setAttribute('aria-pressed', on); e.classList.toggle('off', !!focus && !on); };
+function best(c) {
+  const all = open[c] || [], some = all.filter((_, i) => i % Math.ceil(all.length / 24) === 0), at = new Set(); vox.forEach((v, i) => { if (vox.on[i]) at.add(v[0] + ',' + v[1] + ',' + v[2]); }); let top = -1, to = [yaw, tilt];
+  for (const t of [.38, .9, -.5]) for (let k = 0; k < 16; k++) { const a = yaw + (k > 8 ? k - 16 : k) * Math.PI / 8, d = [-Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t)]; let n = 0;
+    for (const i of some) { const v = vox[i]; let r = 1; for (; r < 30; r += .5) if (at.has([0, 1, 2].map(j => Math.round(v[j] + d[j] * r)).join())) break; n += r >= 30; }
+    n -= Math.abs(a - yaw) * .03 + (t === .38 ? 0 : some.length * .12); if (n > top) { top = n; to = [a, t]; } }
+  return to;
+}
 // 하던 판 저장: 탭할 때마다 '다 쌓인 뒤의 상태'를 판별로 남긴다. ver는 레벨이 바뀌면 달라져서 옛 기록을 버리게 한다
 const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
 const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
@@ -178,7 +206,9 @@ const ICON = { undo: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10a5.500 5.500 
 const tool = (id, name, n, off, on = false) => { const b = $(id), k = name + n; b.disabled = off; b.setAttribute('aria-pressed', on); if (b.dataset.n === k) return; b.dataset.n = k; b.setAttribute('aria-label', _(`${name} ${n}번 남음`, `${name}, ${n} left`)); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[id]}</svg>${name}<i>${n}</i>`; };
 const gauge = () => { const p = Math.floor(100 * (1 - left / total())); $('bar').firstElementChild.style.width = p + '%'; const k = p + '%' + stars(); if ($('pct').dataset.k !== k) { $('pct').dataset.k = k; $('pct').innerHTML = p + '%' + starRow(stars()); } };
 function hud() {
-  $('need').innerHTML = (won(S) ? '' : _('필요 ', 'Need ')) + Object.entries(S.need[S.y] || {}).filter(e => e[1]).map(([c, n]) => `<span class="nd" aria-label="${cn(c)} ${n}">${pal(c, n)}</span>`).join('');
+  const now = won(S) ? [] : Object.entries(S.need[S.y] || {}).filter(e => e[1]), ks = save.lang + now.map(e => e[0]); if (focus && !now.some(e => e[0] === focus)) { look(null); drawGhost(); }
+  if ($('need').dataset.k !== ks) { $('need').dataset.k = ks; $('need').innerHTML = (now.length ? _('필요 ', 'Need ') : '') + now.map(([c, n]) => `<button class="nd" data-c="${c}">${pal(c, n)}</button>`).join(''); } // 숫자만 바뀌면 단추를 새로 만들지 않는다. 쏘는 중에도 눌리게
+  for (const [c, n] of now) { const e = $('need').querySelector(`[data-c="${c}"]`); e.querySelector('text').textContent = n; e.setAttribute('aria-label', _(`${cn(c)} ${n}개 필요. 누르면 자리를 보여줘요`, `${cn(c)}, ${n} needed. Tap to see where`)); chip(e); }
   [...$('slots').querySelectorAll('div:not(.gun)')].forEach((d, i) => { const l = S.slots.find(l => l.box === i), k = l ? '' + l.id : '';
     if (d.dataset.k !== k) { if (!l && d.dataset.k && !over && !calm) d.animate([{ transform: 'scale(1.3)', background: '#fffaf4' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); d.dataset.k = k; d.innerHTML = l ? `<div class="gun">${pal(l.c, l.n)}</div>` : ''; d.dataset.n = l ? l.n : ''; }
     if (l) { const g = d.firstElementChild; if (d.dataset.n !== '' + l.n) { d.dataset.n = l.n; g.querySelector('text').textContent = l.n; g.setAttribute('aria-label', _(`${cn(l.c)} ${l.n}개 대기 중`, `${cn(l.c)}, ${l.n} waiting`)); } g.classList.toggle('fire', !over && can(l)); g.classList.toggle('nap', !can(l)); } });
@@ -200,7 +230,8 @@ function rope() { // 짝끼리 잡은 손. 짝이 화면 밖이면 아래로 이
 }
 const can = l => (S.need[S.y]?.[l.c] || 0) > 0;
 const calmNow = () => won(S) || !S.slots.some(can);
-let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 1700); }
+$('need').onclick = e => { const b = e.target.closest('.nd'); if (!b || over || auto || !S) return; look(focus === b.dataset.c ? null : b.dataset.c); drawGhost(); $('toast').hidden = true; tone(focus ? 9 : 4, .1); if (!save.look) { save.look = 1; keep(); } };
+let tt; function toast(m, ms = 1700) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, ms); }
 const shiver = e => { if (!calm && e) e.animate([0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
 function send(i, k = 0, bot = false) {
   if (over || auto && !bot || S.ptr[i] + k >= S.cols[i].length) return;
@@ -208,7 +239,7 @@ function send(i, k = 0, bot = false) {
   if (!g) { const e = S.cols[i][S.ptr[i] + k]; shiver(el); tone(-9, .12, .08, 'square'); return toast(ice(S, e) ? _(`꽁꽁 얼었어요. ${ice(S, e)}명을 더 보내면 녹아요.`, `Frozen! Send ${ice(S, e)} more to melt it.`) : stuck(S, e) ? _('자물쇠가 걸렸어요. 열쇠를 든 친구를 먼저 보내세요.', 'Locked! Send the friend with the key first.') : _('짝도 맨 앞에 와야 함께 나갈 수 있어요.', 'Both partners must be at the front to go.')); }
   if (S.slots.length + g.length > S.cap) { shiver($('slots')); return toast(g.length > 1 && S.slots.length < S.cap ? _('짝꿍은 대기칸이 두 개 필요해요.', 'Partners need two empty slots.') : _('대기칸이 꽉 찼어요. 잠깐만요!', 'The slots are full. Wait a moment!')); }
   // 되돌리기용: 쌓이는 중이라도 다 쌓인 뒤의 상태를 저장한다
-  const h = settle(clone(S)); h.pick = pick; hist.push(h); if (picking) { picking = false; pick--; }
+  const h = settle(clone(S)); h.pick = pick; hist.push(h); if (focus && !bot) { look(null); drawGhost(); } if (picking) { picking = false; pick--; }
   const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
   const held = S.cols.flatMap((q, c) => q.slice(S.ptr[c], S.ptr[c] + 3).filter(e => stuck(S, e)).map(e => [c, e]));
   const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
@@ -241,7 +272,7 @@ $('pick').onclick = () => { if (over || !picking && !pick) return; picking = !pi
 $('cols').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) send(+b.dataset.i, picking ? +(e.target.closest('.gun')?.dataset.k || 0) : 0); });
 $('cols').addEventListener('click', e => { if (e.detail === 0) { const b = e.target.closest('button'); if (b) send(+b.dataset.i); } }); // 키보드
 function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산. 늘린 대기칸은 그대로 둔다
-  const cap = S.cap; S = clone(h); S.cap = cap; pick = h.pick; picking = false; fly = []; done = []; fx.clear(); vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; over = false; const n = {}; left = 0; if (!won(S)) for (const c in S.need[S.y]) n[c] = S.need[S.y][c];
+  look(null); const cap = S.cap; S = clone(h); S.cap = cap; pick = h.pick; picking = false; fly = []; done = []; fx.clear(); vox.forEach((v, i) => mesh.setColorAt(i, COL[v[3]])); mesh.instanceColor.needsUpdate = true; over = false; const n = {}; left = 0; if (!won(S)) for (const c in S.need[S.y]) n[c] = S.need[S.y][c];
   for (let i = total() - 1; i >= 0; i--) { const v = vox[i]; let on = v[4] < S.y; if (v[4] === S.y) { on = !(n[v[3]] > 0); if (!on) n[v[3]]--; } vox.on[i] = on; if (!on) left++; put(mesh, i, v[0], v[1], v[2], on ? 1 : 0); }
   mesh.instanceMatrix.needsUpdate = true; openLayer(); hud(); cols();
 }
@@ -304,7 +335,7 @@ function tick(dt, now) {
 function say(title, html, btns, mid = false) { $('say').classList.toggle('mid', mid); const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row${btns.length >= 4 ? ' four' : ''}">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.scrollTop = 0; d.onclick = e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
   const id = cur, day = INFO[id].day, st = stars(), best = starOf(id); over = true; $('last').hidden = true; if (day) (save.days ??= {})[day] = Math.max(st, best); else { save.done[id] = 1; grow(); (save.star ??= {})[id] = Math.max(st, best); }
-  drop(id); keep(); ghost.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
+  drop(id); keep(); look(null); target = null; if (tilt < .2) tilt = .38; ghost.count = glass.count = behind.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
   setTimeout(() => { if (s === session) result(id, st, best); }, calm ? 500 : 2100);
 }
 function result(id, st, best) {
@@ -330,11 +361,12 @@ function fail() {
   if (b.length === 1) b[0][2] = '';
   say(full ? _('대기칸이 꽉 찼어요', 'The slots are full') : _('짝꿍이 앉을 자리가 없어요', 'No room for the partners'), `<p>${Math.floor(100 * (1 - left / total()))}${_('% 완성했어요. 지금 필요 없는 색은 아껴 두세요.', '% done. Save the colors you do not need yet.')}</p>`, b);
 }
+let told = 0; const tip = () => { if (save.look || told++ || INFO[cur].no === 1) return; toast(_('필요 줄의 동물을 누르면 그 자리를 보여줘요', 'Tap a friend in the Need row to see its spots'), 3600); }; // 아직 안 써 본 사람에게 앱을 켤 때마다 한 번만
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
   deeper(); if (kept(id)) return resume(id);
   begin(id); const has = k => S.cols.some(q => q.some(e => k ? e[3] === k : e[2])), face = (o) => `<div class="meet"><span>${pal('sky', 20)}${o}</span></div>`;
   const news = [['pair', 0, _('손잡은 짝꿍', 'Partners'), PAIR], ['box', 1, _('새 친구: 선물 상자', 'New: gift boxes'), () => `<div class="meet">${GIFT}</div>` + BOX()], ['ice', 2, _('새 친구: 얼음 친구', 'New: ice friends'), () => face(FROST(5, 20)) + COLD()], ['key', 4, _('새 친구: 열쇠와 자물쇠', 'New: keys and locks'), () => `<div class="meet"><span>${pal('pink', 20)}${KEY(1)}</span><span>${pal('sky', 20)}${LOCK_(1, 20)}</span></div>` + KEYS()]].filter(([k, n]) => !save[k] && has(n));
-  const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return;
+  const t = id === IDS[0] && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return tip();
   over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { for (const k of t[3] || []) save[k] = 1; keep(); $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
 function choose(id) { cur = base = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
   $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
@@ -428,7 +460,7 @@ let slow = 0; function pace(dt) { slow = Math.max(0, slow + (dt > .03 ? dt : -dt
 function frame(ms) {
   const now = ms / 1000, dt = Math.min(.05, now - prev); prev = now;
   if (!$('shelf').hidden) { if (shooting.length) snap(); return requestAnimationFrame(frame); }
-  tick(dt, now); if (over || !fly.length) tails.count = 0; ghost.material.color.setScalar(calm ? 1.1 : 1.12 + .3 * Math.sin(now * 5)); zoom(dt); effects(dt, now); if (!drag) { spinV += ((S && !over ? .3 : .5) * (calm ? .5 : 1) - spinV) * Math.min(1, dt * 1.6); yaw += spinV * dt; } // 가만히 둬도 천천히 한 바퀴씩 돈다. 손으로 밀면 그 힘이 남았다가 잦아든다
+  tick(dt, now); if (over || !fly.length) tails.count = 0; { const g = calm ? 1 : 1 + .14 * Math.sin(now * 5); for (const m of [ghost, glass, behind]) m.material.color.setScalar(g); } zoom(dt); effects(dt, now); if (target && !drag) { const k = calm ? 1 : 1 - Math.exp(-dt * 6); yaw += (target[0] - yaw) * k; tilt += (target[1] - tilt) * k; spinV = 0; aim(); if (Math.abs(target[0] - yaw) + Math.abs(target[1] - tilt) < .01) target = null; } else if (!drag) { spinV += ((focus ? 0 : S && !over ? .3 : .5) * (calm ? .5 : 1) - spinV) * Math.min(1, dt * 1.6); yaw += spinV * dt; } // 가만히 둬도 천천히 한 바퀴씩 돈다. 손으로 밀면 그 힘이 남았다가 잦아든다
   cheer = Math.max(0, cheer - dt / 1.6); const turn = calm ? 0 : (1 - (1 - cheer) ** 3) * -6.283 + (cheer > 0 ? front * cheer ** 2 : 0);
   spin.position.y = body.y * .8; spin.scale.set(1 - body.y * .035, 1 + body.y * .07, 1 - body.y * .035);
   spin.rotation.y = yaw + turn; pace(dt); spin.updateMatrixWorld(); R.render(scene, cam); requestAnimationFrame(frame);
