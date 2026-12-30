@@ -1,0 +1,4 @@
+// node cap.js <작업폴더> <프레임수> [초,초,...]  초를 주면 t/에 견본만 찍는다
+const {chromium}=require('playwright'),[,,D,N,S]=process.argv;(async()=>{const list=S?S.split(',').map(x=>Math.min(N-1,Math.round(x*30))):[...Array(+N).keys()],b=await chromium.launch();
+await Promise.all([0,1,2,3].map(async w=>{const g=await b.newPage({viewport:{width:1080,height:1920}});g.on('pageerror',e=>{console.error('화면 오류',e.message);process.exit(1)});await g.goto('file://'+D+'/page.html');await g.evaluate(async()=>{const s=JSON.stringify(EP)+EP.draw.toString()+'0123456789,.%/원';await document.fonts.load('50px H',s);await document.fonts.load('50px J',s)});
+for(let i=w;i<list.length;i+=4){await g.evaluate(t=>render(t),list[i]/30);await g.screenshot({path:`${D}/${S?'t':'f'}/${String(list[i]).padStart(4,'0')}.jpg`,type:'jpeg',quality:94})}}));await b.close()})()
