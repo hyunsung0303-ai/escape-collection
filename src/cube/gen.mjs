@@ -8,9 +8,11 @@ const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a
 // 난이도: 평평한 보통을 기본으로, 5판째(5,10,15…)는 어려움, 그 다음 판은 쉬어 가기. 1~2판은 쉬움(튜토리얼)
 // tier 0쉬움 1보통 2어려움. want[1]=똑똑하게 둘 때 목표 승률(낮을수록 어렵다). 생성기가 이 승률에 맞게 배치를 고른다
 export const tierOf = i => { const L = i + 1; return L <= 2 ? 0 : i % 5 === 4 ? 2 : i % 5 === 0 ? 0 : 1; };
+// 친구 한 명의 큐브는 30개까지. 큰 모형은 한 판이 65명 안팎에서 끝나도록 모형 크기에 맞춰 50개까지
+export const maxOf = cubes => Math.max(30, Math.min(50, Math.round(cubes / 48)));
 function spec(i, cubes) {
   const tier = tierOf(i), big = Math.min(1, cubes / 1700), // 큰 모형일수록 짝꿍을 더 넣을 수 있다
-     max = cubes > 1930 ? 40 : 30, avg = Math.max(14, Math.min(max * .8, cubes / 20)); // 친구 한 명의 큐브는 30개까지. 큰 모형은 너무 길어지지 않게 40개까지
+     max = maxOf(cubes), avg = Math.max(14, Math.min(max * .8, cubes / 20));
   // 짝꿍 수: 보통은 평평하게(2~3), 어려움은 많게(5~9, 모형이 클수록 더), 쉬움은 거의 없음
   const links = tier === 0 ? (i < 2 ? 0 : 1) : tier === 1 ? 2 + Math.round(big) : Math.min(9, 5 + Math.round(4 * big));
   return { nc: i < 4 ? 3 : 4, cap: cubes > 2000 ? 6 : 5, links, max, size: [Math.round(avg * .7), Math.min(max, Math.round(avg * 1.3))], mix: [1, 2, 3.5][tier], tier,
@@ -36,7 +38,7 @@ function make(i, cap) {
     const s0 = settle(start(need, cols, sp.cap)); if (!solve(s0, 3000) || !solve(settle(start(need, [...cols].reverse(), sp.cap)), 3000)) continue; // 색다른 판은 줄을 뒤집는다. 색이 같은 짝꿍은 들어오는 순서에 따라 결과가 달라서 따로 확인한다
     const rate = (smart, N) => { let w = 0; for (let k = 0; k < N; k++) { let s = s0; for (;;) { if (won(s)) { w++; break; } let m = moves(s); if (!m.length) break; if (smart) { const v = m.map(j => score(s, j)), b = Math.max(...v); m = m.filter((_, j) => v[j] === b); } s = play(s, m[Math.floor(r() * m.length)]); } } return w / N; };
     if (best && Math.abs(rate(1, 30) - sp.want[1]) > best.d + .2) continue;
-    const a = rate(0, 60), b = rate(1, 100), d = Math.abs(a - sp.want[0]) * .5 + Math.abs(b - sp.want[1]) + Math.max(0, order.length - 85) * .012; // 너무 긴 판은 피한다
+    const a = rate(0, 60), b = rate(1, 100), d = Math.abs(a - sp.want[0]) * .5 + Math.abs(b - sp.want[1]) + Math.max(0, order.length - 66) * .012; // 너무 긴 판은 피한다
     if (!best || d < best.d) best = { d, a, b, cols }; if (best.d < .02) break;
   }
   if (sp.cap < 6 && (!best || best.b < sp.want[1] - .15)) return make(i, 6); // 색이 많은 모형은 대기칸 6개로

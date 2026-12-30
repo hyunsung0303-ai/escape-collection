@@ -8,7 +8,7 @@ const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a
 const WANT = [.82, .6, .4];
 function kinds(i, mix) { // [상자, 얼음, 열쇠]를 몇 개씩
   const t = tierFor(i, mix), n = [[3, 2, 1], [6, 4, 1], [9, 5, 2]][t], on = (...k) => n.map((x, j) => k.includes(j) ? x : 0);
-  if (!mix && i < 30) return i === 20 || t === 0 || i % 2 ? on(1) : on(0, 1);
+  if (!mix && i < 30) return i === 20 || t === 0 || i % 2 && t < 2 ? on(1) : on(0, 1);
   if (!mix && i < 40) return i === 30 || t === 0 || i % 2 === 0 ? on(2) : on(1, 2);
   return t === 0 ? on(i / 5 % 3) : t === 2 ? on(0, 1, 2) : on(...[[0, 1], [1, 2], [0, 2]][i % 3]);
 }
