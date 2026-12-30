@@ -98,6 +98,9 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #say .row{display:flex;flex-wrap:wrap;gap:0 10px}#say .row .go{flex:1 1 40%;font-size:18px;margin-top:12px;padding:0 10px}
 #say .alt{background:#f0e4d8;color:#452522}
 #last{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 100px);transform:translateX(-50%);font:44px/1.2 Jua,sans-serif;color:#ffd23f;-webkit-text-stroke:8px #452522;paint-order:stroke fill;white-space:nowrap;pointer-events:none}
+#wow{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 112px);transform:translateX(-50%);font:36px/1.1 Jua,sans-serif;color:#fff;-webkit-text-stroke:7px #452522;paint-order:stroke fill;white-space:nowrap;text-align:center;pointer-events:none}#wow small{display:block;font-size:17px;-webkit-text-stroke:5px #452522;margin-top:2px;color:#fff}#wow.w1{color:#ffd23f;font-size:40px}#wow.w2{color:#ffa53c;font-size:44px}#wow.w3{color:#ff8fb0;font-size:48px}
+.streak svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#mine .streak{display:inline-flex;align-items:center;gap:6px;font-size:16px;color:#ffd23f}#mine .streak svg{width:20px;height:20px}
+div.streak{background:#f7ebdd;border-radius:14px;padding:10px;margin-top:12px;text-align:center}.streak b{font-weight:400;font-size:17px;color:#c22f52}.streak div{display:flex;gap:6px;margin-top:8px}.streak div span{flex:1;display:grid;justify-items:center;gap:2px;font-size:14px;line-height:1.2;padding:7px 2px;border-radius:10px;border:1.5px dashed #cbb5a2;color:#866c5d}.streak div .on{background:#ffd23f;border:1.5px solid #ffd23f;color:#452522}.streak small{display:block;font-size:14px;color:#7a6052;margin-top:7px}
 #toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 172px);transform:translateX(-50%);background:#452522;color:#fff;border-radius:12px;padding:8px 14px;font-size:15px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 #gear,#boast{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 4px);right:10px}#boast{right:auto;left:10px}
 #daygo{display:flex;align-items:center;justify-content:center;gap:7px}#daygo i{width:9px;height:9px;border-radius:9px;background:#ffd23f}#daygo svg{width:20px;height:20px;fill:none;stroke:#ffd23f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -126,7 +129,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 #bar{height:8px;box-shadow:inset 0 1px 3px #0003}
 #say>div{box-shadow:0 7px 0 #d9c3ae,0 16px 34px #0004;animation:up .34s cubic-bezier(.2,1.5,.5,1)}
 @keyframes up{from{transform:translateY(70px) scale(.94);opacity:0}}
-@media(max-height:640px){h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div{height:48px}#items{margin-top:4px}#items button{height:44px}.go{margin-top:14px}}
+@media(max-height:640px){#wow{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}#wow,#wow[class]{font-size:28px}#wow small{font-size:14px}h1{margin-top:6px}#slots{margin-bottom:12px}#cols button{height:112px;width:72px}#cols .gun{width:62px;height:64px}#cols .gun:nth-child(3){display:none}#slots>div{height:48px}#items{margin-top:4px}#items button{height:44px}.go{margin-top:14px}}
 @media(max-width:360px){#say .four .go{font-size:13px;padding:0 2px}#say .four .go:last-child{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
@@ -154,6 +157,7 @@ h1{font-size:clamp(36px,10vw,46px);line-height:1.05;margin:20px 0 6px;font-weigh
 <div id="say" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="flash"></div>
 <div id="toast" role="status" hidden></div>
+<div id="wow" aria-hidden="true" hidden></div>
 <div id="last" role="status" hidden>Finish!</div>
 <script type="module" src="./game.js"></script>
 </body></html>

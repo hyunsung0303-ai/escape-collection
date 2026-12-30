@@ -154,7 +154,7 @@ const buzz = n => { try { if (save.vib) navigator.vibrate?.(n); } catch { } };
 
 // ── 게임 ──
 // S.slots의 순서는 들어온 순서, box는 화면에서 앉은 칸
-let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, lens = 3, lit = 0, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
+let cur = IDS[0], base = cur, paused = false, S = null, open = [], left = 0, fly = [], hist = [], undo = 3, hint = 3, pick = 2, more = 1, lens = 3, lit = 0, gift = 0, chain = 0, picking = false, over = true, acc = 0, combo = 0, lastPop = 0, session = 0, uid = 0, done = [];
 const total = () => vox.length;
 function openLayer() { skip(S); open = {}; vox.forEach((v, i) => { if (v[4] === S.y && !vox.on[i]) (open[v[3]] ??= []).push(i); }); for (const c in open) open[c].reverse(); look(null); drawGhost(); }
 // 다음 자리의 면에 파인 네모 홈. out: 홈이 바라보는 [축, 방향]. 닿는 면이 없는 자리는 바깥을 보고 떠 있다
@@ -183,20 +183,28 @@ const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
 function stash() {
   if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
   const thin = o => ({ need: o.need, y: o.y, cols: o.cols, ptr: o.ptr, slots: o.slots, sent: o.sent, pick: o.pick });
-  try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, lens, lit, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); if (!INFO[cur].day) { save.last = cur; keep(); } } catch { }
+  try { localStorage.setItem(slot(cur), JSON.stringify({ v: ver(cur), s: thin(t), cap: S.cap, undo, hint, pick, more, lens, lit, gift, hist: undo ? hist.slice(-undo).map(thin) : [], pct: Math.floor(100 * (1 - rest / total())) })); if (!INFO[cur].day) { save.last = cur; keep(); } } catch { }
 }
 function kept(id) { try { const o = JSON.parse(localStorage.getItem(slot(id))); if (!o) return null; if (o.v === ver(id)) return o; drop(id); } catch { } return null; }
 function resume(id) {
-  const o = kept(id); begin(id); if (!o) return; ({ undo, hint, more, lens = 3, lit = 0 } = o); hist = o.hist; S.touched = true;
+  const o = kept(id); begin(id); if (!o) return; ({ undo, hint, more, lens = 3, lit = 0, gift = 0 } = o); hist = o.hist; S.touched = true;
   $('slots').innerHTML = '<div></div>'.repeat(o.cap); S.cap = o.cap; for (const h of [o.s, ...hist]) for (const l of h.slots) uid = Math.max(uid, l.id); restore({ ...o.s, pick: o.pick }); view = [...vox.ext[Math.min(S.y, vox.ext.length - 1)]]; measure();
 }
 // 별: 아이템을 안 쓰면 3개, 두 번까지 2개, 그보다 많으면 1개. 별이 생기기 전에 깬 판은 1개로 친다
-const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more + 3 - lens, stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => INFO[id].day ? save.days?.[INFO[id].day] || 0 : save.done[id] ? save.star?.[id] || 1 : 0;
+// 연승으로 받은 선물은 아이템으로 치지 않는다
+const up0 = n => Math.max(0, n), used = () => up0(3 - undo) + up0(3 - hint) + 2 - pick + (gift > 2 ? 0 : 1 - more) + up0(3 - lens), stars = () => used() === 0 ? 3 : used() < 3 ? 2 : 1, starOf = id => INFO[id].day ? save.days?.[INFO[id].day] || 0 : save.done[id] ? save.star?.[id] || 1 : 0;
 const starRow = n => `<span class="star" role="img" aria-label="${_(`별 ${n}개`, st_(n))}">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
+// 연승 선물: 처음 깨는 판을 '다시 하기' 없이 이어서 깨면 save.win이 는다. 아이템으로 위기를 넘기면 이어지고, 다시 깨는 판과 오늘의 큐브는 세지 않는다
+// 1연승 힌트, 2연승 돋보기(필요 줄이 늘 보이는 판에서는 되돌리기), 3연승부터 대기칸 +1까지. gift = 이 판을 시작할 때 받은 선물 수
+const fresh = id => !INFO[id].day && !save.done[id], wins = n => _(`${n}연승`, n > 1 ? `${n}-win streak` : 'First win');
+const gifts = id => [['hint', _('힌트 +1', 'Hint +1')], save.peek || INFO[id].no < 5 ? ['undo', _('되돌리기 +1', 'Undo +1')] : ['lens', _('돋보기 +1', 'Lens +1')], ['plus', _('대기칸 +1', 'Slot +1')]];
+const present = () => { if (!gift) return tip(); const g = gifts(cur).slice(0, gift); toast(_(`${wins(save.win)} 선물! ${g.map(e => e[1]).join(', ')}`, `${wins(save.win)} gift! ${g.map(e => e[1]).join(', ')}`), 3000); [7, 12, 16].slice(0, gift).forEach((t, i) => tone(t, .2, .07, 'triangle', .1 + i * .1));
+  if (!calm) g.forEach(([k], i) => (k === 'plus' ? $('slots').lastElementChild : $(k)).animate([{ transform: 'none' }, { transform: 'scale(1.28)', offset: .4 }, { transform: 'scale(.94)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: 150 + i * 160 })); };
+const again = () => { if (fresh(cur) && save.win) { save.win = 0; keep(); } drop(cur); begin(cur); };
 function begin(id) {
   stopAuto(); paused = false; if (!INFO[id].day) base = id;
   cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((v, i) => { const on = vox.on[i] = v[4] < 0 ? 1 : 0; put(mesh, i, v[0], v[1], v[2], on); if (on && !calm) fx.set(i, { t: performance.now() / 1000 + i * .07, d: .4, amp: .3, hop: .5, glow: .8 }); }); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = lens = 3; lit = 0; pick = 2; more = 1; picking = false; over = false; left = vox.on.filter(o => !o).length; acc = 0;
+  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = lens = 3; lit = 0; pick = 2; more = 1; chain = 0; gift = fresh(id) ? Math.min(3, save.win || 0) : 0; if (gift) hint++; if (gift > 1) gifts(id)[1][0] === 'lens' ? lens++ : undo++; if (gift > 2) { S.cap++; more = 0; } picking = false; over = false; left = vox.on.filter(o => !o).length; acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = INFO[id].day ? _(`오늘의 큐브 ${dayName(INFO[id].day)}`, `Daily Cube, ${dayName(INFO[id].day)}`) : `${INFO[id].no}. ${known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?')}`; tilt = .38; yaw = .5; tails.count = 0;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }
@@ -239,7 +247,7 @@ function send(i, k = 0, bot = false) {
   if (!g) { const e = S.cols[i][S.ptr[i] + k]; shiver(el); tone(-9, .12, .08, 'square'); return toast(ice(S, e) ? _(`꽁꽁 얼었어요. ${ice(S, e)}명을 더 보내면 녹아요.`, `Frozen! Send ${ice(S, e)} more to melt it.`) : stuck(S, e) ? _('자물쇠가 걸렸어요. 열쇠를 든 친구를 먼저 보내세요.', 'Locked! Send the friend with the key first.') : _('짝도 맨 앞에 와야 함께 나갈 수 있어요.', 'Both partners must be at the front to go.')); }
   if (S.slots.length + g.length > S.cap) { shiver($('slots')); return toast(g.length > 1 && S.slots.length < S.cap ? _('짝꿍은 대기칸이 두 개 필요해요.', 'Partners need two empty slots.') : _('대기칸이 꽉 찼어요. 잠깐만요!', 'The slots are full. Wait a moment!')); }
   // 되돌리기용: 쌓이는 중이라도 다 쌓인 뒤의 상태를 저장한다
-  const h = settle(clone(S)); h.pick = pick; hist.push(h); if (focus && !bot) { look(null); drawGhost(); } if (picking) { picking = false; pick--; }
+  const h = settle(clone(S)); h.pick = pick; hist.push(h); if (!bot) { chain = g.every(([c, at]) => h.need[h.y]?.[S.cols[c][at][0]] > 0) ? chain + 1 : 0; praise(); } if (focus && !bot) { look(null); drawGhost(); } if (picking) { picking = false; pick--; }
   const from = g.map(([c, at]) => (colBtn(c).children[at - S.ptr[c]] || colBtn(c)).getBoundingClientRect()), row = g.map(([c, at]) => at - S.ptr[c]);
   const held = S.cols.flatMap((q, c) => q.slice(S.ptr[c], S.ptr[c] + 3).filter(e => stuck(S, e)).map(e => [c, e]));
   const seated = take(S, g); for (const l of seated) { let box = 0; while (S.slots.some(o => o.box === box)) box++; l.box = box; l.id = ++uid; }
@@ -251,6 +259,16 @@ function send(i, k = 0, bot = false) {
   for (const [i, at] of g) if (at === S.ptr[i] - 1 && S.cols[i][at + 1]?.[3] === 1) unbox(colBtn(i).children[0]);
   for (const [c, e] of held) if (!stuck(S, e)) { const at = S.cols[c].indexOf(e) - S.ptr[c]; if (at >= 0) thaw(colBtn(c).children[at], e); }
   if (!calm) $('rope').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 340 });
+}
+// 지금 필요한 색을 이어서 보내면 칭찬이 커진다: 3, 6, 10, 15번째와 그 뒤 다섯 번마다
+const PRAISE = [['좋아요!', 'Nice!'], ['멋져요!', 'Great!'], ['대단해요!', 'Amazing!'], ['완벽해요!', 'Perfect!']];
+function praise() {
+  const k = [3, 6, 10].indexOf(chain), t = k >= 0 ? k : chain >= 15 && chain % 5 === 0 ? 3 : -1, e = $('wow'); if (t < 0) { if (!chain) e.hidden = true; return; }
+  e.innerHTML = `${_(...PRAISE[t])}<small>${_(`${chain}번 연속`, `${chain} in a row`)}</small>`; e.className = 'w' + t; e.hidden = false; $('toast').hidden = true; clearTimeout(praise.t); praise.t = setTimeout(() => e.hidden = true, 1100);
+  [0, 4, 7, 12, 16].slice(0, t + 2).forEach((n, i) => tone(n + 5, .2, .06, 'triangle', .08 + i * .06)); buzz(14 + t * 8); if (calm) return;
+  e.animate([{ transform: 'translateX(-50%) scale(.3) rotate(-6deg)', opacity: 0 }, { transform: `translateX(-50%) scale(${1.12 + t * .06}) rotate(2deg)`, opacity: 1, offset: .22 }, { transform: 'translateX(-50%)', offset: .36 }, { transform: 'translateX(-50%)', opacity: 1, offset: .78 }, { transform: 'translate(-50%,-18px)', opacity: 0 }], { duration: 1100, easing: 'ease-out' });
+  const R0 = view[0] + 1, C = Object.values(COL).filter((_, i) => i !== 2 && i !== 4), n = [8, 16, 28, 44][t]; for (let i = 0; i < n; i++) { const a = i / n * 6.283; spark(Math.sin(a) * R0, view[1] * .3, Math.cos(a) * R0, C[i % C.length], 1, 5 + t * 2); }
+  if (t > 1) { ring(0, R0 + 3 + t); thud(3 + t * 2); }
 }
 function unbox(gun) { // 맨 앞에 온 상자가 들썩이다 펑 열린다
   gun.insertAdjacentHTML('beforeend', GIFT); const lid = gun.lastElementChild, who = gun.firstElementChild; lid.classList.add('lid');
@@ -276,8 +294,11 @@ function restore(h) { // 상태 h에 맞춰 놓인 큐브를 다시 계산. 늘�
   for (let i = total() - 1; i >= 0; i--) { const v = vox[i]; let on = v[4] < S.y; if (v[4] === S.y) { on = !(n[v[3]] > 0); if (!on) n[v[3]]--; } vox.on[i] = on; if (!on) left++; put(mesh, i, v[0], v[1], v[2], on ? 1 : 0); }
   mesh.instanceMatrix.needsUpdate = true; openLayer(); hud(); cols();
 }
-$('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; restore(hist.pop()); S.touched = true; stash(); tone(-3, .15); };
-$('retry').onclick = () => { drop(cur); begin(cur); };
+$('undo').onclick = () => { if (!undo || !hist.length || over) return; undo--; chain = 0; restore(hist.pop()); S.touched = true; stash(); tone(-3, .15); };
+$('retry').onclick = () => {
+  if (over || !save.win || !fresh(cur) || !S.sent) return again();
+  paused = true; say(_('처음부터 다시 할까요?', 'Start over?'), `<p>${_(`다시 시작하면 ${wins(save.win)}이 끊겨요.`, 'Starting over ends your win streak.')}</p>`, [[_('다시 시작', 'Start over'), again, 'alt'], [_('계속하기', 'Keep playing'), () => { paused = false; }]], true);
+};
 $('lens').onclick = () => {
   if (over || auto || !lens || shown()) return; lens--; lit = S.y + 3; picking = false; S.touched = true; stash(); hud(); tone(7, .16); tone(12, .22, .08, 'triangle', .09); buzz(20);
   toast(_('3겹 동안 필요한 색이 보여요. 동물을 누르면 자리도 알려줘요.', 'You can see the colors for 3 layers. Tap a friend to see its spots.'), 2600);
@@ -338,17 +359,17 @@ function tick(dt, now) {
 }
 function say(title, html, btns, mid = false) { $('say').classList.toggle('mid', mid); const d = $('say').firstElementChild; d.innerHTML = `<h2>${title}</h2>${html}<div class="row${btns.length >= 4 ? ' four' : ''}">${btns.map((b, i) => `<button class="go ${b[2] || ''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`; d.scrollTop = 0; d.onclick = e => { const a = e.target.closest('[data-act]'); if (a) return ACT[a.dataset.act](a); const b = e.target.closest('[data-b]'); if (b) { $('say').hidden = true; measure(); btns[b.dataset.b][1](); } }; $('say').hidden = false; measure(); d.querySelector('.go:last-child').focus({ preventScroll: true }); }
 function finish() {
-  const id = cur, day = INFO[id].day, st = stars(), best = starOf(id); over = true; $('last').hidden = true; if (day) (save.days ??= {})[day] = Math.max(st, best); else { save.done[id] = 1; grow(); (save.star ??= {})[id] = Math.max(st, best); }
+  const id = cur, day = INFO[id].day, st = stars(), best = starOf(id), win = fresh(id) ? save.win = (save.win || 0) + 1 : 0; over = true; $('last').hidden = $('wow').hidden = true; if (day) (save.days ??= {})[day] = Math.max(st, best); else { save.done[id] = 1; grow(); (save.star ??= {})[id] = Math.max(st, best); }
   drop(id); keep(); look(null); target = null; if (tilt < .2) tilt = .38; ghost.count = behind.count = 0; party(); [0, 4, 7, 12, 16, 19].forEach((n, i) => tone(n, .5, .09, 'triangle', i * .11)); buzz([30, 50, 60]); cheer = 1; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); front = yaw - .1; yaw = .1; spinV = 0; const s = session;
-  setTimeout(() => { if (s === session) result(id, st, best); }, calm ? 500 : 2100);
+  setTimeout(() => { if (s === session) result(id, st, best, win); }, calm ? 500 : 2100);
 }
-function result(id, st, best) {
+function result(id, st, best, win) {
   const day = INFO[id].day, n = day && streak(); $('play').style.visibility = 'hidden'; const off = f => () => { $('play').style.visibility = ''; f(); };
   const word = st > best && best ? _('내 최고 기록이에요!', 'New personal best!') : best ? '' : !day ? _(`진열장에 ${got()}번째 작품이 놓였어요.`, `Cube no. ${got()} joined your collection.`) : n > 1 ? _(`${n}일 연속 도전 중이에요!`, `You are on a ${n}-day streak!`) : _('내일 또 새로운 큐브가 와요.', 'A new cube arrives tomorrow.');
-  const retry = st < 3 ? [[_('다시 하기', 'Try again'), off(() => begin(id)), 'alt']] : [], share = [_('자랑하기', 'Share'), () => boast(id, st, () => result(id, st, best)), 'alt'];
+  const retry = st < 3 ? [[_('다시 하기', 'Try again'), off(() => begin(id)), 'alt']] : [], share = [_('자랑하기', 'Share'), () => boast(id, st, () => result(id, st, best, win)), 'alt'];
   const next = IDS[IDS.indexOf(id) + 1]; if (!day && next && unlocked(next)) base = next; // 홈으로 가면 다음 판이 기다린다
   const btns = [...day ? [] : [[_(st < 3 ? '진열장' : '진열장 보기', 'Collection'), off(() => { home(); shelf(); }), 'alt']], share, ...retry, [_('홈으로', 'Home'), off(up)]];
-  say(_(`${INFO[id].name} 완성!`, `${INFO[id].name} complete!`), `<div class="win">${starRow(st)}</div><p>${st < 3 ? _('아이템을 안 쓰면 별 3개예요. ', 'Use no items for 3 stars. ') : _('아이템 없이 완성했어요! ', 'Finished with no items! ')}${word}</p>`, btns);
+  say(_(`${INFO[id].name} 완성!`, `${INFO[id].name} complete!`), `<div class="win">${starRow(st)}</div><p>${st < 3 ? _('아이템을 안 쓰면 별 3개예요. ', 'Use no items for 3 stars. ') : _('아이템 없이 완성했어요! ', 'Finished with no items! ')}${word}</p>${win ? `<div class="streak"><b>${_(`${wins(win)}! 다음 판 선물`, `${wins(win)}! Gifts for the next level`)}</b><div>${gifts(next || id).map(([k, n], i) => `<span class="${i < win ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</span>`).join('')}</div>${win < 3 ? `<small>${_('이어서 깨면 선물이 늘어요.', 'Keep winning for more gifts.')}</small>` : ''}</div>` : ''}`, btns);
 }
 function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축포 세 번
   slide(200, 36, .5, .34); if (calm) return; const n = performance.now() / 1000, s = session;
@@ -358,26 +379,26 @@ function party() { // 완성: 섬광, 아래에서 위로 번지는 물결, 축�
   [0, 380, 760].forEach((ms, k) => setTimeout(() => { if (s !== session) return; ring((k - 1) * vox.h * .4, vox.r + 10, C[k + 1]); if (k) { thud(9); slide(240, 60, .2, .16); buzz(30); } for (let j = 0; j < 80; j++) spark((k - 1) * 9, -vox.h * .2, 4, C[j % C.length], 1, 14 + Math.random() * 9); }, ms));
 }
 function fail() {
-  over = true; $('toast').hidden = true; slide(220, 55, .5, .2, 'sawtooth'); buzz([60, 40, 120]); hud(); if (!calm) $('play').animate([0, -11, 10, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); thud(16);
-  const full = S.slots.length >= S.cap, b = [[_('다시 하기', 'Try again'), () => { drop(cur); begin(cur); }, 'alt']], go = f => () => { over = false; hud(); f(); };
+  over = true; $('toast').hidden = $('wow').hidden = true; slide(220, 55, .5, .2, 'sawtooth'); buzz([60, 40, 120]); hud(); if (!calm) $('play').animate([0, -11, 10, -8, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); thud(16);
+  const full = S.slots.length >= S.cap, b = [[_('다시 하기', 'Try again'), again, 'alt']], go = f => () => { over = false; hud(); f(); };
   if (hist.length && undo) b.push([_('한 수 되돌리기', 'Undo one move'), () => { undo--; restore(hist.pop()); S.touched = true; stash(); }]);
   if (!full && pick) b.push([_('뒤에서 꺼내기', 'Pull a friend'), go(() => $('pick').click())]); else if (more) b.push([_('대기칸 늘리기', 'Add a slot'), go(plus)]);
   if (b.length === 1) b[0][2] = '';
-  say(full ? _('대기칸이 꽉 찼어요', 'The slots are full') : _('짝꿍이 앉을 자리가 없어요', 'No room for the partners'), `<p>${Math.floor(100 * (1 - left / total()))}${_('% 완성했어요. 지금 필요 없는 색은 아껴 두세요.', '% done. Save the colors you do not need yet.')}</p>`, b);
+  say(full ? _('대기칸이 꽉 찼어요', 'The slots are full') : _('짝꿍이 앉을 자리가 없어요', 'No room for the partners'), `<p>${Math.floor(100 * (1 - left / total()))}${_('% 완성했어요. 지금 필요 없는 색은 아껴 두세요.', '% done. Save the colors you do not need yet.')}${b.length > 1 && save.win && fresh(cur) ? _(` 지금 넘기면 ${wins(save.win)}이 이어져요.`, ' Get past this to keep your win streak.') : ''}</p>`, b);
 }
 let told = 0; const tip = () => { if (save.look || !shown() || told++ || INFO[cur].no === 1) return; toast(_('필요 줄의 동물을 누르면 그 자리를 보여줘요', 'Tap a friend in the Need row to see its spots'), 3600); }; // 아직 안 써 본 사람에게 앱을 켤 때마다 한 번만
 function enter(id) { // 새 규칙이 나오는 판에서는 먼저 한 번 알려준다
   deeper(); const old = kept(id); if (old) resume(id); else begin(id);
   const has = k => S.cols.some(q => q.some(e => k ? e[3] === k : e[2])), face = (o) => `<div class="meet"><span>${pal('sky', 20)}${o}</span></div>`;
   const news = [['pair', 0, _('손잡은 짝꿍', 'Partners'), PAIR], ['box', 1, _('새 친구: 선물 상자', 'New: gift boxes'), () => `<div class="meet">${GIFT}</div>` + BOX()], ['ice', 2, _('새 친구: 얼음 친구', 'New: ice friends'), () => face(FROST(5, 20)) + COLD()], ['key', 4, _('새 친구: 열쇠와 자물쇠', 'New: keys and locks'), () => `<div class="meet"><span>${pal('pink', 20)}${KEY(1)}</span><span>${pal('sky', 20)}${LOCK_(1, 20)}</span></div>` + KEYS()]].filter(([k, n]) => !save[k] && !old && has(n)); if (!save.lens && !shown() && !over) news.unshift(['lens', 0, _('이제 직접 찾아봐요', 'Now find them yourself'), LENS]);
-  if (old && !news.length) return;
-  const t = id === IDS[0] && !old && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return tip();
-  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { for (const k of t[3] || []) save[k] = 1; keep(); $('play').style.visibility = ''; over = false; hud(); measure(); }]]); }
+  if (old && !news.length) return; const hi = () => old || present();
+  const t = id === IDS[0] && !old && !save.done[id] ? [_('이렇게 쌓아요', 'How to build'), RULE(), _('쌓기 시작', 'Start building')] : news.length ? [news.length > 1 ? _('새 친구들', 'New friends') : news[0][2], news.map(n => n[3]()).join(''), _('알겠어요', 'Got it'), news.map(n => n[0])] : 0; if (!t) return hi();
+  over = true; $('play').style.visibility = 'hidden'; say(t[0], t[1], [[t[2], () => { for (const k of t[3] || []) save[k] = 1; keep(); $('play').style.visibility = ''; over = false; hud(); measure(); hi(); }]]); }
 function choose(id) { cur = base = id; theme(id); load(id); showAll(); paint(!known(id)); const n = INFO[id].no;
-  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : '';
+  $('now').querySelector('b').textContent = known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?'); $('now').querySelector('small').innerHTML = _(`${n}번째 판`, `Level ${n}`) + ' · ' + tierTag(id); $('mine').innerHTML = save.done[id] ? starRow(starOf(id)) : save.win && !kept(id) ? `<span class="streak">${wins(save.win)} ${gifts(id).slice(0, Math.min(3, save.win)).map(([k, n]) => `<svg viewBox="0 0 24 24" role="img" aria-label="${n}">${ICON[k]}</svg>`).join('')}</span>` : '';
   $('prev').disabled = n === 1; $('next').disabled = !unlocked(IDS[n]); const run = kept(id); $('go').textContent = run ? _(`이어하기 ${run.pct}%`, `Continue ${run.pct}%`) : save.done[id] ? _('다시 쌓기', 'Build again') : _('시작하기', 'Play'); $('shelfgo').textContent = _(`진열장 ${got()}개`, `Collection ${got()}`); $('boast').hidden = !save.done[id]; today(); measure(); }
 function today() { $('daygo').innerHTML = `${_('오늘의 큐브', 'Daily Cube')}${got() >= 3 ? save.days?.[dayOf()] ? '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>' : '<i></i>' : ''}`; $('daygo').setAttribute('aria-label', _('오늘의 큐브', 'Daily Cube') + (save.days?.[dayOf()] ? _(' 완성함', ', done') : '')); }
-function home() { stopAuto(); paused = false; cur = base; session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
+function home() { stopAuto(); $('wow').hidden = true; paused = false; cur = base; session++; S = null; over = true; cheer = 0; fly = []; $('play').hidden = true; $('home').hidden = false; $('say').hidden = true; tilt = .42; yaw = .3; choose(cur); }
 $('prev').onclick = () => choose(IDS[INFO[cur].no - 2]); $('next').onclick = () => choose(IDS[INFO[cur].no]);
 // 진열장: 완성작은 색으로, 열린 판은 실루엣으로. 그림은 실제 모형을 한 프레임에 하나씩 찍는다
 const thumb = {}; let shooting = [];
@@ -450,12 +471,12 @@ function settings() {
 const ACT = {
   flip(b) { const k = b.dataset.k; save[k] = !save[k]; keep(); b.setAttribute('aria-checked', save[k]); if (k === 'bgm') tune(); if (k === 'sfx') tone(7, .2); if (k === 'vib') buzz(40); if (k === 'peek' && S) hud(); },
   lang(b) { save.lang = b.dataset.k; keep(); speak(); quick(); choose(cur); settings(); $('say').querySelector('[data-k=' + save.lang + ']').focus({ preventScroll: true }); },
-  help() { say(_('게임 방법', 'How to play'), RULE() + LENS() + PAIR() + BOX() + COLD() + KEYS() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
+  help() { say(_('게임 방법', 'How to play'), RULE() + LENS() + PAIR() + BOX() + COLD() + KEYS() + _('<p>남은 친구가 빈 칸에 모두 앉을 수 있으면 자동으로 마무리돼요. 아이템을 안 쓰면 별 3개예요.</p><p>처음 깨는 판을 이어서 깨면 <u>연승 선물</u>을 받고 시작해요. 선물은 써도 별이 줄지 않아요. 중간에 처음부터 다시 하면 연승이 끊겨요.</p>', '<p>When every friend left fits in the empty slots, the level finishes by itself. Use no items for 3 stars.</p><p>Clear new levels in a row to start the next one with <u>streak gifts</u>. Gifts never cost stars. Starting over ends the streak.</p>'), [[_('알겠어요', 'Got it'), settings]], true); },
   async invite() { const r = await Share.send(_('동물 친구들과 한 겹씩 쌓는 3D 큐브 퍼즐, 같이 해요!', 'Build 3D cube models with animal friends. Come play Anicube 3D!')); if (r === 'copied') toast(_('링크를 복사했어요. 붙여 넣어 보내세요.', 'Link copied. Paste it to send.')); if (r === 'failed') toast(_('보내지 못했어요. 다시 눌러 주세요.', 'Could not send. Please try again.')); },
   install() { ask?.prompt(); ask = null; settings(); },
   home() { guide(settings); },
   policy() { location.href = 'privacy.html' + _('#ko', ''); },
-  wipe() { say(_('기록을 모두 지울까요?', 'Erase all progress?'), _('<p>모은 작품, 별, 오늘의 큐브 기록, 하던 판이 모두 사라지고 되돌릴 수 없어요. 소리 설정은 그대로 둬요.</p>', '<p>Your collection, stars, Daily Cube records and unfinished levels will be gone for good. Sound and language settings stay.</p>'), [[_('지우기', 'Erase'), () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-')) localStorage.removeItem(k); } catch { } for (const k of ['done', 'star', 'days', 'pair', 'box', 'ice', 'key', 'last']) delete save[k]; save.done = {}; keep(); base = IDS[0]; shut(); choose(base); toast(_('처음부터 새로 시작해요.', 'Fresh start!')); }, 'alt'], [_('그대로 두기', 'Keep it'), settings]], true); },
+  wipe() { say(_('기록을 모두 지울까요?', 'Erase all progress?'), _('<p>모은 작품, 별, 오늘의 큐브 기록, 하던 판이 모두 사라지고 되돌릴 수 없어요. 소리 설정은 그대로 둬요.</p>', '<p>Your collection, stars, Daily Cube records and unfinished levels will be gone for good. Sound and language settings stay.</p>'), [[_('지우기', 'Erase'), () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('memcube-run-')) localStorage.removeItem(k); } catch { } for (const k of ['done', 'star', 'days', 'pair', 'box', 'ice', 'key', 'lens', 'win', 'last']) delete save[k]; save.done = {}; keep(); base = IDS[0]; shut(); choose(base); toast(_('처음부터 새로 시작해요.', 'Fresh start!')); }, 'alt'], [_('그대로 두기', 'Keep it'), settings]], true); },
 };
 $('gear').onclick = $('menu').onclick = settings;
 
