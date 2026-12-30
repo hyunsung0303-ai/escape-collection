@@ -27,7 +27,7 @@ function make(i, mix) {
     for (let n = 0, g = 0; n < nb && g < 200; g++) { const c = pickC(); if (put(c, n ? 1 + Math.floor(r() * (cols[c].length - 1)) : 1, 1)) n++; }
     if (at.filter(e => e[2] === 1).length < nb || at.filter(e => e[2] === 2).length < ni || at.filter(e => e[2] === 3).length < nk) continue;
     if (!solve(settle(start(need, cols, cap)), 3000)) continue;
-    const far = b => Math.abs(b - WANT[t]) + (1 - cut) * .1 + (t === 2 && b > .45 ? .1 : 0); let b = rate(cols, cap, 100, r); if (best && far(b) > best.d + .05) continue;
+    const far = b => Math.abs(b - WANT[t]) + (1 - cut) * .1 + (t === 2 && b > .45 ? .1 : 0); if (best && far(rate(cols, cap, 30, r)) > best.d + .2) continue; let b = rate(cols, cap, 100, r); if (best && far(b) > best.d + .05) continue;
     // 가까워 보이면 여러 번 다시 잰다
     b = rate(cols, cap, 500, r); const d = far(b);
     if (!best || d < best.d) best = { d, n: [nb, ni, nk], cap, at, cols }; if (d < .025) break;

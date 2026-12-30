@@ -178,7 +178,7 @@ function best(c) {
   return to;
 }
 // 하던 판 저장: 탭할 때마다 '다 쌓인 뒤의 상태'를 판별로 남긴다. ver는 레벨이 바뀌면 달라져서 옛 기록을 버리게 한다
-const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of 'seed' + JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
+const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
 const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
 function stash() {
   if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
