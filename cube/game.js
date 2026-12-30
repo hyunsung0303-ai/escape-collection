@@ -178,7 +178,7 @@ function best(c) {
   return to;
 }
 // 하던 판 저장: 탭할 때마다 '다 쌓인 뒤의 상태'를 판별로 남긴다. ver는 레벨이 바뀌면 달라져서 옛 기록을 버리게 한다
-const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
+const slot = id => 'memcube-run-' + id, ver = id => { let h = 7; for (const c of 'seed' + JSON.stringify(LEVELS[id])) h = h * 31 + c.charCodeAt() | 0; return h; };
 const drop = id => { try { localStorage.removeItem(slot(id)); } catch { } };
 function stash() {
   if (!S || !S.touched && !hist.length) return; const t = clone(S); settle(t); let rest = 0; t.need.forEach(o => { for (const c in o) rest += o[c]; });
@@ -195,8 +195,8 @@ const used = () => 3 - undo + 3 - hint + 2 - pick + 1 - more + 3 - lens, stars =
 const starRow = n => `<span class="star" role="img" aria-label="${_(`별 ${n}개`, st_(n))}">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>`).join('')}</span>`;
 function begin(id) {
   stopAuto(); paused = false; if (!INFO[id].day) base = id;
-  cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((_, i) => put(mesh, i, 0, 0, 0, 0)); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
-  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = lens = 3; lit = 0; pick = 2; more = 1; picking = false; over = false; left = total(); acc = 0;
+  cur = id; session++; theme(id); load(id); vox.on = new Uint8Array(total()); vox.forEach((v, i) => { const on = vox.on[i] = v[4] < 0 ? 1 : 0; put(mesh, i, v[0], v[1], v[2], on); if (on && !calm) fx.set(i, { t: performance.now() / 1000 + i * .07, d: .4, amp: .3, hop: .5, glow: .8 }); }); view = [2, 4]; paint(false); mesh.instanceMatrix.needsUpdate = true;
+  cheer = 0; { const D = dealt(id); S = start(layers(vox), D.cols, D.cap); }; fly = []; done = []; hist = []; undo = hint = lens = 3; lit = 0; pick = 2; more = 1; picking = false; over = false; left = vox.on.filter(o => !o).length; acc = 0;
   $('home').hidden = true; $('play').hidden = false; $('play').style.visibility = ''; $('say').hidden = true; $('name').textContent = INFO[id].day ? _(`오늘의 큐브 ${dayName(INFO[id].day)}`, `Daily Cube, ${dayName(INFO[id].day)}`) : `${INFO[id].no}. ${known(id) ? INFO[id].name : _('무엇일까요?', 'What is it?')}`; tilt = .38; yaw = .5; tails.count = 0;
   $('slots').innerHTML = '<div></div>'.repeat(S.cap); openLayer(); hud(); cols(); measure();
 }

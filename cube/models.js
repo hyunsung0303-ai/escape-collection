@@ -19,17 +19,35 @@ function grid() {
   const two = f => { for (const s of [-1, 1]) f(s, (a, b, y0, y1, z0, z1, c) => box(s > 0 ? a : -b, s > 0 ? b : -a, y0, y1, z0, z1, c)); };
   return { m, key, set, box, ball, has, face, cyl, paint, two };
 }
+const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+export const SEED = 5; // 판을 시작할 때 미리 놓여 있는 큐브 수. 이 큐브들의 겹은 -1
 function finish(g, core) {
   const v = [...g.m.values()], mm = i => { const a = v.map(o => o[i]); return Math.round((Math.min(...a) + Math.max(...a)) / 2); };
   const c = [mm(0), mm(1), mm(2)], at = new Map(v.map(o => { const q = [o[0] - c[0], o[1] - c[1], o[2] - c[2], o[3], Infinity]; return [g.key(q[0], q[1], q[2]), q]; }));
-  const all = [...at.values()], seed = all.reduce((a, b) => Math.hypot(b[0], b[1], b[2]) < Math.hypot(a[0], a[1], a[2]) ? b : a);
+  const get = (q, d) => at.get(g.key(q[0] + d[0], q[1] + d[1], q[2] + d[2])), seed = [...at.values()].reduce((a, b) => Math.hypot(b[0], b[1], b[2]) < Math.hypot(a[0], a[1], a[2]) ? b : a);
   const N = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) N.push([x, y, z, Math.hypot(x, y, z)]);
-  seed[4] = 0; let front = new Set([seed]); // 이웃을 타고 번지는 거리: 새 큐브는 늘 이미 놓인 큐브에 닿는다
-  while (front.size) { const next = new Set(); for (const o of front) for (const [x, y, z, d] of N) { const q = at.get(g.key(o[0] + x, o[1] + y, o[2] + z)); if (q && o[4] + d < q[4] - 1e-6) { q[4] = o[4] + d; next.add(q); } } front = next; }
-  if (all.some(q => q[4] === Infinity)) throw Error('떨어진 큐브가 있다');
+  bridge(at, seed, g.key);
+  const all = [...at.values()];
+  seed[4] = 0; let front = new Set([seed]); // 이웃을 타고 번지는 거리
+  while (front.size) { const next = new Set(); for (const o of front) for (const n of N) { const q = get(o, n); if (q && o[4] + n[3] < q[4] - 1e-6) { q[4] = o[4] + n[3]; next.add(q); } } front = next; }
   for (const q of all) { q[4] = Math.max(0, Math.round(q[4]) - 1); // 속은 겹마다 색을 섞는다
-    if (N.every(([x, y, z, d]) => d > 1 || at.has(g.key(q[0] + x, q[1] + y, q[2] + z)))) q[3] = core[(q[4] + (q[0] + q[2] > 0 ? 1 : 0) + (q[1] > 1 ? 2 : 0)) % core.length]; }
+    if (FACES.every(d => get(q, d))) q[3] = core[(q[4] + (q[0] + q[2] > 0 ? 1 : 0) + (q[1] > 1 ? 2 : 0)) % core.length]; }
+  // 겹 = 가운데에서의 거리. 단, 먼저 놓인 큐브와 면이 닿아야 하므로 닿을 이웃이 없으면 그 이웃의 다음 겹으로 미룬다
+  const base = new Map(all.map(q => [q, q[4]])), first = [seed]; for (const q of all) q[4] = Infinity;
+  for (let k = 0; k < first.length && first.length < SEED; k++) for (const d of [FACES[2], FACES[0], FACES[1], FACES[3], FACES[4], FACES[5]]) { const q = get(first[k], d); if (q && first.length < SEED && !first.includes(q)) first.push(q); }
+  const row = [first]; for (const q of first) q[4] = -1;
+  for (let y = -1; y + 1 < row.length; y++) for (const o of row[y + 1] || []) if (o[4] === y) for (const d of FACES) { const q = get(o, d); if (!q) continue; const t = Math.max(base.get(q), y + 1); if (t < q[4]) { q[4] = t; (row[t + 1] ??= []).push(q); } }
   return all;
+}
+// 모서리나 꼭짓점으로만 닿은 덩어리는 면으로 이어지게 사이에 큐브를 넣는다
+function bridge(at, seed, key) {
+  for (;;) {
+    const on = new Set([seed]), st = [seed]; while (st.length) { const o = st.pop(); for (const d of FACES) { const q = at.get(key(o[0] + d[0], o[1] + d[1], o[2] + d[2])); if (q && !on.has(q)) { on.add(q); st.push(q); } } }
+    if (on.size === at.size) return; let best = null;
+    for (const b of at.values()) if (!on.has(b)) for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const a = at.get(key(b[0] + x, b[1] + y, b[2] + z)); if (!a || !on.has(a)) continue;
+      for (const d of [[x, 0, 0], [0, y, 0], [0, 0, z]]) { if (!d.some(Boolean) || at.has(key(b[0] + d[0], b[1] + d[1], b[2] + d[2]))) continue; const q = [b[0] + d[0], b[1] + d[1], b[2] + d[2], b[3], Infinity], n = FACES.filter(f => at.has(key(q[0] + f[0], q[1] + f[1], q[2] + f[2]))).length, w = n * 10 - Math.abs(q[0]) - Math.abs(x) - Math.abs(y) - Math.abs(z); if (!best || w > best[0]) best = [w, q]; } }
+    if (!best) throw Error('떨어진 큐브가 있다'); const q = best[1]; at.set(key(q[0], q[1], q[2]), q);
+  }
 }
 function cup() {
   const g = grid(), { box, set } = g;
