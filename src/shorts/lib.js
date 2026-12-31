@@ -24,6 +24,6 @@ function chunks(){EP.lines.forEach((l,i)=>{const T={s:TM[i].s,e:TM[i].e,b:TM[i].
 window.render=t=>{if(!CH.length)chunks();let i=TM.findIndex(x=>t<x.b);if(i<0)i=TM.length-1;const x=TM[i],u=t-x.a,D=x.b-x.a,z=1+.05*(1-out(p(u,0,.25)))*(i?1:0)+.02*u/D;
  let s=rc(0,0,1080,1920,EP.bg||NAVY)+`<g transform="translate(540 860) scale(${z}) translate(-540 -860)">${EP.draw(i,u,D,t)}</g>`;
  const c=CH.find(c=>t>=c[0]&&t<c[1]);if(c&&!EP.nocap){const k=.85+.15*back(p(t,c[0],.13)),sz=Math.min(92,960/(c[2].length*.82));s+=at(540,1400,`<text text-anchor="middle" font-family="H" font-size="${sz}" fill="${Y}" stroke="#000a1f" stroke-width="20" stroke-linejoin="round" paint-order="stroke">${c[2].replace(/_/g,' ')}</text>`,k)}
- if(i||u>1)s+=tx(EP.src,540,1486,32,SKY,'middle','opacity=".85"');
+ if(i||u>1)s+=tx(EP.src,540,1486,32,EP.srcc||SKY,'middle','opacity=".85"');
  s+=rc(0,0,1080*t/TM[TM.length-1].b,10,Y);
  document.getElementById('r').innerHTML=`<svg width="1080" height="1920" viewBox="0 0 1080 1920">${s}</svg>`};
