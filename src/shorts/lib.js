@@ -17,6 +17,11 @@ const firework=(x,y,u,c,r=230)=>{if(u<0||u>1.3)return'';const k=out(cl(u/1)),o=1
 // 둘 중 고르기 가운데 표시, 지도 위 제목용 어두운 띠
 const vs=(x,y)=>`<circle cx="${x}" cy="${y}" r="58" fill="${DEEP}"/>`+big('VS',x,y+20,54,Y);
 const shade=(h=560,c=DEEP)=>`<defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset=".8" stop-color="${c}" stop-opacity=".94"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`+rc(-100,-100,1280,h+100,'url(#sh)');
+// 사건부터 시작하는 형식용: 바탕색, 방사선, 놀란 얼굴 캐릭터
+const full=c=>rc(-200,-200,1480,2320,c);
+const burst=(x,y,c,t)=>{let s='';for(let i=0;i<14;i++){const a=i*Math.PI/7+t*.25;s+=`<path d="M${x} ${y} L${x+1700*Math.cos(a)} ${y+1700*Math.sin(a)} L${x+1700*Math.cos(a+.22)} ${y+1700*Math.sin(a+.22)}Z" fill="${c}"/>`}return s};
+// 얼굴: m=놀람 0~1, look=눈동자 방향, cry=눈물
+const face=(x,y,k,m,look,t,cry=0)=>at(x+5*m*Math.sin(t*38),y,`<path d="M-250 420 Q-250 215 0 210 Q250 215 250 420Z" fill="#26407f"/><path d="M-45 205 L0 262 L45 205Z" fill="#fff"/><path d="M-16 246 H16 L26 380 L0 410 L-26 380Z" fill="${R}"/><circle r="225" fill="${YD}"/><circle r="212" fill="${Y}"/><path d="M-160 -125 q55 -50 105 -${18+20*m} M160 -125 q-55 -50 -105 -${18+20*m}" stroke="${NAVY}" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="-85" cy="-42" r="${52+12*m}" fill="#fff"/><circle cx="85" cy="-42" r="${52+12*m}" fill="#fff"/><circle cx="${-85+look*24}" cy="-38" r="22" fill="${NAVY}"/><circle cx="${85+look*24}" cy="-38" r="22" fill="${NAVY}"/><ellipse cy="${100+8*m}" rx="${44+14*m}" ry="${20+52*m}" fill="#5a1620"/>${cry?[-1,1].map(d=>`<path d="M${d*118} ${20+((t*170+d*40)%110+110)%110} q-22 36 0 46 q22 -10 0 -46" fill="#5cc3ff"/>`).join(''):''}`,k);
 // 채널 공통: 자막, 출처, 진행 막대, 장면 전환 줌. EP와 TM(타이밍)은 make.py가 넣는다
 const CH=[];
 function chunks(){EP.lines.forEach((l,i)=>{const T={s:TM[i].s,e:TM[i].e,b:TM[i].b},ws=l.show.split(' ');let g=[],c='';for(const w of ws){if(c&&(c+' '+w).length>12||/[.?!,]$/.test(c)){g.push(c);c=w}else c=c?c+' '+w:w}g.push(c);
