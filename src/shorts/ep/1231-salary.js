@@ -1,6 +1,4 @@
 // 제목 없이 사건부터 시작하는 형식: 월급 뭉치를 손들이 채 간다
-// 만 원짜리 뭉치
-const pile=(x,y,n)=>{let s='';for(let i=0;i<n;i++)s+=bill(x+(rnd(i)-.5)*46,y-i*21,2.35,(rnd(i+9)-.5)*9);return s};
 // 채 가는 손: d=-1 왼쪽에서, 1 오른쪽에서. pull=0 잡음, 1 화면 밖
 const hand=(y,d,lab,c,pull,n=2)=>{const x=540+d*(120+760*pull);let b='';for(let i=0;i<n;i++)b+=bill(x-d*70,y-10-i*26,1.9,d*8+(rnd(i+3)-.5)*22);return b+`<g transform="translate(${x} ${y}) scale(${d} 1)">${rc(120,-88,1000,176,c,20)}${rc(92,-100,62,200,'#fff',16)}<path d="M100 -66 H10 Q-50 -66 -50 -10 V20 Q-50 72 10 72 H100Z" fill="#ffd2ad"/>${[0,1,2,3].map(i=>rc(-84,-58+i*33,100,29,'#f5b98c',14)).join('')}</g>`+big(lab,x+d*275,y+22,62,W)};
 const bal=(v,k,c=W,pre='')=>rc(110,232,860,250,'#0b1228',46)+tx('내 통장',540,302,50,'#9fb4e8')+at(540,430,big(pre+won(v)+'원',0,0,pre?108:124,c),k);
