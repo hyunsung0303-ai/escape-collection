@@ -57,6 +57,7 @@ bgm=a.copy();a[:]=0
 FX={'thud':lambda t:thud(t,.6),'pop':lambda t:add(t,sweep(420,900,.09),.35),'coin':lambda t:(add(t,tone(1976,.12,30,(1,.3)),.25),add(t+.06,tone(2637,.4,12,(1,.3)),.25)),
  'tick':lambda t:add(t,tone(2400,.04,90),.3),'count':lambda t:[add(t+k*.045,tone(500+k*25,.05,70),.16) for k in range(22)],'boom':lambda t:(thud(t,.9),add(t,noise(.9,5),.3)),
  'bad':lambda t:(add(t,tone(220,.25,8,(1,.5,.4)),.3),add(t+.2,tone(165,.5,6,(1,.5,.4)),.35)),'win':lambda t:[add(t+i*.07,tone(m(n),.8,5),.22) for i,n in enumerate((69,72,76,81,84))],'bell':lambda t:add(t,tone(330,2.2,1.8,(1,.6,.3,.25)),.45),
+ 'bark':lambda t:[add(t+d,(sweep(620,210,.13)+.55*sweep(1240,430,.13)+.3*sweep(1900,700,.13)),.5) or add(t+d,noise(.1,38),.22) for d in (0,.2)],
  'meow':lambda t:(add(t,sweep(520,980,.18)+.4*sweep(1040,1960,.18),.3),add(t+.16,sweep(980,480,.34)+.4*sweep(1960,960,.34),.3))}
 for x in TM[1:]: add(x['a']-.12,sweep(300,1400,.25),.18);thud(x['a'],.4)
 for i,u,k in E.get('sfx',[]): FX[k](TM[i]['a']+(u if u>=0 else TM[i]['b']-TM[i]['a']+u))
